@@ -10,12 +10,14 @@ struct ItemListRow: View {
     var selected = false
     var snippet: String?
     var cardCount = 0
+    /// The Mac's density (the iPhone's rows are always `single`).
+    var density: ItemRowDensity = .compact
 
     var body: some View {
         ItemRow(
             title: item.title, domain: item.domain ?? "", url: item.url, storedFaviconURL: item.faviconUrl,
             starred: item.starred && !Theme.isPhone, read: item.read, cardCount: Theme.isPhone ? 0 : cardCount,
-            density: Theme.isPhone ? .single : .compact, selected: selected, snippet: snippet)
+            density: Theme.isPhone ? .single : density, selected: selected, snippet: snippet)
     }
 }
 

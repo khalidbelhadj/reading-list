@@ -69,43 +69,104 @@ public struct ReviewDeckCard: View {
 
     public var body: some View {
         ZStack {
-            face(text: front, isBack: false).modifier(FlipModifier(angle: angle, showsBack: false))
-            face(text: back, isBack: true).modifier(FlipModifier(angle: angle, showsBack: true))
+            frontFace.modifier(FlipModifier(angle: angle, showsBack: false))
+            backFace.modifier(FlipModifier(angle: angle, showsBack: true))
         }
         .overlay { tint }
-        .rotationEffect(.degrees(Double(dragOffset.width) / 16))
+        // The top edge swings with the finger, as if held at the bottom.
+        .rotationEffect(.degrees(Double(dragOffset.width) / 18), anchor: .bottom)
         .offset(dragOffset)
     }
 
     @ViewBuilder
     private var tint: some View {
         if let preview = ratingPreview {
-            ZStack {
-                Theme.surfaceShape.fill(preview.rating.tint.opacity(0.07 + 0.13 * strength))
+            ZStack(alignment: pillAlignment(for: preview.rating)) {
+                Theme.surfaceShape.fill(preview.rating.tint.opacity(0.06 + 0.16 * strength))
                 Text(preview.text)
-                    .textStyle(.heading, .semibold)
+                    .textStyle(.body, .semibold)
                     .foregroundStyle(preview.rating.tint)
+                    .padding(.horizontal, 14)
+                    .frame(height: 36)
+                    .background(Theme.surface.opacity(0.9), in: Capsule())
+                    .padding(20)
                     .opacity(min(1, strength * 1.6))
+                    .scaleEffect(0.9 + 0.1 * strength)
             }
             .allowsHitTesting(false)
-            .transition(.opacity)
         }
     }
 
-    private func face(text: String, isBack: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            MarkdownView(text: text, showsCards: false)
-                .textStyle(isBack ? .body : .title, isBack ? .regular : .medium)
-            Spacer(minLength: 0)
-            Text(itemTitle)
-                .textStyle(.small)
-                .foregroundStyle(Theme.mutedForeground.opacity(0.8))
-                .lineLimit(1)
-                .onTapGesture { onTapTitle?() }
+    /// The label sits on the part of the card that stays on screen: a card
+    /// dragged right shows its left edge, so the label goes there.
+    private func pillAlignment(for rating: Rating) -> Alignment {
+        switch rating {
+        case .good: .topLeading
+        case .again: .topTrailing
+        case .easy, .hard: .top
         }
-        .padding(28)
+    }
+
+    /// Short fronts read large; a long one drops to the next size down.
+    private var frontStyle: TextStyle { front.count <= 90 ? .heading : .title }
+
+    private var frontFace: some View {
+        face(centered: true) {
+            MarkdownView(text: front, showsCards: false)
+                .textStyle(frontStyle, .medium)
+                .foregroundStyle(Theme.foreground)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    /// After the flip: the question small and quiet above a hairline, the
+    /// answer below it.
+    private var backFace: some View {
+        face {
+            MarkdownView(text: front, showsCards: false)
+                .textStyle(.small, .medium)
+                .foregroundStyle(Theme.mutedForeground)
+                .lineLimit(3)
+            Rectangle().fill(Theme.fg(0.1)).frame(height: 1)
+            MarkdownView(text: back, showsCards: false)
+                .textStyle(.body)
+                .foregroundStyle(Theme.foreground)
+        }
+    }
+
+    private func face<Content: View>(centered: Bool = false, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) { content() }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: centered ? .center : .topLeading)
+                .clipped()
+                .mask(
+                    LinearGradient(
+                        stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                        startPoint: .top, endPoint: .bottom))
+            Button(action: { onTapTitle?() }) {
+                HStack(spacing: 6) {
+                    Icon(.fileText, size: 14)
+                    Text(itemTitle).lineLimit(1)
+                    Icon(.chevronRight, size: 12)
+                }
+                .textStyle(.small, .medium)
+                .foregroundStyle(Theme.mutedForeground)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .background(Theme.fg(0.05), in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityLabel("Open notes for \(itemTitle)")
+            .accessibilityIdentifier("review-open-notes")
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 28)
+        .padding(.bottom, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.card, in: Theme.surfaceShape)
+        .background(Theme.surface, in: Theme.surfaceShape)
         .surfaceEdge()
     }
 }
@@ -131,13 +192,16 @@ private struct FlipModifier: ViewModifier, Animatable {
 
 /// The deck behind the top card: up to two more cards peeking out beneath
 /// it, slightly smaller and lower, so the stack reads as a deck. `behind` is
-/// how many cards remain after the top one.
-public struct ReviewDeck<Top: View>: View {
+/// how many cards remain after the top one; `next` is what the nearest of
+/// them shows, so a card dragged away reveals the one that follows.
+public struct ReviewDeck<Top: View, Next: View>: View {
     let behind: Int
+    @ViewBuilder let next: () -> Next
     @ViewBuilder let top: () -> Top
 
-    public init(behind: Int, @ViewBuilder top: @escaping () -> Top) {
+    public init(behind: Int, @ViewBuilder next: @escaping () -> Next, @ViewBuilder top: @escaping () -> Top) {
         self.behind = behind
+        self.next = next
         self.top = top
     }
 
@@ -145,15 +209,25 @@ public struct ReviewDeck<Top: View>: View {
         ZStack {
             ForEach((0..<min(max(behind, 0), 2)).reversed(), id: \.self) { depth in
                 let level = CGFloat(depth + 1)
-                Theme.surfaceShape
-                    .fill(Theme.card)
-                    .surfaceEdge()
-                    .scaleEffect(1 - 0.05 * level, anchor: .bottom)
-                    .offset(y: 12 * level)
-                    .opacity(1 - 0.25 * Double(depth))
+                Group {
+                    if depth == 0, Next.self != EmptyView.self {
+                        next().allowsHitTesting(false)
+                    } else {
+                        Theme.surfaceShape.fill(Theme.surface).surfaceEdge()
+                    }
+                }
+                .scaleEffect(1 - 0.05 * level, anchor: .bottom)
+                .offset(y: 12 * level)
+                .opacity(1 - 0.25 * Double(depth))
             }
             top()
         }
         .padding(.bottom, behind > 0 ? 24 : 0)
+    }
+}
+
+extension ReviewDeck where Next == EmptyView {
+    public init(behind: Int, @ViewBuilder top: @escaping () -> Top) {
+        self.init(behind: behind, next: { EmptyView() }, top: top)
     }
 }

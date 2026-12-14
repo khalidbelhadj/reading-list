@@ -7,13 +7,14 @@ import SwiftUI
 public enum ButtonVariant: Sendable { case primary, secondary, ghost, destructive, glass, glassProminent }
 
 public enum ButtonSize: Sendable {
-    case sm, md, lg, iconSm, iconMd, iconLg
+    case sm, md, lg, xl, iconSm, iconMd, iconLg
 
     var height: CGFloat {
         switch self {
         case .sm, .iconSm: Theme.isPhone ? 32 : 24
         case .md, .iconMd: Theme.isPhone ? 40 : 28
         case .lg, .iconLg: Theme.isPhone ? 48 : 32
+        case .xl: Theme.isPhone ? 56 : 36
         }
     }
     var horizontalPadding: CGFloat {
@@ -21,6 +22,7 @@ public enum ButtonSize: Sendable {
         case .sm: Theme.isPhone ? 12 : 8
         case .md: Theme.isPhone ? 16 : 10
         case .lg: Theme.isPhone ? 20 : 12
+        case .xl: Theme.isPhone ? 8 : 14
         case .iconSm, .iconMd, .iconLg: 0
         }
     }
@@ -29,7 +31,7 @@ public enum ButtonSize: Sendable {
         switch self {
         case .sm, .iconSm: Theme.isPhone ? 14 : 12
         case .md, .iconMd: Theme.isPhone ? 18 : 14
-        case .lg, .iconLg: Theme.isPhone ? 20 : 16
+        case .lg, .iconLg, .xl: Theme.isPhone ? 20 : 16
         }
     }
     var isIconOnly: Bool {

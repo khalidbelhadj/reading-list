@@ -37,6 +37,18 @@ struct MarkdownDocument {
         return blocks[blockIndex]
     }
 
+    /// The card block whose opening fence carries `id=<id>`.
+    func cardBlock(id: String, in source: NSString) -> Block? {
+        let marker = "id=\(id)"
+        return blocks.first { block in
+            guard block.kind == .card else { return false }
+            let opening = source.substring(with: lines[block.lines.lowerBound].range)
+            guard let found = opening.range(of: marker) else { return false }
+            let next = opening[found.upperBound...].first
+            return next == nil || next == " " || next == "\t" || next == "}"
+        }
+    }
+
     func text(of line: MarkdownLine, in source: NSString) -> String {
         source.substring(with: line.range)
     }

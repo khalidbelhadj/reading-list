@@ -102,3 +102,23 @@ struct ParserTests {
         #expect((text as NSString).substring(with: range) == "```card id=aaaaaaaa\nq\n---\nb\n```\n")
     }
 }
+
+@Suite("Finding a card")
+struct CardLookupTests {
+    private let text = "Intro\n\n```card id=aaaa1111\nQ\n---\nA\n```\n\n```card id=bbbb2222\nQ2\n---\nA2\n```\n"
+
+    @Test func findsTheBlockWithThatId() {
+        let source = text as NSString
+        let document = MarkdownParser.parse(source)
+        let block = document.cardBlock(id: "bbbb2222", in: source)
+        let found = source.substring(with: block?.range ?? NSRange())
+        #expect(found.contains("Q2"))
+        #expect(document.cardBlock(id: "aaaa1111", in: source)?.range.location == 7)
+    }
+
+    @Test func aPrefixOfAnIdDoesNotMatch() {
+        let source = text as NSString
+        #expect(MarkdownParser.parse(source).cardBlock(id: "aaaa", in: source) == nil)
+        #expect(MarkdownParser.parse(source).cardBlock(id: "cccc3333", in: source) == nil)
+    }
+}

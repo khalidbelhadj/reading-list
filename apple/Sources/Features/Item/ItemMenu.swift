@@ -16,7 +16,7 @@ public struct ItemMenu: View {
                 #if os(iOS)
                     RoundGlassLabel(.dots)
                 #else
-                    Image(systemName: "ellipsis")
+                    Image(systemName: "ellipsis").foregroundStyle(Theme.mutedForeground)
                 #endif
             }
             #if os(iOS)

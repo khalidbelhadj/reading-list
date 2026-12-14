@@ -60,17 +60,17 @@ own card rows; Realtime tells the other devices, which pull.
 - `Review/`: `ReviewModel` (one run: fixed queue, skip, single-step Undo),
   `ReviewStage` (flip, drag to rate, flying cards, keys), `ReviewScreen`
   (notes beside the card on the Mac, in a sheet on iPhone), `DeckView`.
-- `Capture/`, `Settings/`, `Setup/`: the New sheet, the settings sheet,
+- `Palette/`: `PaletteView` (the Mac command palette over `DesignKit.PalettePanel`) and `PaletteResults`, the pure functions that turn items, commands and search hits into rows (fuzzy matching is `Fuzzy` in `ReadingCore`).
+- `Settings/`: the Settings window's pages (`GeneralSettings`, `ShortcutsSettings`, `ConnectionsSettings`, `AccountSettings`), shared by the Mac Settings scene (`Apps/Mac/SettingsWindow.swift`); `SettingsSheet` is the iPhone's.
+- `Capture/`, `Setup/`: the New sheet, the settings sheet,
   welcome and first sync (`ASWebAuthenticationSession` for Google).
 
-A rating is written to `Library` one card late (when the next card is rated,
-the run ends, or the app leaves the foreground), so Undo can take the last
-one back before the server has seen it. The iPhone shell (`PhoneShell`) keeps
+A rating is written to `Library` at once; the newest one is held back from the server until the next card, the end of the run or the background, so Undo can take it back (see `sync.md`). The iPhone shell (`PhoneShell`) keeps
 the panel under the item view and pushes it aside with an edge swipe.
 
 ## Debugging and verification
 
-`-screen home|item:<id>|review[:revealed]|deck|capture|setup|first-sync|panel|search:<q>|settings`
+`-screen home|item:<id>|review[:revealed]|deck|capture|setup|first-sync|panel|search:<q>|settings[:general|shortcuts|connections|account]|palette[:commands|search:<q>|items:<q>]|reveal:<q>`
 (and `flow`, a debug write-path run) with `-signin-dev` to sign in as the
 local dev user; `SHOT_ARGS=-signin-dev scripts/shot.sh ...` passes launch
 arguments through.

@@ -29,6 +29,27 @@ enum Platform {
         return text.flatMap(LinkText.url(from:))
     }
 
+    /// Whether the clipboard probably holds a web link, without reading it:
+    /// on iPhone, reading it shows the system's paste prompt, which would
+    /// greet every New sheet; this check does not.
+    static func clipboardMayHoldLink() async -> Bool {
+        #if os(macOS)
+            clipboardLink() != nil
+        #else
+            let found = try? await UIPasteboard.general.detectedPatterns(for: [\.probableWebURL])
+            return found?.contains(\.probableWebURL) ?? false
+        #endif
+    }
+
+    /// Whether an app is installed that takes this url (the Claude app's scheme).
+    static func canOpen(_ url: URL) -> Bool {
+        #if os(macOS)
+            NSWorkspace.shared.urlForApplication(toOpen: url) != nil
+        #else
+            UIApplication.shared.canOpenURL(url)
+        #endif
+    }
+
     /// Opens a url outside the app; `completion` says whether anything took it.
     static func open(_ url: URL, completion: @escaping @MainActor (Bool) -> Void = { _ in }) {
         #if os(macOS)

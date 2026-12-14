@@ -23,6 +23,20 @@ and is queued in the outbox; the sync engine sends it later.
 | `rateCard` | id, rating, affectsSchedule | `POST /api/flashcards/{id}/rate` |
 | `updateSettings` | a patch | `PATCH /api/settings` |
 
+A rating is written the moment it is made: the card's schedule moves in the
+local database and a `rateCard` entry joins the outbox in one transaction, so
+a kill loses nothing. The server's rate endpoint cannot be told "set this
+card back to that state" (a card's schedule changes only by rating it), so
+Undo must happen before the server has seen the rating. `Library.rate(hold:)`
+therefore marks the card's newest rating as held in memory (`RatingHolds`,
+shared by the store and the engine): the engine's drain skips held ratings.
+The review releases the hold when the next card is rated or skipped, when
+the run ends, or when the app leaves the foreground. `Library.undoRating`
+deletes the held outbox entry and writes the card's previous schedule back,
+and refuses once the hold is released. Holds do not survive a relaunch, so
+an unreleased rating is just an ordinary outbox entry and goes out at the
+next launch.
+
 Consecutive `updateItem` operations for the same item merge into one before
 sending, so typing produces one request per pause, not per keystroke.
 

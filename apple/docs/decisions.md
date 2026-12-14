@@ -173,3 +173,16 @@ rating is lost if the app is killed on the last card before the summary is
 left. Restoring a deleted item (the Undo on delete) re-creates it on the
 server with new cards, so the card schedules are kept locally only until the
 next pull.
+
+## Mac: one window, palette on ⌘K, link on ⌘⌥K
+
+- The Mac app is a single `Window` scene, not a `WindowGroup`, so a
+  `readinglist-app-dev://item/<id>` link opens in the running window instead
+  of a new one.
+- ⌘K is the command palette (go to item), as in the spec; the editor's Link
+  shortcut moved from ⌘K to ⌘⌥K. ⌘P also opens the palette (a hidden shortcut
+  in `MacShell`; Print is removed).
+- The palette's `/` mode lists full-text hits grouped under their item, and
+  picking one opens the item and scrolls the editor to the first match
+  (`EditorReveal`, `NoteReveal`).
+

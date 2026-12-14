@@ -29,7 +29,7 @@ private struct ReviewContent: View {
                 stageWithNotes
             }
         }
-        .background(Theme.background)
+        .background(Theme.isPhone ? Theme.reviewPage : Theme.background)
     }
 
     @ViewBuilder
@@ -49,11 +49,8 @@ private struct ReviewContent: View {
         #else
             ReviewStage(model: model, review: review)
                 .sheet(isPresented: $review.showsNotesSheet) {
-                    if let itemId = review.current?.itemId {
-                        ItemView(model: model, itemId: itemId, isEmbedded: true)
-                            .id(itemId)
-                            .presentationDetents([.large])
-                            .presentationBackground(Theme.background)
+                    if let card = review.current, let itemId = card.itemId {
+                        CardNotesSheet(model: model, itemId: itemId, cardId: card.id)
                     }
                 }
         #endif
@@ -65,8 +62,13 @@ private struct ReviewSummary: View {
     let review: ReviewModel
 
     var body: some View {
-        VStack(spacing: 20) {
-            VStack(spacing: 6) {
+        VStack(spacing: 28) {
+            VStack(spacing: 8) {
+                if review.reviewedCount > 0 {
+                    Icon(.circleCheck, size: 44)
+                        .foregroundStyle(Theme.primary)
+                        .padding(.bottom, 8)
+                }
                 Text(review.totalCount == 0 ? "Nothing to review" : "Review finished")
                     .textStyle(.heading, .semibold)
                     .foregroundStyle(Theme.foreground)
@@ -75,12 +77,33 @@ private struct ReviewSummary: View {
                     .foregroundStyle(Theme.mutedForeground)
                     .multilineTextAlignment(.center)
             }
-            Button("Done") { model.endReview() }
-                .buttonStyle(.kit(.primary, Theme.isPhone ? .lg : .md))
-                .keyboardShortcut(.defaultAction)
+            if review.reviewedCount > 0 { grades }
+            Button {
+                model.endReview()
+            } label: {
+                Text("Done").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.kit(.primary, Theme.isPhone ? .xl : .md))
+            .frame(maxWidth: Theme.isPhone ? 280 : nil)
+            .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier("review-done")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(Theme.pageMargin)
+    }
+
+    private var grades: some View {
+        HStack(spacing: 24) {
+            ForEach(DesignKit.Rating.allCases, id: \.self) { rating in
+                VStack(spacing: 2) {
+                    Text("\(review.gradeCounts[rating, default: 0])")
+                        .textStyle(.heading, .semibold)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.foreground)
+                    Text(rating.label).textStyle(.small).foregroundStyle(Theme.mutedForeground)
+                }
+            }
+        }
     }
 
     private var detail: String {

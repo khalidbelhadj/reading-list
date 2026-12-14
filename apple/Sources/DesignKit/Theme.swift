@@ -79,6 +79,9 @@ public enum Theme {
     /// `foreground/[0.05]` and friends: the foreground at an alpha.
     public static func fg(_ opacity: Double) -> Color { foreground.opacity(opacity) }
 
+    /// The page behind review cards: a step off the white cards in light, the page colour in dark.
+    public static let reviewPage = dynamic(oklch(0.97, 0.0025, 80), oklch(0.18, 0.0035, 70))
+
     // Surface edge (`shadow-surface`): a 1px inset hairline and two shadows.
     public static let hairline = dynamic(oklch(0.22, 0.004, 70, alpha: 0.06), oklch(0.96, 0.003, 80, alpha: 0.09))
     public static let shadowSoft = dynamic(oklch(0, 0, 0, alpha: 0.04), oklch(0, 0, 0, alpha: 0.2))

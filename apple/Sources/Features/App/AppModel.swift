@@ -1,5 +1,6 @@
 import DesignKit
 import Foundation
+import NoteEditor
 import OSLog
 import Observation
 import ReadingCore
@@ -28,6 +29,14 @@ public final class AppModel {
     public var review: ReviewModel?
     public var isCapturing = false
     public var isShowingSettings = false
+    /// The Settings tab to show when settings open (Mac Settings window).
+    public var settingsTab: SettingsTab = .general
+    /// Mac: the command palette while it is open.
+    public var palette: PaletteRequest?
+    /// Mac: the sidebar column is showing.
+    public var isSidebarVisible = true
+    /// Asks the open item's editor to scroll to a search match.
+    public var reveal: EditorReveal?
     /// iPhone: the side panel is open.
     public var isPanelOpen = false
     public var searchQuery = ""
@@ -162,10 +171,10 @@ public final class AppModel {
         }
     }
 
-    public func signOut() {
+    public func signOut(everywhere: Bool = false) {
         guard let session else { return }
         isShowingSettings = false
-        Task { await session.signOut(everywhere: false) }
+        Task { await session.signOut(everywhere: everywhere) }
     }
 
     // MARK: Search
@@ -189,24 +198,28 @@ public final class AppModel {
 
     func navigate(to next: Destination) {
         isPanelOpen = false
+        reveal = nil
         guard next != destination else { return }
         if destination != .none { backStack.append(destination) }
         forwardStack = []
         destination = next
     }
 
-    public func openItem(_ id: String) {
+    /// Opens an item; with `query`, its notes scroll to the first match.
+    public func openItem(_ id: String, revealing query: String? = nil) {
         guard library?.items.contains(where: { $0.id == id }) == true else {
             Notifier.shared.notify(NotifyOptions(title: "That item is not in your reading list yet"))
             return
         }
         navigate(to: .item(id))
+        reveal = query.map { EditorReveal(query: $0) }
     }
 
     public func showDeck() { navigate(to: .deck) }
 
     public func goBack() {
         guard let previous = backStack.popLast() else { return }
+        reveal = nil
         forwardStack.append(destination)
         destination = previous
         settleDestination()
@@ -214,6 +227,7 @@ public final class AppModel {
 
     public func goForward() {
         guard let next = forwardStack.popLast() else { return }
+        reveal = nil
         backStack.append(destination)
         destination = next
         settleDestination()
@@ -254,7 +268,15 @@ public final class AppModel {
         case "search":
             searchQuery = route.argument ?? ""
             isPanelOpen = true
-        case "settings": isShowingSettings = true
+        case "settings":
+            settingsTab = SettingsTab(rawValue: route.argument ?? "") ?? .general
+            isShowingSettings = true
+        case "reveal":
+            // What picking the first result of a notes search does.
+            if let query = route.argument, let itemId = library?.search(query).first?.itemId {
+                openItem(itemId, revealing: query)
+            }
+        case "palette": palette = PaletteRequest(route: route.argument)
         #if DEBUG
             case "flow": runDebugFlow()
         #endif

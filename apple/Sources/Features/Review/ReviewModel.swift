@@ -4,9 +4,10 @@ import Observation
 import ReadingCore
 
 /// One review run. The queue is fixed when the run starts and survives
-/// detours to the notes. A rating is written to the library one step late,
-/// when the next card is rated or the run ends, so Undo can take the last
-/// one back without the server ever having seen it.
+/// detours to the notes. A rating is written to the library at once (so a
+/// kill loses nothing); the library holds the newest one back from the
+/// server until the next rating, the end of the run or the background, so
+/// Undo can take it back and restore the card's schedule (docs/sync.md).
 @MainActor
 @Observable
 public final class ReviewModel {
@@ -15,7 +16,7 @@ public final class ReviewModel {
     private struct Step {
         let card: Card
         let kind: Kind
-        enum Kind { case rated(Grade), skipped }
+        enum Kind { case rated(Grade, RatingReceipt?), skipped }
     }
 
     public let queue: ReviewQueue
@@ -23,15 +24,14 @@ public final class ReviewModel {
     public private(set) var remaining: [Card]
     public private(set) var isRevealed = false
     public private(set) var reviewedCount = 0
-    public private(set) var againCount = 0
+    /// How many cards got each grade this run, for the summary.
+    public private(set) var gradeCounts: [DesignKit.Rating: Int] = [:]
     public let totalCount: Int
     /// The Mac's split: notes beside the card.
     public var showsNotes = false
     /// The iPhone's sheet over the card.
     public var showsNotesSheet = false
     private var lastStep: Step?
-    private var pending: (card: Card, grade: Grade)?
-    private var rated: Set<String> = []
 
     public init(queue: ReviewQueue, library: Library) {
         self.queue = queue
@@ -40,6 +40,7 @@ public final class ReviewModel {
         totalCount = queue.cards.count
     }
 
+    public var againCount: Int { gradeCounts[.again, default: 0] }
     public var current: Card? { remaining.first }
     public var isFinished: Bool { remaining.isEmpty }
     public var canUndo: Bool { lastStep != nil }
@@ -55,6 +56,14 @@ public final class ReviewModel {
         guard let card = current else { return nil }
         let live = library.cards.first { $0.id == card.id } ?? card
         return (live.front, live.back)
+    }
+
+    /// The card after the current one, as the deck shows it beneath.
+    var upcoming: (front: String, back: String, itemTitle: String)? {
+        guard remaining.count > 1 else { return nil }
+        let card = remaining[1]
+        let live = library.cards.first { $0.id == card.id } ?? card
+        return (live.front, live.back, itemTitle(for: card))
     }
 
     /// "10m", "1d", "4d": when the card would come back for each grade.
@@ -88,18 +97,23 @@ public final class ReviewModel {
         guard let card = remaining.first, isRevealed else { return }
         flushPending()
         remaining.removeFirst()
-        pending = (card, grade)
-        lastStep = Step(card: card, kind: .rated(grade))
+        let receipt = library.rate(
+            cardId: card.id, rating: grade, affectsSchedule: queue.affectsSchedule, hold: true)
+        lastStep = Step(card: card, kind: .rated(grade, receipt))
         reviewedCount += 1
-        if grade == .again { againCount += 1 }
+        gradeCounts[grade.designGrade, default: 0] += 1
         isRevealed = false
         Haptics.rated(grade.designGrade)
         Sounds.shared.cardRated(step: grade.step)
-        if remaining.isEmpty { finishedSounds() }
+        if remaining.isEmpty {
+            flushPending()
+            finishedSounds()
+        }
     }
 
     public func skip() {
         guard canSkip, let card = remaining.first else { return }
+        flushPending()
         remaining.removeFirst()
         remaining.append(card)
         lastStep = Step(card: card, kind: .skipped)
@@ -112,11 +126,11 @@ public final class ReviewModel {
         guard let step = lastStep else { return }
         lastStep = nil
         switch step.kind {
-        case .rated(let grade):
-            pending = nil
+        case .rated(let grade, let receipt):
+            if let receipt { library.undoRating(receipt) }
             remaining.insert(step.card, at: 0)
             reviewedCount -= 1
-            if grade == .again { againCount -= 1 }
+            gradeCounts[grade.designGrade, default: 1] -= 1
         case .skipped:
             if let index = remaining.lastIndex(where: { $0.id == step.card.id }) {
                 remaining.remove(at: index)
@@ -124,30 +138,43 @@ public final class ReviewModel {
             }
         }
         isRevealed = false
-        Haptics.toggled()
     }
 
     /// An item was deleted mid-run: its cards leave the queue.
     func drop(itemId: String) {
         remaining.removeAll { $0.itemId == itemId }
-        if pending?.card.itemId == itemId { pending = nil }
+        flushPending()
         lastStep = nil
     }
 
-    /// Writes the held rating. Called when the next card is rated, when the
-    /// run ends and when the app goes to the background.
+    /// Lets the newest rating go to the server (it can no longer be
+    /// undone). Called when the next card is rated, when the run ends and
+    /// when the app goes to the background.
     public func flushPending() {
-        guard let held = pending else { return }
-        pending = nil
-        rated.insert(held.card.id)
-        library.rate(cardId: held.card.id, rating: held.grade, affectsSchedule: queue.affectsSchedule)
+        guard case .rated(_, let receipt?)? = lastStep?.kind else { return }
+        library.release(receipt)
+        lastStep = nil
     }
 
     public func finish() { flushPending() }
 
+    #if DEBUG
+        /// A finished run with made-up counts, to shoot the summary.
+        func debugFinish() {
+            remaining = []
+            reviewedCount = 14
+            gradeCounts = [.again: 2, .hard: 3, .good: 7, .easy: 2]
+        }
+    #endif
+
+    /// The success haptic lands as the summary appears, just after the last
+    /// card's own tap, so the two read as separate moments.
     private func finishedSounds() {
-        Haptics.finished()
         Sounds.shared.queueFinished()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(320))
+            Haptics.finished()
+        }
     }
 }
 

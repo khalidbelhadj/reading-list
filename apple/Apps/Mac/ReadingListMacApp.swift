@@ -9,7 +9,8 @@ struct ReadingListMacApp: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        WindowGroup {
+        // One window: a link to an item opens in it rather than in a new one.
+        Window("Reading List", id: "main") {
             Group {
                 if let screen = route.screen, screen.hasPrefix("design") {
                     DesignBoard(selection: screen.split(separator: ":").dropFirst().first.map(String.init))
@@ -26,6 +27,9 @@ struct ReadingListMacApp: App {
         .commands {
             AppMenu(model: model)
             NoteEditorCommands()
+        }
+        Settings {
+            SettingsWindow(model: model)
         }
     }
 }

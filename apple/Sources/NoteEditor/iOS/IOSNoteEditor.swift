@@ -6,6 +6,7 @@
         let placeholder: String
         let onUploadImage: ((Data, String) async throws -> String)?
         let script: EditorScript?
+        var focusCardId: String?
 
         func makeUIView(context: Context) -> NoteTextView {
             let textView = NoteTextView.make()
@@ -20,6 +21,10 @@
                     textView.becomeFirstResponder()
                     textView.engine.run(script)
                 }
+            }
+            if let focusCardId {
+                // Layout settles (restyling changes line heights) before the card's position is known.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { textView.showCard(id: focusCardId) }
             }
             return textView
         }

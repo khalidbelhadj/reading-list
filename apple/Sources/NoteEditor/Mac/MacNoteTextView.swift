@@ -8,6 +8,8 @@
         let layoutDelegate = EditorLayoutDelegate()
         private(set) var engine: EditorEngine!
         var placeholder = ""
+        /// The least room beside the text column; the column is centred above this.
+        var minimumSideInset: CGFloat = 24
 
         static func make() -> NoteTextView {
             let contentStorage = NSTextContentStorage()
@@ -102,7 +104,7 @@
         /// centred, whatever the window width.
         override func setFrameSize(_ newSize: NSSize) {
             super.setFrameSize(newSize)
-            let side = max(24, ((newSize.width - EditorScale.maxColumnWidth) / 2).rounded())
+            let side = max(minimumSideInset, ((newSize.width - EditorScale.maxColumnWidth) / 2).rounded())
             if textContainerInset.width != side {
                 textContainerInset = NSSize(width: side, height: textContainerInset.height)
             }
@@ -116,6 +118,17 @@
                 .foregroundColor: EditorColors.marker,
             ]
             placeholder.draw(at: textContainerOrigin, withAttributes: attributes)
+        }
+
+        /// Scrolls to the first match of a search and selects it, with the
+        /// system's find flash, and takes focus so typing carries on there.
+        func reveal(_ query: String) {
+            guard let range = NoteReveal.range(of: query, in: string) else { return }
+            window?.makeFirstResponder(self)
+            if let manager = textLayoutManager { manager.ensureLayout(for: manager.documentRange) }
+            setSelectedRange(range)
+            scrollRangeToVisible(range)
+            showFindIndicator(for: range)
         }
 
         // MARK: Text changes
@@ -163,7 +176,7 @@
             case ("b", .command): engine.toggleInline("**")
             case ("i", .command): engine.toggleInline("*")
             case ("e", .command): engine.toggleInline("`")
-            case ("k", .command): engine.insertLink()
+            case ("k", [.command, .option]): engine.insertLink()
             case ("k", [.command, .shift]): engine.makeFlashcard()
             default: return super.performKeyEquivalent(with: event)
             }

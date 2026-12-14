@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Launch arguments for opening an app straight onto a screen, so
 /// `scripts/shot.sh` can capture any screen repeatably:
-/// `-screen home|item:<id or first>|review|review:revealed|deck|capture|setup|first-sync|panel|search:<query>|settings`,
+/// `-screen home|item:<id or first>|review|review:revealed|deck|capture|setup|first-sync|panel|search:<query>|settings[:general|shortcuts|connections|account]|palette[:commands|search:<query>]|reveal:<query>`,
 /// `-appearance dark`, and `-signin-dev` (debug builds: sign in as the local
 /// dev user when signed out, so shots run unattended).
 public struct DebugRoute: Sendable, Equatable {

@@ -108,20 +108,9 @@ extension Library {
         return id
     }
 
-    /// Rates a card: its schedule moves now, with the scheduler the server
-    /// runs, and the rating follows. A cram pass leaves the schedule alone.
+    /// Rates a card at once, nothing held back (intents, widgets).
     public func rate(cardId: String, rating: Rating, affectsSchedule: Bool) {
-        commit { db, now in
-            guard var card = try Card.fetchOne(db, key: cardId) else { return }
-            if affectsSchedule {
-                card.srs = SRS.schedule(card.srs, rating, now: now)
-                card.lastReviewedAt = now
-                card.updatedAt = now
-                try card.update(db)
-            }
-            try LocalStore.append(
-                db, .rateCard, cardId, RateCardPayload(rating: rating, affectsSchedule: affectsSchedule), now: now)
-        }
+        rate(cardId: cardId, rating: rating, affectsSchedule: affectsSchedule, hold: false)
     }
 
     public func updateSettings(_ change: (inout Settings) -> Void) {

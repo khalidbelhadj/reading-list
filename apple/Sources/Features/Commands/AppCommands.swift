@@ -1,78 +1,122 @@
+import DesignKit
 import SwiftUI
 
-/// Every command of the app. Add an action here and the menu bar, and later
-/// the palette and the shortcuts page, pick it up.
+/// Every command of the app. Add an action here and the menu bar, the
+/// command palette and the shortcuts page pick it up.
 @MainActor
 public enum AppCommands {
-    private static let hasItem: @MainActor (AppModel) -> Bool = { $0.currentItem != nil }
-    private static let inReview: @MainActor (AppModel) -> Bool = { $0.review != nil && $0.destination == .review }
-    private static let ready: @MainActor (AppModel) -> Bool = { $0.phase == .ready }
+    static let hasItem: @MainActor (AppModel) -> Bool = { $0.currentItem != nil }
+    static let inReview: @MainActor (AppModel) -> Bool = { $0.review != nil && $0.destination == .review }
+    static let ready: @MainActor (AppModel) -> Bool = { $0.phase == .ready }
 
-    public static let all: [Command] = [
+    public static let all: [Command] = items + navigation + review + view + app + notes
+
+    public static func commands(in group: CommandCategory) -> [Command] { all.filter { $0.group == group } }
+
+    private static let items: [Command] = [
         Command(
-            id: "new-item", title: "New item", shortcut: .init("n", display: "⌘N"), group: .item, isAvailable: ready,
-            run: { $0.isCapturing = true }),
+            id: "new-item", title: "New item", shortcut: .init("n", display: "⌘N"), group: .item, icon: .circlePlus,
+            isAvailable: ready, run: { $0.isCapturing = true }),
         Command(
             id: "toggle-star", title: "Star or unstar", shortcut: .init("s", [.command, .shift], display: "⌘⇧S"),
-            group: .item, isAvailable: hasItem, run: { model in model.currentItem.map { model.toggleStar($0.id) } }),
+            group: .item, icon: .star, isAvailable: hasItem,
+            run: { model in model.currentItem.map { model.toggleStar($0.id) } }),
         Command(
             id: "toggle-read", title: "Mark as read or unread",
             shortcut: .init("m", [.command, .shift], display: "⌘⇧M"),
-            group: .item, isAvailable: hasItem, run: { model in model.currentItem.map { model.toggleRead($0.id) } }),
+            group: .item, icon: .circleCheck, isAvailable: hasItem,
+            run: { model in model.currentItem.map { model.toggleRead($0.id) } }),
         Command(
-            id: "toggle-hidden", title: "Hide from or show in review", group: .item, isAvailable: hasItem,
+            id: "toggle-hidden", title: "Hide from or show in review", group: .item, icon: .eyeOff,
+            isAvailable: hasItem,
             run: { model in model.currentItem.map { model.toggleHidden($0.id) } }),
         Command(
-            id: "open-link", title: "Open link", shortcut: .init("o", [.command, .shift], display: "⌘⇧O"), group: .item,
-            isAvailable: hasItem, run: { model in model.currentItem.map { model.openLink($0) } }),
+            id: "open-link", title: "Open link in browser", shortcut: .init("o", [.command, .shift], display: "⌘⇧O"),
+            group: .item, icon: .externalLink, isAvailable: hasItem,
+            run: { model in model.currentItem.map { model.openLink($0) } }),
         Command(
             id: "copy-link", title: "Copy link", shortcut: .init("c", [.command, .shift], display: "⌘⇧C"), group: .item,
-            isAvailable: hasItem, run: { model in model.currentItem.map { model.copyLink($0) } }),
+            icon: .copy, isAvailable: hasItem, run: { model in model.currentItem.map { model.copyLink($0) } }),
         Command(
             id: "chat-with-claude", title: "Chat with Claude",
             shortcut: .init("l", [.command, .shift], display: "⌘⇧L"),
-            group: .item, isAvailable: hasItem, run: { model in model.currentItem.map { model.chatWithClaude($0) } }),
+            group: .item, icon: .sparkles, isAvailable: hasItem,
+            run: { model in model.currentItem.map { model.chatWithClaude($0) } }),
         Command(
             id: "delete-item", title: "Delete item", shortcut: .init(.delete, .command, display: "⌘⌫"), group: .item,
-            isAvailable: hasItem, run: { model in model.deleteRequest = model.currentItem?.id }),
+            icon: .trash, isAvailable: hasItem, run: { model in model.deleteRequest = model.currentItem?.id }),
+    ]
+
+    private static let navigation: [Command] = [
         Command(
-            id: "search", title: "Search", shortcut: .init("f", display: "⌘F"), group: .navigate, isAvailable: ready,
-            run: { $0.focusSearch() }),
+            id: "go-to-item", title: "Go to item", shortcut: .init("k", display: "⌘K"), group: .navigate,
+            icon: .search, isAvailable: ready, run: { $0.palette = PaletteRequest(mode: .items) }),
         Command(
-            id: "back", title: "Back", shortcut: .init("[", display: "⌘["), group: .navigate,
+            id: "command-palette", title: "Show all commands",
+            shortcut: .init("p", [.command, .shift], display: "⌘⇧P"),
+            group: .navigate, icon: .code, isAvailable: ready, run: { $0.palette = PaletteRequest(mode: .commands) }),
+        Command(
+            id: "search-notes", title: "Search in notes and cards",
+            shortcut: .init("f", [.command, .shift], display: "⌘⇧F"), group: .navigate, icon: .zoomIn,
+            isAvailable: ready, run: { $0.palette = PaletteRequest(mode: .search) }),
+        Command(
+            id: "search", title: "Filter the sidebar", shortcut: .init("f", display: "⌘F"), group: .navigate,
+            icon: .list, isAvailable: ready, run: { $0.focusSearch() }),
+        Command(
+            id: "back", title: "Back", shortcut: .init("[", display: "⌘["), group: .navigate, icon: .arrowBackUp,
             isAvailable: { $0.canGoBack }, run: { $0.goBack() }),
         Command(
             id: "forward", title: "Forward", shortcut: .init("]", display: "⌘]"), group: .navigate,
-            isAvailable: { $0.canGoForward }, run: { $0.goForward() }),
+            icon: .arrowForwardUp, isAvailable: { $0.canGoForward }, run: { $0.goForward() }),
         Command(
             id: "flashcards", title: "Flashcards", shortcut: .init("d", [.command, .shift], display: "⌘⇧D"),
-            group: .navigate, isAvailable: ready, run: { $0.showDeck() }),
+            group: .navigate, icon: .cards, isAvailable: ready, run: { $0.showDeck() }),
+    ]
+
+    private static let review: [Command] = [
         Command(
-            id: "review", title: "Start review", shortcut: .init("r", display: "⌘R"), group: .review,
-            isAvailable: ready,
-            run: { $0.startReview(scope: .due) }),
+            id: "review", title: "Start review", shortcut: .init("r", display: "⌘R"), group: .review, icon: .cards,
+            isAvailable: ready, run: { $0.startReview(scope: .due) }),
         Command(
             id: "review-item", title: "Review this item's cards",
-            shortcut: .init("r", [.command, .shift], display: "⌘⇧R"),
-            group: .review,
+            shortcut: .init("r", [.command, .shift], display: "⌘⇧R"), group: .review, icon: .cards,
             isAvailable: { model in model.currentItem.map { model.cardCount(for: $0.id) > 0 } ?? false },
             run: { model in model.currentItem.map { model.startReview(scope: .item($0.id), cram: true) } }),
         Command(
             id: "review-notes", title: "Show notes beside the card", shortcut: .init("o", display: "⌘O"),
-            group: .review,
-            isAvailable: inReview, run: { $0.review?.showsNotes.toggle() }),
+            group: .review, isAvailable: inReview, run: { $0.review?.showsNotes.toggle() }),
         Command(
             id: "review-undo", title: "Undo last rating", shortcut: .init("z", display: "⌘Z"), group: .review,
+            icon: .arrowBackUp,
             isAvailable: { model in
                 inReview(model) && model.review?.canUndo == true && model.review?.showsNotes == false
             },
             run: { $0.review?.undo() }),
         Command(
             id: "review-end", title: "Leave review", group: .review, isAvailable: inReview, run: { $0.endReview() }),
-        Command(
-            id: "settings", title: "Settings", shortcut: .init(",", display: "⌘,"), group: .app, isAvailable: ready,
-            run: { $0.isShowingSettings = true }),
     ]
 
-    public static func commands(in group: CommandCategory) -> [Command] { all.filter { $0.group == group } }
+    private static let view: [Command] = [
+        Command(
+            id: "toggle-sidebar", title: "Toggle sidebar", shortcut: .init("s", [.command, .option], display: "⌘⌥S"),
+            group: .view, icon: .layoutSidebar, isAvailable: ready, run: { $0.isSidebarVisible.toggle() })
+    ]
+
+    private static let app: [Command] = [
+        Command(
+            id: "sync-now", title: "Sync now", group: .app, icon: .loader2, isAvailable: ready,
+            run: { model in Task { await model.library?.syncNow() } }),
+        Command(
+            id: "settings", title: "Settings", shortcut: .init(",", display: "⌘,"), group: .app, icon: .settings,
+            isAvailable: ready, run: { $0.openSettings() }),
+        Command(
+            id: "connections", title: "Connect Claude and Chrome", group: .app, icon: .link, isAvailable: ready,
+            run: { $0.openSettings(.connections) }),
+        Command(
+            id: "shortcuts", title: "Keyboard shortcuts", group: .app, icon: .code, isAvailable: ready,
+            run: { $0.openSettings(.shortcuts) }),
+        Command(
+            id: "sign-out", title: "Sign out", group: .app, icon: .logout, isAvailable: ready,
+            run: { $0.openSettings(.account) }),
+    ]
 }

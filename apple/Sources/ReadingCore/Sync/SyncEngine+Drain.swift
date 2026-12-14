@@ -10,7 +10,7 @@ extension SyncEngine {
         var refreshed = false
         var restored = Set<String>()
         var retries: [Int64: Int] = [:]
-        while let entries = Optional(try store.outbox()), let head = entries.first {
+        while let entries = Optional(try store.sendableOutbox()), let head = entries.first {
             let sequence = head.seq ?? 0
             retries[sequence, default: 0] += 1
             if retries[sequence, default: 0] > Self.maxRetriesPerOperation {

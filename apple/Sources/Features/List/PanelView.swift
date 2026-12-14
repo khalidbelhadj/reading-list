@@ -26,16 +26,18 @@
                 }
             }
             .background(Theme.background)
-            .safeAreaInset(edge: .bottom) {
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // Rows end above the bar and fade out behind it, never sliding under the glass.
                 bottomBar.background {
-                    LinearGradient(
-                        stops: [
-                            .init(color: Theme.background.opacity(0), location: 0),
-                            .init(color: Theme.background, location: 0.55),
-                            .init(color: Theme.background, location: 1),
-                        ], startPoint: .top, endPoint: .bottom
-                    )
-                    .padding(.top, -48)
+                    VStack(spacing: 0) {
+                        LinearGradient(
+                            colors: [Theme.background.opacity(0), Theme.background], startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: 28)
+                        Rectangle().fill(Theme.background)
+                    }
+                    .padding(.top, -28)
                     .ignoresSafeArea()
                 }
             }
@@ -55,6 +57,7 @@
                     icon: .cards, label: "Flashcards", count: model.dueCount > 0 ? model.dueCount : nil,
                     active: model.destination == .deck || model.destination == .review
                 ) { model.showDeck() }
+                .accessibilityIdentifier("panel-flashcards")
                 .plainRow(height: 52)
                 if !starred.isEmpty {
                     CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
@@ -95,7 +98,7 @@
                         .padding(.top, 60)
                         .plainRow(height: 160)
                 }
-                ForEach(hits) { hit in itemRow(hit.item, snippet: hit.snippet) }
+                ForEach(hits) { hit in itemRow(hit.item, snippet: hit.detail) }
             }
             .panelListStyle()
             .scrollDismissesKeyboard(.immediately)
@@ -108,6 +111,7 @@
                 ItemListRow(item: item, selected: model.destination == .item(item.id), snippet: snippet)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("panel-row")
             .plainRow(height: 52)
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 Button {
@@ -157,7 +161,7 @@
         }
 
         fileprivate func panelListStyle() -> some View {
-            listStyle(.plain).scrollContentBackground(.hidden)
+            listStyle(.plain).scrollContentBackground(.hidden).contentMargins(.bottom, 12, for: .scrollContent)
         }
     }
 #endif

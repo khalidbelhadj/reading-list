@@ -191,3 +191,20 @@ struct OutboxMergeTests {
         #expect(try OutboxEntry.mergedRun([entries[1]]) == nil)
     }
 }
+
+@Suite("Date sections")
+struct DateSectionTests {
+    @Test func sectionsFollowTheOrderGiven() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let hour: TimeInterval = 3600
+        let items = [
+            Item.sample(id: "a", createdAt: now.addingTimeInterval(-hour)),
+            Item.sample(id: "b", createdAt: now.addingTimeInterval(-2 * hour)),
+            Item.sample(id: "c", createdAt: now.addingTimeInterval(-40 * 24 * hour)),
+        ]
+        let sections = DateGroup.sections(of: items, key: .createdAt, now: now, calendar: Fixtures.utc)
+        #expect(sections.map(\.items.count) == [2, 1])
+        #expect(sections.first?.group.key == "today")
+        #expect(sections.map { $0.items.map(\.id) } == [["a", "b"], ["c"]])
+    }
+}

@@ -56,24 +56,35 @@ struct ReviewStage: View {
     @State private var drag = CGSize.zero
     @State private var tickedRating: DesignKit.Rating?
     @State private var flying: [FlyingCard] = []
+    /// Where the last card was thrown, so Undo can fly it back from there.
+    @State private var lastThrow: CGSize?
     @FocusState private var keysFocused: Bool
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Theme.isPhone ? 0 : 16) {
             topBar
             ZStack {
-                ReviewDeck(behind: review.remaining.count - 1) { topCard }
+                ReviewDeck(
+                    behind: review.remaining.count - 1,
+                    next: {
+                        if let next = review.upcoming {
+                            ReviewDeckCard(front: next.front, back: next.back, itemTitle: next.itemTitle)
+                        }
+                    }
+                ) { topCard }
                 ForEach(flying) { card in
                     FlyingCardView(card: card) { flying.removeAll { $0.id == card.id } }
                         .padding(.bottom, review.remaining.count > 1 ? 24 : 0)
                 }
             }
             .frame(maxWidth: 560, maxHeight: Theme.isPhone ? .infinity : 420)
+            .padding(.top, Theme.isPhone ? 8 : 0)
             controls
+                .padding(.top, Theme.isPhone ? 12 : 0)
         }
         .padding(.horizontal, Theme.pageMargin)
-        .padding(.top, 8)
-        .padding(.bottom, Theme.isPhone ? 12 : 20)
+        .padding(.top, Theme.isPhone ? 0 : 8)
+        .padding(.bottom, Theme.isPhone ? 8 : 20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .focusable()
         .focusEffectDisabled()
@@ -82,6 +93,8 @@ struct ReviewStage: View {
         .onAppear {
             keysFocused = true
             flip = review.isRevealed ? 1 : 0
+            Haptics.prepare()
+            applyDebugDrag()
         }
         .onChange(of: review.isRevealed) { _, revealed in
             if revealed {
@@ -95,15 +108,24 @@ struct ReviewStage: View {
         .onChange(of: review.showsNotes) { _, showing in if !showing { keysFocused = true } }
     }
 
+    @ViewBuilder
     private var topBar: some View {
-        HStack(alignment: .top, spacing: 8) {
-            ReviewHeader(position: review.position, total: review.totalCount, onClose: { model.endReview() })
-            Button(action: review.undo) { Icon(.arrowBackUp) }
-                .buttonStyle(.kit(.ghost, .iconSm))
-                .disabled(!review.canUndo)
-                .accessibilityLabel("Undo last rating")
+        if Theme.isPhone {
+            PhoneReviewTopBar(
+                position: review.position, total: review.totalCount, canUndo: review.canUndo,
+                onClose: { model.endReview() }, onUndo: undo
+            )
+            .frame(maxWidth: 560)
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                ReviewHeader(position: review.position, total: review.totalCount, onClose: { model.endReview() })
+                Button(action: undo) { Icon(.arrowBackUp) }
+                    .buttonStyle(.kit(.ghost, .iconSm))
+                    .disabled(!review.canUndo)
+                    .accessibilityLabel("Undo last rating")
+            }
+            .frame(maxWidth: 560)
         }
-        .frame(maxWidth: 560)
     }
 
     @ViewBuilder
@@ -118,28 +140,39 @@ struct ReviewStage: View {
             .transition(.scale(scale: 0.94).combined(with: .opacity))
             .contentShape(Rectangle())
             .onTapGesture { review.reveal() }
+            .accessibilityIdentifier("review-card")
             #if os(iOS)
                 .gesture(dragGesture)
             #endif
         }
     }
 
+    @ViewBuilder
     private var controls: some View {
-        VStack(spacing: 8) {
-            if !review.isRevealed {
-                Button(action: review.reveal) {
-                    Text("Show answer")
-                    #if os(macOS)
-                        Kbd("Space", variant: .onPrimary)
-                    #endif
+        if Theme.isPhone {
+            PhoneReviewControls(
+                isRevealed: review.isRevealed, intervals: intervals, canSkip: review.canSkip,
+                onReveal: review.reveal, onRate: { throwCard($0, toward: nil) }, onSkip: review.skip
+            )
+            .animation(Theme.stateMotion, value: review.isRevealed)
+            .frame(maxWidth: 560)
+        } else {
+            VStack(spacing: 8) {
+                if !review.isRevealed {
+                    Button(action: review.reveal) {
+                        Text("Show answer")
+                        #if os(macOS)
+                            Kbd("Space", variant: .onPrimary)
+                        #endif
+                    }
+                    .buttonStyle(.kit(.primary, .md))
                 }
-                .buttonStyle(.kit(.primary, Theme.isPhone ? .lg : .md))
+                RatingBar(
+                    revealed: review.isRevealed, intervals: intervals, onSkip: review.skip,
+                    onRate: { throwCard($0, toward: nil) })
             }
-            RatingBar(
-                revealed: review.isRevealed, intervals: intervals, onSkip: review.skip,
-                onRate: { throwCard($0, toward: nil) })
+            .frame(maxWidth: 560)
         }
-        .frame(maxWidth: 560)
     }
 
     private var intervals: [DesignKit.Rating: String] {
@@ -176,7 +209,12 @@ struct ReviewStage: View {
                 }
                 .onEnded { value in
                     tickedRating = nil
-                    if review.isRevealed, let rating = ReviewDeckCard.rating(for: value.translation) {
+                    // A quick flick counts even when it travelled less than the threshold.
+                    let flick = max(abs(value.velocity.width), abs(value.velocity.height)) > 900
+                    let rating =
+                        ReviewDeckCard.rating(for: value.translation)
+                        ?? (flick ? ReviewDeckCard.rating(for: value.predictedEndTranslation) : nil)
+                    if review.isRevealed, let rating {
                         throwCard(rating, toward: value.predictedEndTranslation)
                     } else {
                         withAnimation(.spring(duration: 0.35, bounce: 0.3)) { drag = .zero }
@@ -184,6 +222,27 @@ struct ReviewStage: View {
                 }
         }
     #endif
+
+    private func undo() {
+        let origin = lastThrow.map { CGSize(width: $0.width * 0.3, height: $0.height * 0.3) }
+        review.undo()
+        guard let origin else { return }
+        // The card re-enters from where it left, then settles.
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { drag = origin }
+        Task { @MainActor in withAnimation(.spring(duration: 0.4, bounce: 0.15)) { drag = .zero } }
+    }
+
+    /// `-screen review:drag` freezes the card mid-drag so the tint and its label can be shot.
+    private func applyDebugDrag() {
+        #if DEBUG
+            guard model.route.argument == "drag" else { return }
+            review.reveal()
+            flip = 1
+            drag = CGSize(width: 120, height: 14)
+        #endif
+    }
 
     /// Sends the top card off in the rating's direction (or along the
     /// release velocity) and rates it; the next card is already in place.
@@ -199,6 +258,7 @@ struct ReviewStage: View {
             front: text.front, back: text.back, itemTitle: review.itemTitle(for: card), start: drag, end: end,
             preview: RatingPreview(rating: rating, interval: review.interval(rating.grade)))
         flying.append(flyer)
+        lastThrow = end
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) { drag = .zero }

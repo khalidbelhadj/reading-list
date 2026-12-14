@@ -8,15 +8,23 @@ struct AppMenu: Commands {
     var body: some Commands {
         CommandGroup(replacing: .newItem) { button(for: "new-item") }
         CommandGroup(replacing: .appSettings) { button(for: "settings") }
+        // ⌘P goes to the palette (see MacShell), so Print gives it up.
+        CommandGroup(replacing: .printItem) {}
+        CommandGroup(replacing: .sidebar) { button(for: "toggle-sidebar") }
+        CommandGroup(replacing: .help) { button(for: "shortcuts") }
         CommandMenu("Item") {
-            ForEach(AppCommands.commands(in: .item).filter { $0.id != "new-item" }) { button($0) }
+            ForEach(menuCommands(in: .item).filter { $0.id != "new-item" }) { button($0) }
         }
         CommandMenu("Go") {
-            ForEach(AppCommands.commands(in: .navigate)) { button($0) }
+            ForEach(menuCommands(in: .navigate)) { button($0) }
         }
         CommandMenu("Review") {
-            ForEach(AppCommands.commands(in: .review)) { button($0) }
+            ForEach(menuCommands(in: .review)) { button($0) }
         }
+    }
+
+    private func menuCommands(in group: CommandCategory) -> [Command] {
+        AppCommands.commands(in: group).filter(\.showsInMenu)
     }
 
     private func button(for id: String) -> some View {

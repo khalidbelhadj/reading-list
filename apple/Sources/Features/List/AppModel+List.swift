@@ -7,6 +7,18 @@ struct SearchHit: Identifiable {
     let item: Item
     let snippet: String?
     let isCard: Bool
+    /// Set when another hit has the same title, to tell them apart.
+    var domain: String?
+
+    /// The one quiet line under the title: the domain when titles collide,
+    /// then the matching text.
+    var detail: String? {
+        switch (domain, snippet) {
+        case (let domain?, let snippet?): "\(domain): \(snippet)"
+        case (let domain?, nil): domain
+        case (nil, let snippet): snippet
+        }
+    }
 }
 
 extension AppModel {
@@ -33,13 +45,22 @@ extension AppModel {
     func hits(for query: String) -> [SearchHit] {
         guard let library, !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
         let byId = Dictionary(library.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return library.search(query).compactMap { result in
+        let hits: [SearchHit] = library.search(query).compactMap { result in
             guard let itemId = result.itemId, let item = byId[itemId] else { return nil }
-            let snippet = result.snippet.trimmingCharacters(in: .whitespacesAndNewlines)
+            let snippet = result.snippet
+                .replacingOccurrences(of: #"[*`]{1,3}"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
             let isCard = result.cardId != nil
             let bare = snippet.trimmingCharacters(in: CharacterSet(charactersIn: "…. "))
             let useSnippet = !bare.isEmpty && (isCard || !item.title.localizedCaseInsensitiveContains(bare))
             return SearchHit(id: result.id, item: item, snippet: useSnippet ? snippet : nil, isCard: isCard)
+        }
+        let titleCounts = Dictionary(
+            hits.map { ($0.item.displayTitle.lowercased(), 1) }, uniquingKeysWith: +)
+        return hits.map { hit in
+            var hit = hit
+            if titleCounts[hit.item.displayTitle.lowercased(), default: 0] > 1 { hit.domain = hit.item.domain }
+            return hit
         }
     }
 

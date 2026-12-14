@@ -80,6 +80,7 @@ public struct PalettePanel: View {
     var emptyText = "No matches"
     var onPick: (String) -> Void
     var onDismiss: () -> Void
+    @FocusState private var queryFocused: Bool
 
     public init(
         query: Binding<String>, mode: PaletteMode, placeholder: String? = nil, sections: [PaletteSection],
@@ -119,6 +120,8 @@ public struct PalettePanel: View {
         }
         .padding(8)
         .frame(maxWidth: 608)
+        // Mostly the surface colour, so the page behind never reads through the results.
+        .background(Theme.surface.opacity(0.88), in: Theme.surfaceShape)
         .frost()
         .onKeyPress(.downArrow) { move(1, count: rows.count) }
         .onKeyPress(.upArrow) { move(-1, count: rows.count) }
@@ -146,6 +149,8 @@ public struct PalettePanel: View {
             .textFieldStyle(.plain)
             .textStyle(.body)
             .focusEffectDisabled()
+            .focused($queryFocused)
+            .onAppear { queryFocused = true }
             .onSubmit { if rows.indices.contains(current) { onPick(rows[current].id) } }
         }
         .padding(.horizontal, 10)

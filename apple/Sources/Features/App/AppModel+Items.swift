@@ -114,5 +114,13 @@ extension AppModel {
             startReview(scope: .due)
         }
         if revealed { review?.reveal() }
+        #if DEBUG
+            // `review:notes` opens the notes sheet; `review:summary` jumps to the end screen.
+            switch route.argument {
+            case "notes": review?.showsNotesSheet = true
+            case "summary": review?.debugFinish()
+            default: break
+            }
+        #endif
     }
 }

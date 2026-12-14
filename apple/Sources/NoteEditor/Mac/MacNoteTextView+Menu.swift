@@ -54,7 +54,9 @@
             let italic = menuItem("Italic", #selector(toggleItalic(_:)), key: "i")
             let code = menuItem("Code", #selector(toggleInlineCode(_:)), key: "e")
             let link = menuItem("Link", #selector(insertMarkdownLink(_:)), key: "k")
-            for item in [bold, italic, code, link] { item.keyEquivalentModifierMask = [.command] }
+            for item in [bold, italic, code] { item.keyEquivalentModifierMask = [.command] }
+            // ⌘K belongs to the command palette.
+            link.keyEquivalentModifierMask = [.command, .option]
             menu.items = [
                 bold, italic, code, menuItem("Strikethrough", #selector(toggleStrikethrough(_:))), link,
                 .separator(), menuItem("Bulleted list", #selector(toggleBulletList(_:))),

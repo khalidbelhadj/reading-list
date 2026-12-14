@@ -14,7 +14,7 @@ import SwiftUI
                 item("Bold", "toggleBold:", "b", [.command])
                 item("Italic", "toggleItalic:", "i", [.command])
                 item("Code", "toggleInlineCode:", "e", [.command])
-                item("Link", "insertMarkdownLink:", "k", [.command])
+                item("Link", "insertMarkdownLink:", "k", [.command, .option])
                 Divider()
                 item("Bulleted list", "toggleBulletList:", nil, [])
                 item("Task list", "toggleTaskList:", nil, [])

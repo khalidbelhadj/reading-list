@@ -94,5 +94,9 @@ let package = Package(
             name: "NoteEditorTests",
             dependencies: ["NoteEditor"]
         ),
+        .testTarget(
+            name: "FeaturesTests",
+            dependencies: ["Features", "ReadingCore", "DesignKit"]
+        ),
     ]
 )

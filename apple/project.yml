@@ -80,11 +80,29 @@ targets:
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    scheme:
+      testTargets: [ReadingListiOSUITests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.ios
         PRODUCT_NAME: Reading List
         TARGETED_DEVICE_FAMILY: "1"
+  # Gesture and flow tests that drive the real iPhone app on the simulator:
+  # `scripts/ui-test.sh` runs them (with a screen recording).
+  ReadingListiOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Apps/iOSUITests]
+    dependencies:
+      - target: ReadingListiOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.ios.uitests
+        TEST_TARGET_NAME: ReadingListiOS
+        GENERATE_INFOPLIST_FILE: YES
+        # XCTest's base class is not main-actor isolated; keep the tests simple.
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
   # The widgets, Lock Screen widgets and Control Center controls. A thin
   # bundle around the ReadingWidgets package target; it reads the app's
   # database through the App Group.

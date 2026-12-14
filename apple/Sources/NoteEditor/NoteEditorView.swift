@@ -8,31 +8,49 @@ public struct NoteEditorView: View {
     private let placeholder: String
     private let onUploadImage: ((Data, String) async throws -> String)?
     private let script: EditorScript?
+    private let reveal: EditorReveal?
+    private let contentInset: CGFloat
+    private let focusCardId: String?
+
+    /// The widest the text column grows; wider windows centre it.
+    public static let readingWidth = EditorScale.maxColumnWidth
 
     /// `onUploadImage` takes image data and its MIME type and returns the url
-    /// to link to; without it, pasted images are ignored.
+    /// to link to; without it, pasted images are ignored. `reveal` scrolls to
+    /// a search match (Mac). `focusCardId` scrolls to that card's block when
+    /// the editor appears and flashes it (iPhone).
     public init(
         text: Binding<String>, placeholder: String = "Write notes…",
-        onUploadImage: ((Data, String) async throws -> String)? = nil
+        onUploadImage: ((Data, String) async throws -> String)? = nil, reveal: EditorReveal? = nil,
+        contentInset: CGFloat = 24, focusCardId: String? = nil
     ) {
-        self.init(text: text, placeholder: placeholder, onUploadImage: onUploadImage, script: nil)
+        self.init(
+            text: text, placeholder: placeholder, onUploadImage: onUploadImage, script: nil, reveal: reveal,
+            contentInset: contentInset, focusCardId: focusCardId)
     }
 
     init(
         text: Binding<String>, placeholder: String, onUploadImage: ((Data, String) async throws -> String)?,
-        script: EditorScript?
+        script: EditorScript?, reveal: EditorReveal? = nil, contentInset: CGFloat = 24, focusCardId: String? = nil
     ) {
         _text = text
         self.placeholder = placeholder
         self.onUploadImage = onUploadImage
         self.script = script
+        self.reveal = reveal
+        self.contentInset = contentInset
+        self.focusCardId = focusCardId
     }
 
     public var body: some View {
         #if os(macOS)
-            MacNoteEditor(text: $text, placeholder: placeholder, onUploadImage: onUploadImage, script: script)
+            MacNoteEditor(
+                text: $text, placeholder: placeholder, onUploadImage: onUploadImage, script: script, reveal: reveal,
+                contentInset: contentInset)
         #else
-            IOSNoteEditor(text: $text, placeholder: placeholder, onUploadImage: onUploadImage, script: script)
+            IOSNoteEditor(
+                text: $text, placeholder: placeholder, onUploadImage: onUploadImage, script: script,
+                focusCardId: focusCardId)
         #endif
     }
 }

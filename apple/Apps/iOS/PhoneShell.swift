@@ -25,14 +25,16 @@ struct PhoneShell: View {
                     .frame(maxHeight: .infinity)
                     .offset(x: -40 * (1 - progress))
                     .opacity(0.4 + 0.6 * progress)
-                main
+                main(progress: progress)
                     .padding(.top, Self.windowInsets.top)
                     .padding(.bottom, Self.windowInsets.bottom)
                     .frame(width: geometry.size.width)
                     .frame(maxHeight: .infinity)
-                    .background(Theme.background)
+                    .background(pageColor)
                     .clipShape(Theme.shape(36 * progress))
-                    .shadow(color: .black.opacity(0.18 * progress), radius: 24, x: -4)
+                    // The item view steps back: slightly smaller, dimmed, rounded, a soft shadow.
+                    .scaleEffect(1 - 0.06 * progress, anchor: .trailing)
+                    .shadow(color: .black.opacity(0.2 * progress), radius: 24, x: -4)
                     .overlay { if progress > 0.01 { closeLayer(progress: progress, panelWidth: panelWidth) } }
                     .offset(x: progress * panelWidth)
                 if !model.isPanelOpen { edgeStrip }
@@ -41,11 +43,14 @@ struct PhoneShell: View {
             .animation(Self.spring, value: dragX == 0)
         }
         .ignoresSafeArea(.container)
-        .background(Theme.background)
+        .background(pageColor)
         .onChange(of: model.isPanelOpen) { _, open in if !open { dismissKeyboard() } }
     }
 
-    private var main: some View {
+    /// The review sits on the card colour so its white cards stand off the page.
+    private var pageColor: Color { model.destination == .review ? Theme.reviewPage : Theme.background }
+
+    private func main(progress: CGFloat) -> some View {
         ZStack(alignment: .top) {
             DetailView(model: model)
             if model.destination != .review {
@@ -56,6 +61,7 @@ struct PhoneShell: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
+                .opacity(max(0, 1 - Double(progress) * 2))
             }
         }
     }
@@ -63,7 +69,7 @@ struct PhoneShell: View {
     /// While the panel is open the item view is a dimmed, inert surface:
     /// a tap or a swipe left brings it back.
     private func closeLayer(progress: CGFloat, panelWidth: CGFloat) -> some View {
-        Theme.foreground.opacity(0.08 * progress)
+        Theme.foreground.opacity(0.22 * progress)
             .contentShape(Rectangle())
             .onTapGesture { model.isPanelOpen = false }
             .gesture(

@@ -1,3 +1,4 @@
+import DesignKit
 import Foundation
 import OSLog
 import ReadingCore
@@ -181,7 +182,15 @@ final class EditorEngine {
     func toggleInline(_ marker: String) { run { InlineCommands.toggle(marker, in: $0) } }
     func insertLink() { run { InlineCommands.link(in: $0) } }
     func toggleList(_ marker: ListCommands.Marker) { run { ListCommands.toggleList(marker, in: $0) } }
-    func makeFlashcard() { run { CardCommands.make(in: $0) } }
+    func makeFlashcard() {
+        if run({ CardCommands.make(in: $0) }) { Haptics.cardMade() }
+    }
+
+    /// Where a card's block sits in the text, for scrolling to it.
+    func cardRange(id: String) -> NSRange? {
+        guard let host else { return nil }
+        return document.cardBlock(id: id, in: host.storage.string as NSString)?.range
+    }
     func deleteCard() { run { CardCommands.delete(in: $0) } }
     func unwrapCard() { run { CardCommands.unwrap(in: $0) } }
 

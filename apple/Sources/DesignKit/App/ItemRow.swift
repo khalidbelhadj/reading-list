@@ -51,6 +51,7 @@ public struct ItemRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(displayTitle)
                     .textStyle(.body)
+                    .foregroundStyle(read && Theme.isPhone ? Theme.mutedForeground : Theme.foreground)
                     .modifier(TitleLines(density: density))
                 if let snippet, density == .single || density == .compact {
                     Text(snippet).textStyle(Theme.isPhone ? .small : .micro).foregroundStyle(Theme.mutedForeground)
@@ -67,7 +68,8 @@ public struct ItemRow: View {
         .padding(.vertical, verticalPadding)
         .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 52 : nil)
         .background(selected ? Theme.fg(0.07) : hovering ? Theme.fg(0.05) : .clear, in: Theme.controlShape)
-        .opacity(read ? 0.5 : 1)
+        // On the phone a read item only has a quieter title; the Mac fades the row.
+        .opacity(read && !Theme.isPhone ? 0.5 : 1)
         .contentShape(Theme.controlShape)
         .onHover { hovering = $0 }
     }
@@ -75,7 +77,7 @@ public struct ItemRow: View {
     private var verticalPadding: CGFloat {
         switch density {
         case .compact: snippet == nil ? 0 : 4
-        case .comfortable: Theme.isPhone ? 10 : 6
+        case .comfortable: Theme.isPhone ? 10 : 3
         case .single: 6
         case .preview: 6
         }
@@ -143,7 +145,8 @@ private struct TitleLines: ViewModifier {
         } else if density == .single {
             content.lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            content.lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+            // The Mac's comfortable row keeps one line; the domain sits beneath it.
+            content.lineLimit(Theme.isPhone ? 2 : 1).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

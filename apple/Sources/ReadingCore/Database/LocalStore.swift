@@ -8,6 +8,7 @@ import OSLog
 public final class LocalStore: Sendable {
     static let appGroup = "group.com.khalidbelhadj.readinglist"
     let writer: any DatabaseWriter
+    let holds = RatingHolds()
 
     /// The file for one user, in the App Group container so widgets and the
     /// share extension read the same data; Application Support when there is
@@ -97,6 +98,9 @@ public final class LocalStore: Sendable {
     func outbox() throws -> [OutboxEntry] {
         try writer.read { try OutboxEntry.order(Column("seq")).fetchAll($0) }
     }
+
+    /// The outbox without ratings Undo may still take back.
+    func sendableOutbox() throws -> [OutboxEntry] { holds.filter(try outbox()) }
 
     func meta(_ key: String) throws -> String? {
         try writer.read { try String.fetchOne($0, sql: "SELECT value FROM meta WHERE key = ?", arguments: [key]) }

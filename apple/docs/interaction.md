@@ -136,7 +136,7 @@ you:
   context menu.
 - The item view: title, link, notes; the item menu in the toolbar.
 - Keyboard: ⌘N new item, ⌘F search, ⌘[ and ⌘] back and forward, ⌘⇧K make a
-  card from the selection, ⌘⌫ delete item. In review: Space flips, 1 to 4
+  card from the selection, ⌘⌥K link, ⌘⌫ delete item. In review: Space flips, 1 to 4
   rate, S skips, Escape leaves.
 
 ### Commands

@@ -37,15 +37,20 @@ struct ItemView: View {
     private func content(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             header(item)
-                .padding(.horizontal, Theme.pageMargin)
+                .readingColumn()
                 .padding(.top, topInset)
-            NoteEditorView(text: $notes, placeholder: "Write notes", onUploadImage: nil)
-                .padding(.horizontal, Theme.isPhone ? 4 : 0)
-                .padding(.top, 8)
+            NoteEditorView(
+                text: $notes, placeholder: "Write notes", onUploadImage: nil,
+                reveal: isEmbedded ? nil : model.reveal, contentInset: ReadingColumn.gutter
+            )
+            .padding(.horizontal, Theme.isPhone ? 4 : 0)
+            .padding(.top, 8)
             BacklinksFooter(model: model, itemId: item.id)
-                .padding(.horizontal, Theme.pageMargin)
+                .readingColumn()
         }
-        .frame(maxWidth: 760)
+        #if os(iOS)
+            .frame(maxWidth: 760)
+        #endif
         .frame(maxWidth: .infinity)
         .background(Theme.background)
         .onChange(of: notes) { scheduleSave() }
@@ -94,4 +99,27 @@ struct ItemView: View {
         guard let stored = item, notes != (stored.notes ?? "") else { return }
         model.library?.setNotes(itemId, notes)
     }
+}
+
+/// The column the title, the notes and the backlinks share, so their left
+/// edges line up: the editor centres its text at a comfortable measure and
+/// the header and footer follow the same arithmetic.
+private struct ReadingColumn: ViewModifier {
+    /// Room beside the column, which the editor keeps as its own inset.
+    static let gutter: CGFloat = Theme.isPhone ? Theme.pageMargin : 32
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+            content
+                .frame(maxWidth: NoteEditorView.readingWidth, alignment: .leading)
+                .padding(.horizontal, Self.gutter)
+                .frame(maxWidth: .infinity)
+        #else
+            content.padding(.horizontal, Self.gutter)
+        #endif
+    }
+}
+
+extension View {
+    fileprivate func readingColumn() -> some View { modifier(ReadingColumn()) }
 }

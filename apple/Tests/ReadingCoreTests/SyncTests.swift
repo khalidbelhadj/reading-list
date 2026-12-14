@@ -188,3 +188,56 @@ struct SyncTests {
         #expect(recorder.notices.contains { $0.message == "Restored Gone soon, which was deleted on another device" })
     }
 }
+
+@MainActor
+struct RatingUndoTests {
+    private let clock = TestClock()
+    private let server = FakeServer()
+    private let library: Library
+    private let engine: SyncEngine
+
+    init() throws {
+        let store = try LocalStore.inMemory()
+        library = Library(store: store, now: clock.now)
+        engine = SyncEngine(store: store, transport: server.transport, now: clock.now)
+        library.createItem(url: "u", title: "T", notes: "```card id=aaaa1111\nQ\n---\nA\n```")
+        _ = server.put(library.items[0].id)
+        _ = try? library.store.transaction { try OutboxEntry.deleteAll($0) }
+    }
+
+    @Test func aHeldRatingIsWrittenAtOnceButNotSent() async throws {
+        let before = try #require(library.cards.first)
+        let receipt = try #require(library.rate(cardId: "aaaa1111", rating: .good, affectsSchedule: true, hold: true))
+        #expect(library.cards.first?.srs != before.srs)
+        #expect(try library.store.outbox().map(\.kind) == [.rateCard])
+        await engine.syncNow()
+        #expect(!server.log.contains { $0.hasPrefix("rate") })
+        library.release(receipt)
+        await engine.syncNow()
+        #expect(server.log.contains { $0.hasPrefix("rate") })
+        #expect(try library.store.outbox().isEmpty)
+    }
+
+    @Test func undoRestoresTheScheduleAndDropsTheRating() async throws {
+        let before = try #require(library.cards.first)
+        let receipt = try #require(library.rate(cardId: "aaaa1111", rating: .again, affectsSchedule: true, hold: true))
+        #expect(library.undoRating(receipt))
+        #expect(library.cards.first == before)
+        #expect(try library.store.outbox().isEmpty)
+        await engine.syncNow()
+        #expect(!server.log.contains { $0.hasPrefix("rate") })
+    }
+
+    @Test func undoAfterReleaseIsRefused() throws {
+        let receipt = try #require(library.rate(cardId: "aaaa1111", rating: .good, affectsSchedule: true, hold: true))
+        library.release(receipt)
+        #expect(!library.undoRating(receipt))
+    }
+
+    @Test func anUnreleasedRatingSurvivesAsAnOrdinaryOutboxEntry() throws {
+        library.rate(cardId: "aaaa1111", rating: .good, affectsSchedule: true, hold: true)
+        // A relaunched process starts with no holds, so the entry is sendable.
+        #expect(RatingHolds().filter(try library.store.outbox()).count == 1)
+        #expect(try library.store.sendableOutbox().isEmpty)
+    }
+}

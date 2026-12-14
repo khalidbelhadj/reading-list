@@ -14,7 +14,11 @@ public struct DetailView: View {
             case .deck: DeckView(model: model)
             case .review: ReviewScreen(model: model)
             case .none:
-                EmptyState(title: "No items yet", description: "Press New to save a link.")
+                if model.library?.items.isEmpty == false {
+                    EmptyState(title: "Nothing open", description: "Choose an item from the sidebar.")
+                } else {
+                    EmptyState(title: "No items yet", description: "Press New to save a link.")
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

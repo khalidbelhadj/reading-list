@@ -50,9 +50,11 @@ public struct ClipboardChip: View {
                 Icon(.clipboard, size: Theme.isPhone ? 18 : 14)
                 Text("Paste link from clipboard")
                     .foregroundStyle(Theme.foreground)
-                Text(domain)
-                    .foregroundStyle(Theme.mutedForeground)
-                    .lineLimit(1)
+                if !domain.isEmpty {
+                    Text(domain)
+                        .foregroundStyle(Theme.mutedForeground)
+                        .lineLimit(1)
+                }
             }
             .textStyle(.body, .medium)
             .padding(.horizontal, 14)

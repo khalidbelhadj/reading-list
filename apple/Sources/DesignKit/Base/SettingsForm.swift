@@ -61,7 +61,7 @@ public struct SettingsRow<Control: View>: View {
     public var body: some View {
         Field(title, hint: hint, orientation: .horizontal, content: control)
             .padding(.horizontal, 12)
-            .padding(.vertical, Theme.isPhone ? 6 : 4)
+            .padding(.vertical, 6)
             .frame(minHeight: Theme.isPhone ? 52 : 36)
     }
 }
