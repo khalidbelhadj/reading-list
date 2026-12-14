@@ -238,3 +238,15 @@ NSScrollView behind a SwiftUI `ScrollView` under a window toolbar. The
 item's notes are an AppKit scroll view, so they run under the bar
 (`ignoresSafeArea`), inset their content by its height, and report scrolling
 from that inset.
+
+## Link previews are photographed locally
+
+Clicking the link pill under an item's title grows it into a small browser
+window showing a still picture of the page (`DesignKit/App/LinkPreview.swift`).
+The picture is taken in the app (`Features/Item/PageSnapshots.swift`): an
+offscreen `WKWebView` at 1280 by 800, in a borderless window far off screen
+on the Mac (WebKit draws only inside a window), with a non-persistent data
+store so no cookies are kept, photographed 1.2 s after the load ends, and
+given up after 20 s. Pictures are kept as JPEGs under the app's caches
+folder, so a second look is instant. Taking starts when the pointer reaches
+the pill. No server or third-party screenshot service is involved.

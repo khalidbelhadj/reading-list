@@ -105,6 +105,9 @@
     /// the palette has had the focus.
     @MainActor
     public enum NoteEditorFocus {
+        /// Posted when Escape is pressed in the notes: the app moves the keyboard elsewhere.
+        public static let didAskToLeave = Notification.Name("NoteEditorDidAskToLeave")
+
         @discardableResult
         public static func focus(in window: NSWindow?) -> Bool {
             guard let window, let editor = find(in: window.contentView) else { return false }

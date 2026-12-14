@@ -198,6 +198,10 @@
             case #selector(deleteBackward(_:)): handled = engine.handleBackspace()
             case #selector(moveLeft(_:)), #selector(moveBackward(_:)): handled = engine.moveCaret(forward: false)
             case #selector(moveRight(_:)), #selector(moveForward(_:)): handled = engine.moveCaret(forward: true)
+            case #selector(cancelOperation(_:)):
+                // Escape leaves the notes for the list beside them (not the word-completion popup).
+                NotificationCenter.default.post(name: NoteEditorFocus.didAskToLeave, object: self)
+                handled = true
             default: handled = false
             }
             if !handled { super.doCommand(by: selector) }

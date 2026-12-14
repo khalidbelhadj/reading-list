@@ -20,6 +20,8 @@ struct ItemView: View {
     @State private var isScrolled = false
     @State private var isTitleInBar = false
     @State private var titleHeight: CGFloat = 0
+    /// The link shows as a preview of its page rather than a pill.
+    @State private var linkExpanded = false
     /// Mac: how far the large title has passed under the title bar, 0 to 1.
     /// The bar's title follows it frame by frame rather than on a timer.
     @State private var titleProgress: CGFloat = 0
@@ -208,12 +210,18 @@ struct ItemView: View {
             } action: {
                 titleHeight = $0
             }
-            HStack(spacing: 8) {
+            // A row of chips; the link's preview needs the column's width, so the row
+            // becomes a column while it is open. One layout, so the pill keeps its identity and morphs.
+            let chips =
+                linkExpanded
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
+            chips {
                 if let domain = item.domain {
-                    LinkChip(url: item.url, domain: domain, storedFaviconURL: item.faviconUrl)
-                        .onTapGesture { model.openLink(item) }
-                        .onLongPressGesture { model.copyLink(item) }
-                        .accessibilityAddTraits(.isButton)
+                    LinkPreview(
+                        url: item.url, domain: domain, storedFaviconURL: item.faviconUrl,
+                        phase: model.pageSnapshots.phase(for: item.url), expanded: $linkExpanded,
+                        onOpen: { model.openLink(item) }, onCopy: { model.copyLink(item) },
+                        onIntent: { model.pageSnapshots.load(item.url) })
                 }
                 if !isEmbedded, model.cardCount(for: itemId) > 0 {
                     CardsChip(count: model.cardCount(for: itemId)) {

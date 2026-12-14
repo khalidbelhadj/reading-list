@@ -43,6 +43,8 @@ public final class AppModel {
     public var palette: PaletteRequest?
     /// The keys each command answers to, with this Mac's own changes.
     public let shortcuts = ShortcutStore()
+    /// Pictures of item pages for the link preview.
+    let pageSnapshots = PageSnapshots()
     /// Mac: the sidebar column is showing.
     public var isSidebarVisible = true
     /// Asks the open item's editor to scroll to a search match.
@@ -52,6 +54,9 @@ public final class AppModel {
     public var searchQuery = ""
     /// Bumped to ask the search field to take focus.
     public private(set) var searchFocusToken = 0
+    /// Mac: bumped to move the keyboard into the sidebar's list, or into the open page's list.
+    public private(set) var sidebarFocusToken = 0
+    public private(set) var pageFocusToken = 0
     /// An item waiting for the delete confirmation.
     public var deleteRequest: String?
     /// iPhone: a link to show in the in-app browser.
@@ -195,6 +200,16 @@ public final class AppModel {
         isSidebarVisible = true
         searchFocusToken += 1
     }
+
+    /// Mac: the keyboard goes to the sidebar's list (Escape from a page or the
+    /// notes). A hidden sidebar stays hidden: Escape is pressed out of habit.
+    public func focusSidebar() {
+        guard isSidebarVisible else { return }
+        sidebarFocusToken += 1
+    }
+
+    /// Mac: the keyboard goes to the open page's list (Return on All items or Flashcards).
+    public func focusPage() { pageFocusToken += 1 }
 
     // MARK: Navigation
 

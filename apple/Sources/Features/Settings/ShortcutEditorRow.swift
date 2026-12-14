@@ -11,6 +11,8 @@
         let keys: String?
         let isEditable: Bool
         let isRecording: Bool
+        /// The keyboard's row in the list.
+        var isCurrent = false
         /// Built-in keys, when these were changed: the reset button's hint.
         let resetTo: String?
         let message: String?
@@ -48,7 +50,7 @@
                 }
             }
             .padding(.horizontal, 12)
-            .background(isRecording ? Theme.primary.opacity(0.08) : .clear)
+            .background(isRecording ? Theme.primary.opacity(0.08) : isCurrent ? Theme.fg(0.06) : .clear)
             .contentShape(Rectangle())
             .onHover { hovering = $0 && isEditable }
             .onTapGesture { if isEditable { onRecord() } }

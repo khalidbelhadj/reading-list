@@ -1,37 +1,5 @@
 import SwiftUI
 
-/// A link as a quiet chip: favicon, domain, in a rounded fill. Under an
-/// item's title it is tappable (opens the link) and long-pressable (copies
-/// it); the gestures are the caller's.
-public struct LinkChip: View {
-    let url: String
-    let domain: String
-    var storedFaviconURL: String?
-
-    public init(url: String, domain: String, storedFaviconURL: String? = nil) {
-        self.url = url
-        self.domain = domain
-        self.storedFaviconURL = storedFaviconURL
-    }
-
-    public var body: some View {
-        HStack(spacing: 6) {
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 20 : 14)
-            Text(domain)
-                .textStyle(.small)
-                .lineLimit(1)
-            Icon(.externalLink, size: Theme.isPhone ? 16 : 12)
-                .foregroundStyle(Theme.mutedForeground)
-        }
-        .foregroundStyle(Theme.foreground)
-        .padding(.horizontal, 10)
-        .frame(height: Theme.isPhone ? 36 : 26)
-        .background(Theme.fg(0.06), in: Capsule())
-        .contentShape(Capsule())
-        .accessibilityLabel("Link, \(domain)")
-    }
-}
-
 /// "3 cards" beside the link chip: how many flashcards an item has, and one
 /// tap to review just those.
 public struct CardsChip: View {

@@ -188,6 +188,11 @@ you:
   with its own Review. Search looks through every card (question, answer,
   item title); on iPhone it sits in the bottom bar.
 - Items without a preview image show their favicon on a plain tile.
+- The link pill under an item's title: click it and it grows into a small
+  browser window with a still picture of the page; the pill's arrow opens
+  the page directly. Hovering the picture offers Open in browser and Copy
+  link; the title bar has the same, and a chevron folds it back into the
+  pill. Right-click either for Open and Copy.
 - Settings groups are filled, borderless cards, as in System Settings.
 - The sidebar toggle sits beside the traffic lights. With the sidebar
   hidden it moves to the detail toolbar, before back and forward.

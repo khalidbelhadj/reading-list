@@ -9,6 +9,9 @@ import SwiftUI
 struct ItemsPage: View {
     @Bindable var model: AppModel
     @State private var query = ""
+    /// Mac: the row the keyboard is on, and asks for the search field's focus.
+    @State private var cursor: String?
+    @State private var searchFocus = 0
 
     private typealias AppSettings = ReadingCore.Settings
 
@@ -28,6 +31,9 @@ struct ItemsPage: View {
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
+        #if os(macOS)
+            .pageListKeys(keys(trimmed))
+        #endif
         #if os(iOS)
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 BottomBar {
@@ -45,7 +51,9 @@ struct ItemsPage: View {
                 ToolbarItem(placement: .primaryAction) { viewMenu }
                 .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .primaryAction) {
-                    SearchField(text: $query, placeholder: "Search items").frame(width: 240)
+                    SearchField(text: $query, placeholder: "Search items", focusToken: searchFocus)
+                    .listKeys { keys(trimmed).handle($0, fromSearch: true) }
+                    .frame(width: 240)
                     // Off the window's edge, as the system's own toolbar items sit.
                     .padding(.trailing, 8)
                 }
@@ -55,6 +63,22 @@ struct ItemsPage: View {
     }
 
     private static let columnWidth: CGFloat = 760
+
+    #if os(macOS)
+        private func keys(_ trimmed: String) -> PageKeys {
+            PageKeys(
+                model: model, ids: visibleIds(trimmed), cursor: $cursor, query: $query,
+                focusSearch: { searchFocus += 1 }, open: { model.openItem($0) })
+        }
+
+        /// The rows in the order shown: the date groups one after another, or the matches.
+        private func visibleIds(_ trimmed: String) -> [String] {
+            guard trimmed.isEmpty else { return model.hits(for: trimmed).map(\.item.id) }
+            let items = model.recentItems
+            guard let settings = model.library?.settings, settings.groupBy == .day else { return items.map(\.id) }
+            return DateGroup.sections(of: items, key: settings.sortBy.key, now: Date()).flatMap { $0.items.map(\.id) }
+        }
+    #endif
 
     #if os(iOS)
         /// Below the shell's round buttons.
@@ -126,10 +150,12 @@ struct ItemsPage: View {
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
                 storedFaviconURL: item.faviconUrl, starred: item.starred, read: item.read,
                 cardCount: model.cardCount(for: item.id), meta: snippet == nil ? age(of: item) : nil,
-                density: density, snippet: snippet, snippetSource: snippetSource, highlight: highlight)
+                density: density, selected: cursor == item.id, snippet: snippet, snippetSource: snippetSource,
+                highlight: highlight)
         }
         .buttonStyle(.plain)
         .itemContextMenu(model: model, item: item)
+        .id(item.id)
     }
 
     /// When it was saved or last changed, whichever the list is sorted by.

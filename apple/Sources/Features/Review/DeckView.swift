@@ -12,6 +12,9 @@ struct DeckView: View {
     let model: AppModel
     @State private var filter: Filter
     @State private var query = ""
+    /// Mac: the card the keyboard is on, and asks for the search field's focus.
+    @State private var cursor: String?
+    @State private var searchFocus = 0
 
     enum Filter: Hashable { case due, all }
 
@@ -87,6 +90,9 @@ struct DeckView: View {
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
+        #if os(macOS)
+            .pageListKeys(keys)
+        #endif
         .background(Theme.background)
         .accessibilityIdentifier("deck")
         .navigationTitle("Flashcards")
@@ -97,7 +103,9 @@ struct DeckView: View {
             .toolbar {
                 if total > 0 {
                     ToolbarItem(placement: .primaryAction) {
-                        SearchField(text: $query, placeholder: "Search cards").frame(width: 200)
+                        SearchField(text: $query, placeholder: "Search cards", focusToken: searchFocus)
+                        .listKeys { keys.handle($0, fromSearch: true) }
+                        .frame(width: 200)
                     }
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarItem(placement: .primaryAction) {
@@ -122,6 +130,19 @@ struct DeckView: View {
     }
 
     private static let columnWidth: CGFloat = 760
+
+    #if os(macOS)
+        /// The cards in the order shown; Return opens the item whose notes hold the card.
+        private var keys: PageKeys {
+            let cards = groups.flatMap(\.cards)
+            return PageKeys(
+                model: model, ids: cards.map(\.id), cursor: $cursor, query: $query,
+                focusSearch: { searchFocus += 1 },
+                open: { id in
+                    if let itemId = cards.first(where: { $0.id == id })?.itemId { model.openItem(itemId) }
+                })
+        }
+    #endif
 
     private var reviewButton: some View {
         Button {
@@ -190,9 +211,11 @@ struct DeckView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(Theme.fg(0.04), in: Theme.controlShape)
+        // A stronger fill marks the card the keyboard is on.
+        .background(Theme.fg(cursor == card.id ? 0.09 : 0.04), in: Theme.controlShape)
         .contentShape(Theme.controlShape)
         .padding(.vertical, 3)
+        .id(card.id)
         .contextMenu {
             if let id = card.itemId {
                 Button {

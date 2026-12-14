@@ -29,21 +29,28 @@ public struct Kbd: View {
     }
 }
 
-/// A shortcut as separate key caps.
+/// A shortcut as separate key caps; "↓ or ⌃N" shows both, with "or" between.
 public struct ShortcutKeys: View {
-    let keys: [String]
+    let alternatives: [[String]]
 
     /// "⌘⇧P" becomes three caps; text without modifier symbols ("Space") is one.
     public init(_ shortcut: String) {
-        let hasModifier = shortcut.contains { "⌘⇧⌥⌃".contains($0) }
-        keys = hasModifier ? shortcut.map(String.init) : [shortcut]
+        alternatives = shortcut.components(separatedBy: " or ").map { keys in
+            let hasModifier = keys.contains { "⌘⇧⌥⌃".contains($0) }
+            return hasModifier ? keys.map(String.init) : [keys]
+        }
     }
 
-    public init(keys: [String]) { self.keys = keys }
+    public init(keys: [String]) { alternatives = [keys] }
 
     public var body: some View {
-        HStack(spacing: 3) {
-            ForEach(keys.indices, id: \.self) { Kbd(keys[$0]) }
+        HStack(spacing: 6) {
+            ForEach(alternatives.indices, id: \.self) { index in
+                if index > 0 { Text("or").textStyle(.small).foregroundStyle(Theme.mutedForeground) }
+                HStack(spacing: 3) {
+                    ForEach(alternatives[index].indices, id: \.self) { Kbd(alternatives[index][$0]) }
+                }
+            }
         }
     }
 }

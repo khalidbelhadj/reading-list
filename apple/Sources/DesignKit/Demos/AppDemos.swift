@@ -181,10 +181,17 @@ private struct SwipeDemo: View {
 }
 
 private struct ChipsDemo: View {
+    @State private var expanded = false
+    @State private var failedExpanded = true
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            LinkChip(url: "https://www.youtube.com/watch?v=x1npPrzyKfs", domain: "youtube.com")
-            LinkChip(url: "https://arxiv.org/abs/1908.01262", domain: "arxiv.org")
+            LinkPreview(
+                url: "https://www.youtube.com/watch?v=x1npPrzyKfs", domain: "youtube.com", phase: .loading,
+                expanded: $expanded, onOpen: {}, onCopy: {})
+            LinkPreview(
+                url: "https://arxiv.org/abs/1908.01262", domain: "arxiv.org", phase: .failed,
+                expanded: $failedExpanded, onOpen: {}, onCopy: {})
             ClipboardChip(domain: "example.com") {}
         }
     }

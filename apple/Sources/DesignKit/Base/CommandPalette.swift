@@ -134,8 +134,14 @@ public struct PalettePanel: View {
         // Mostly the surface colour, so the page behind never reads through the results.
         .background(Theme.surface.opacity(0.88), in: Theme.surfaceShape)
         .frost()
-        .onKeyPress(.downArrow) { move(1, count: rows.count) }
-        .onKeyPress(.upArrow) { move(-1, count: rows.count) }
+        // Up and Down, or Control-N and -P. Home, End and / stay with the query field.
+        .listKeys { key in
+            switch key {
+            case .next: move(1, count: rows.count) == .handled
+            case .previous: move(-1, count: rows.count) == .handled
+            default: false
+            }
+        }
         .onKeyPress(.escape) {
             onDismiss()
             return .handled
