@@ -8,6 +8,8 @@ struct ReadingListMacApp: App {
     private let route = DebugRoute.current
     @State private var model = AppModel()
 
+    init() { OverlayScrollers.install() }
+
     var body: some Scene {
         // One window: a link to an item opens in it rather than in a new one.
         Window("Reading List", id: "main") {

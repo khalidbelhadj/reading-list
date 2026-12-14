@@ -48,6 +48,8 @@ public struct CollapsibleSectionHeader: View {
                 Text(title).textStyle(.small, .medium)
                 if let count {
                     Text(String(count)).textStyle(.small).monospacedDigit().opacity(0.7)
+                        .contentTransition(.numericText(value: Double(count)))
+                        .animation(Theme.stateMotion, value: count)
                 }
                 Icon(.chevronRight, size: Theme.isPhone ? 16 : 12)
                     .rotationEffect(.degrees(expanded ? 90 : 0))

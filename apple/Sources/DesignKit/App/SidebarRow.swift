@@ -39,12 +39,14 @@ public struct SidebarRow<Trailing: View>: View {
                         .textStyle(.small)
                         .monospacedDigit()
                         .foregroundStyle(Theme.mutedForeground)
+                        .contentTransition(.numericText(value: Double(count)))
+                        .animation(Theme.stateMotion, value: count)
                 }
             }
             .foregroundStyle(active || hovering ? Theme.foreground : Theme.mutedForeground)
             .padding(.horizontal, Theme.isPhone ? 12 : 8)
             .frame(height: Theme.isPhone ? 56 : Theme.sidebarRowHeight)
-            .background(active ? Theme.fg(0.07) : hovering ? Theme.fg(0.05) : .clear, in: Theme.controlShape)
+            .selectionBackground(selected: active, hovering: hovering)
             .contentShape(Theme.controlShape)
         }
         .buttonStyle(.plain)

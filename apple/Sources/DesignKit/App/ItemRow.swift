@@ -74,7 +74,8 @@ public struct ItemRow: View {
         .padding(.horizontal, Theme.isPhone ? 12 : 8)
         .padding(.vertical, verticalPadding)
         .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 56 : nil)
-        .background(selected ? Theme.fg(0.07) : hovering ? Theme.fg(0.05) : .clear, in: Theme.controlShape)
+        .selectionBackground(selected: selected, hovering: hovering)
+        .animation(Theme.popMotion, value: starred)
         // A read item only has a quieter title (still AA): the favicon and the row keep full strength.
         .contentShape(Theme.controlShape)
         .onHover { hovering = $0 }
@@ -135,6 +136,8 @@ public struct ItemRow: View {
                 HStack(spacing: 3) {
                     Icon(.cards, size: 12)
                     Text(String(cardCount)).monospacedDigit()
+                        .contentTransition(.numericText(value: Double(cardCount)))
+                        .animation(Theme.stateMotion, value: cardCount)
                 }
                 .textStyle(.micro)
                 .foregroundStyle(Theme.mutedForeground)
@@ -142,6 +145,7 @@ public struct ItemRow: View {
             }
             if starred {
                 Icon(.starFilled, size: 12).foregroundStyle(Theme.starred)
+                    .transition(.pop)
                     .accessibilityLabel("Starred")
             }
             if let meta, density == .compact || density == .comfortable {

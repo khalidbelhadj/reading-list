@@ -88,7 +88,7 @@ public struct CardBlock: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.fg(0.04), in: Theme.controlShape)
-        .overlay(Theme.controlShape.strokeBorder(Theme.hairline, lineWidth: 1))
+        // Set apart by its fill alone, as System Settings groups are: no border.
+        .background(Theme.fg(0.045), in: Theme.controlShape)
     }
 }

@@ -18,12 +18,26 @@ public enum MarkdownBlock {
 /// and checklists, quotes, fenced code, `$$` math, and ```card blocks.
 /// Inline markdown is left to Foundation's parser at render time.
 public enum MarkdownParser {
+    /// A paragraph's lines as one: a line ending in a backslash (markdown's hard
+    /// break) breaks there, any other wraps with a space.
+    static func joinParagraph(_ lines: [String]) -> String {
+        var result = ""
+        for (index, line) in lines.enumerated() {
+            if line.hasSuffix("\\"), index < lines.count - 1 {
+                result += line.dropLast() + "\n"
+            } else {
+                result += line + (index < lines.count - 1 ? " " : "")
+            }
+        }
+        return result
+    }
+
     public static func parse(_ text: String) -> [MarkdownBlock] {
         var blocks: [MarkdownBlock] = []
         var paragraph: [String] = []
         func flush() {
             if !paragraph.isEmpty {
-                blocks.append(.paragraph(paragraph.joined(separator: " ")))
+                blocks.append(.paragraph(joinParagraph(paragraph)))
                 paragraph = []
             }
         }

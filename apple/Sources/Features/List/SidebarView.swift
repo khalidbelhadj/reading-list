@@ -13,6 +13,8 @@
         @State private var showsAllRecent = false
         @State private var showsAllStarred = false
         @State private var isSearching = false
+        /// The one selection highlight, sliding from row to row as the selection moves.
+        @Namespace private var selectionSpace
 
         public init(model: AppModel) { self.model = model }
 
@@ -29,6 +31,11 @@
                 .padding(.bottom, 2)
                 if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
             }
+            .environment(\.selectionNamespace, selectionSpace)
+            .animation(Theme.selectionMotion, value: model.destination)
+            // Rows close up over a deleted item, and a starred one slides into Starred.
+            .animation(Theme.layoutMotion, value: model.library?.items.map(\.id))
+            .animation(Theme.layoutMotion, value: model.starredItems.map(\.id))
             .onChange(of: model.searchFocusToken) { isSearching = true }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
         }
@@ -58,7 +65,10 @@
                     .padding(.horizontal, 8)
                     .padding(.top, 4)
                 if starredExpanded {
+                    // A starred item is in its date group too; only that copy slides,
+                    // as one highlight cannot be in two places.
                     ForEach(showsAllStarred ? starred : Array(starred.prefix(8))) { itemRow($0, showsStar: false) }
+                        .environment(\.selectionNamespace, nil)
                     if !showsAllStarred, starred.count > 8 {
                         // The header already shows the count.
                         Button("Show all") { showsAllStarred = true }

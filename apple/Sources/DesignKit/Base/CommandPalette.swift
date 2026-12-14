@@ -104,6 +104,8 @@ public struct PalettePanel: View {
     }
 
     private var rows: [PaletteRow] { sections.flatMap(\.rows) }
+    /// The one selection highlight, sliding between rows.
+    @Namespace private var selectionSpace
 
     public var body: some View {
         let rows = rows
@@ -117,6 +119,8 @@ public struct PalettePanel: View {
                         results(rows: rows, current: current)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .environment(\.selectionNamespace, selectionSpace)
+                    .animation(Theme.selectionMotion, value: current)
                 }
                 .frame(maxHeight: 384)
                 .fixedSize(horizontal: false, vertical: true)
@@ -266,17 +270,17 @@ private struct PaletteRowView: View {
             }
         }
         .padding(.horizontal, 8)
-        .background(selected ? Theme.fg(scheme == .dark ? 0.08 : 0.11) : .clear, in: Theme.controlShape)
+        .selectionBackground(selected: selected, fill: Theme.fg(scheme == .dark ? 0.08 : 0.11))
         .contentShape(Theme.controlShape)
     }
 
     @ViewBuilder
     private var leading: some View {
         if let url = row.faviconURL {
-            AsyncImage(url: url) { phase in
+            CachedImage(url: url) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit()
-                } else if phase.error != nil {
+                } else if case .failure = phase {
                     Icon(.world).foregroundStyle(Theme.mutedForeground)
                 } else {
                     Color.clear

@@ -23,10 +23,10 @@ public struct Favicon: View {
 
     public var body: some View {
         if let source = faviconURL(stored: storedFaviconURL, url: url) {
-            AsyncImage(url: source) { phase in
+            CachedImage(url: source) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit()
-                } else if phase.error != nil {
+                } else if case .failure = phase {
                     fallback
                 } else {
                     Color.clear
@@ -89,7 +89,7 @@ public struct ItemThumbnail: View {
         ZStack {
             Theme.fg(0.05)
             if let id = youtubeVideoID(url), let thumb = URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg") {
-                AsyncImage(url: thumb) { phase in
+                CachedImage(url: thumb) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() } else { page }
                 }
             } else {
@@ -117,7 +117,7 @@ public struct ItemThumbnail: View {
                 sheet.fill(Theme.paper)
                     .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
                 if let previewImageURL {
-                    AsyncImage(url: previewImageURL) { phase in
+                    CachedImage(url: previewImageURL) { phase in
                         if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
                     }
                     .clipShape(sheet)

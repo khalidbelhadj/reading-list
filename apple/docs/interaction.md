@@ -175,15 +175,28 @@ you:
 
 ## Mac
 
-- A sidebar with the same sections as the iPhone panel, search and New on
-  glass at the bottom, the list scrolling under them. Rows are one line
-  (favicon and title, no domain) and support trackpad swipes (same actions as
-  iPhone) and a context menu.
+- A sidebar: New item, All items and Flashcards pinned at the top on the
+  sidebar itself, then Starred and the date groups in a list that fades out
+  under them. Rows are one line (favicon and title, no domain) with a
+  context menu; no swipes (the list is a lazy stack, not a List, which drew
+  a blue ring on right-click). The selection highlight slides from row to
+  row; rows close up over a deleted item; a star pops in; counts roll.
+- All items: every item with its preview, grouped as the sidebar is; title,
+  view menu and search in the title bar. Flashcards: title, due and total
+  counts and Review in the title bar; cards grouped by item, drawn as the
+  notes draw them, each group with its own Review.
 - The sidebar toggle sits beside the traffic lights. With the sidebar
   hidden it moves to the detail toolbar, before back and forward.
-- The item view: title, link, notes; the item menu in the toolbar. The title
-  and link scroll with the notes; once the title has gone under the title
-  bar, a one-line title with the favicon fades into the toolbar's centre.
+- The item view: title, link, Review n cards (when it has cards), notes; the
+  item menu in the toolbar. The title and link scroll with the notes; as the
+  title passes under the title bar, a one-line title with the favicon rises
+  into the bar on the left, where every page's title sits, following the
+  scroll frame by frame.
+- Scroll bars are the thin overlay kind everywhere, shown only while
+  scrolling or hovering, whatever the Mac's setting or a mouse.
+- Deleting an item or a card is undone with ⌘Z (and redone with ⌘⇧Z), not a
+  notification. ⌘⌫ in a text field deletes to the line's start; elsewhere
+  it deletes the item.
 - Notes sit in a column of about 70 characters. Spelling is checked only
   while writing: marks appear after the first edit and go when the editor
   loses focus, so a note being read stays clean.
@@ -209,8 +222,10 @@ The centre of the Mac app, modelled on VS Code's.
 | `>` prefix, or ⌘⇧P | Commands | Every available command, with its shortcut |
 | `/` prefix, or ⌘⇧F | Search notes and cards | Full-text matches in notes and cards, with a snippet; opens the item at the match |
 
-Typing switches mode by prefix, arrow keys move, Return runs, ⌘Return opens
-an item's link, Escape closes. Matched characters are highlighted. The
+Typing switches mode by prefix, which becomes a blue chip in the field;
+Backspace in an empty field removes the chip. The search button in the
+title bar opens the palette in search mode. Arrow keys move (the highlight
+slides), Return runs, ⌘Return opens an item's link, Escape closes. Matched characters are highlighted. The
 palette opens instantly: everything it searches is local. It drops in with
 a short scale and fade. Menus (the menu bar, context menus, the item menu)
 are system menus and animate the way macOS draws them.
@@ -221,9 +236,14 @@ A Settings window (⌘,) laid out like System Settings: a sidebar of sections,
 the chosen section beside it, one surface from the title down:
 
 - **General:** appearance, sounds, list options (show read, grouping, sort).
-- **Shortcuts:** every command and its shortcut, grouped, searchable,
-  generated from the command list.
-- **Connections:** Claude (MCP), the Chrome extension, devices.
+- **Shortcuts:** every command and its shortcut, grouped, searchable by name
+  or by keys. Click a shortcut and type a new one (it needs ⌘, ⌥ or ⌃);
+  Backspace clears it, Escape cancels, a clash names the command that has
+  it. Custom shortcuts are kept on this Mac and drive the menu bar and the
+  palette.
+- **Connections:** a card each for Claude (MCP) and the Chrome extension, as
+  System Settings draws them: a brand tile, what it does, then the server
+  URL and numbered setup steps. Set apart by fill, no border.
 - **Account:** email, sign out, sign out everywhere.
 
 The shortcuts list is also under Help, Keyboard shortcuts. On iPhone,

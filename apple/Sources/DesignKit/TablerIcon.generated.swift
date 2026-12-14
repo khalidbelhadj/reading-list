@@ -10,6 +10,7 @@ public enum TablerIcon: String, CaseIterable, Sendable {
     case arrowsSort = "arrows-sort"
     case blockquote = "blockquote"
     case bold = "bold"
+    case brandChrome = "brand-chrome"
     case brandYoutube = "brand-youtube"
     case calculator = "calculator"
     case calendar = "calendar"

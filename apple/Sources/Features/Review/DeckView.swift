@@ -38,26 +38,29 @@ struct DeckView: View {
     var body: some View {
         let due = model.dueCount
         let total = model.library?.cards.count ?? 0
-        List {
-            if total == 0 {
-                EmptyState(
-                    title: "No flashcards yet", description: "Select text in your notes and choose Make flashcard."
-                )
-                .frame(maxWidth: .infinity)
-                .padding(.top, 40)
-                .plainDeckRow()
+        // A full-width scroll with a centred column, as All items: the scroll bar
+        // sits at the window's edge, not beside a narrow list.
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if total == 0 {
+                    EmptyState(
+                        title: "No flashcards yet", description: "Select text in your notes and choose Make flashcard."
+                    )
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 40)
+                }
+                ForEach(groups) { group in
+                    groupHeader(group)
+                    ForEach(group.cards) { card in cardRow(card) }
+                }
             }
-            ForEach(groups) { group in
-                groupHeader(group).plainDeckRow()
-                ForEach(group.cards) { card in cardRow(card) }
-            }
+            .frame(maxWidth: Self.columnWidth)
+            // Cards close up over a deleted one.
+            .animation(Theme.layoutMotion, value: model.library?.cards.map(\.id))
+            .padding(.horizontal, 32)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .contentMargins(.horizontal, Theme.pageMargin - 8, for: .scrollContent)
-        .contentMargins(.bottom, 24, for: .scrollContent)
-        .frame(maxWidth: 720)
-        .frame(maxWidth: .infinity)
         .background(Theme.background)
         .accessibilityIdentifier("deck")
         .navigationTitle("Flashcards")
@@ -73,6 +76,8 @@ struct DeckView: View {
             }
         #endif
     }
+
+    private static let columnWidth: CGFloat = 760
 
     private var reviewButton: some View {
         Button {
@@ -126,15 +131,6 @@ struct DeckView: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
             .onTapGesture { if let id = card.itemId { model.openItem(id) } }
-            .plainDeckRow()
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button(role: .destructive) {
-                    model.deleteCard(card)
-                } label: {
-                    SwipeLabel(.delete)
-                }
-                .tint(SwipeKind.delete.tint)
-            }
             .contextMenu {
                 Button(role: .destructive) {
                     model.deleteCard(card)
@@ -151,14 +147,6 @@ struct DeckView: View {
         let seconds = card.due.timeIntervalSinceNow
         if seconds <= 0 { return seconds > -3600 ? "Now" : ReviewModel.label(-seconds) + " ago" }
         return "in " + ReviewModel.label(seconds)
-    }
-}
-
-extension View {
-    fileprivate func plainDeckRow() -> some View {
-        listRowInsets(EdgeInsets())
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
     }
 }
 

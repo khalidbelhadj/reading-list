@@ -194,3 +194,36 @@ backslash before ASCII punctuation is a marker: faded while the caret is on
 its line, hidden elsewhere, never removed from the text. Unescaping on load
 instead would change the stored markdown on the next save and could turn
 literal characters into syntax (`\*a\*` becoming italic).
+
+## Overlay scroll bars, whatever the setting
+
+With a mouse attached, macOS's Automatic setting gives every scroll view the
+legacy bars: a permanent grey track that takes a gutter out of each list.
+The app answers NSScroller's preferred style with overlay
+(`Apps/Mac/OverlayScrollers.swift`), so bars are thin and appear only while
+scrolling or hovering. There is no per-window switch, and SwiftUI's scroll
+views give no handle on their NSScrollView, so it is the one class-method
+replacement in the app.
+
+## Images are cached decoded, not loaded by AsyncImage
+
+AsyncImage keeps nothing: in a lazy list every row that scrolled back into
+view fetched and decoded its favicon or preview again, drawing empty
+meanwhile, which made scrolling hitch and flicker. `CachedImage` (DesignKit)
+keeps decoded images in an NSCache shared by every row, and a row that has
+been seen draws its image in its first frame. The shared cache is the one
+exception to "no singletons besides AppModel": it holds no app state, and
+NSCache empties itself under memory pressure.
+
+## Glass containers do not wrap the iPhone bottom bar
+
+`GlassEffectContainer` around the bottom bar's round buttons stopped their
+taps (Settings and New did nothing). The buttons are glass on their own.
+
+## Settings are merged on the server, not appended
+
+A legacy settings row stored as a JSON array made the server return the
+defaults, and the `||` jsonb merge appended each change to the array, so
+every switch snapped back. `parseSettings` folds an array (later entries
+win), and `updateSettings` locks the row, merges in TypeScript and writes
+the whole object (`notes/settings-snap-back.md`).
