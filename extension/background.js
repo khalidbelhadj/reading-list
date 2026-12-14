@@ -18,7 +18,7 @@ const pendingOpens = new Map();
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: MENU_PAGE,
-    title: "Save this page to reading list",
+    title: "Save page to reading list",
     contexts: ["page"],
   });
   chrome.contextMenus.create({
@@ -35,7 +35,7 @@ const notify = (title, message, open) => {
       iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
       title,
       message,
-      ...(open ? { buttons: [{ title: "Open in reading list" }] } : {}),
+      ...(open ? { buttons: [{ title: "Open" }] } : {}),
     },
     (id) => {
       if (open && id) pendingOpens.set(id, open);
@@ -67,7 +67,7 @@ const setBadge = (tabId, isSaved) => {
     .catch(() => {});
   if (isSaved) {
     chrome.action
-      .setBadgeBackgroundColor({ tabId, color: "#3f6212" })
+      .setBadgeBackgroundColor({ tabId, color: "#1a73e8" })
       .catch(() => {});
   }
 };
@@ -121,7 +121,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 // the cache and badge stay correct however the item got saved.
 const performSave = async (payload, { tabId, silent = false } = {}) => {
   if (!isSavable(payload.url)) {
-    if (!silent) notify("Can't save that", "Only http(s) links can be saved.");
+    if (!silent) notify("Can't save that", "Only web pages can be saved.");
     return { ok: false };
   }
 
@@ -135,7 +135,7 @@ const performSave = async (payload, { tabId, silent = false } = {}) => {
 
     if (!silent) {
       notify(
-        result.ok ? "Saved to reading list" : "Already in your reading list",
+        result.ok ? "Saved to your reading list" : "Already in your list",
         item?.title || payload.title || payload.url,
         { appUrl: result.appUrl, itemId: item.id },
       );
@@ -145,14 +145,14 @@ const performSave = async (payload, { tabId, silent = false } = {}) => {
     // The popup may already have shown an optimistic tick, so a failure always
     // notifies — it's the only signal the user gets that the save didn't land.
     if (err?.code === "auth") {
-      notify("Not signed in", "Open the app and sign in, then try again.");
+      notify("Not signed in", "Sign in to your reading list, then try again.");
     } else if (err?.code === "network") {
       notify(
-        "Couldn't reach the app",
-        `Check the URL in Settings (${err.appUrl}).`,
+        "Couldn't reach your reading list",
+        `Check the app URL in settings: ${err.appUrl}`,
       );
     } else {
-      notify("Save failed", "Something went wrong saving the item.");
+      notify("Couldn't save", "Something went wrong. Try again.");
     }
     return { ok: false };
   }

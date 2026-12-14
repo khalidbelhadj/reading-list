@@ -1,70 +1,62 @@
 import { getSettings, setSettings } from "./api.js";
 
 const toggle = document.getElementById("dev-toggle");
-const openInAppToggle = document.getElementById("open-in-app-toggle");
+const segments = [...document.querySelectorAll(".segmented [role=radio]")];
 const urlField = document.getElementById("url-field");
 const input = document.getElementById("app-url");
-const saveBtn = document.getElementById("save");
 const savedMsg = document.getElementById("saved-msg");
+
+let hideTimer;
 
 const isOn = (el) => el.getAttribute("aria-checked") === "true";
 
-// the last-saved settings, used to detect unsaved changes
-let saved = { devMode: false, appUrl: "", openIn: "web" };
+const openIn = () =>
+  segments.find((segment) => isOn(segment))?.dataset.value ?? "web";
 
 const current = () => ({
   devMode: isOn(toggle),
   appUrl: input.value.trim(),
-  openIn: isOn(openInAppToggle) ? "app" : "web",
+  openIn: openIn(),
 });
 
-const isDirty = () => {
-  const now = current();
-  return (
-    now.devMode !== saved.devMode ||
-    now.appUrl !== saved.appUrl ||
-    now.openIn !== saved.openIn
-  );
+// Changes save as you make them; a quiet "Saved" confirms it.
+const persist = async () => {
+  urlField.hidden = !isOn(toggle);
+  await setSettings(current());
+  savedMsg.classList.add("visible");
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => savedMsg.classList.remove("visible"), 1500);
 };
 
-const refresh = () => {
-  urlField.hidden = !isOn(toggle);
-  saveBtn.disabled = !isDirty();
+const selectSegment = (value) => {
+  for (const segment of segments) {
+    segment.setAttribute(
+      "aria-checked",
+      String(segment.dataset.value === value),
+    );
+  }
 };
 
 const init = async () => {
-  const { devMode, appUrl, openIn } = await getSettings();
-  input.value = appUrl;
-  toggle.setAttribute("aria-checked", devMode ? "true" : "false");
-  openInAppToggle.setAttribute(
-    "aria-checked",
-    openIn === "app" ? "true" : "false",
-  );
-  saved = current();
-  refresh();
+  const settings = await getSettings();
+  input.value = settings.appUrl;
+  toggle.setAttribute("aria-checked", String(settings.devMode));
+  selectSegment(settings.openIn === "app" ? "app" : "web");
+  urlField.hidden = !settings.devMode;
 };
 
-const bindToggle = (el) => {
-  el.addEventListener("click", () => {
-    el.setAttribute("aria-checked", isOn(el) ? "false" : "true");
-    savedMsg.hidden = true;
-    refresh();
+toggle.addEventListener("click", () => {
+  toggle.setAttribute("aria-checked", String(!isOn(toggle)));
+  void persist();
+});
+
+for (const segment of segments) {
+  segment.addEventListener("click", () => {
+    selectSegment(segment.dataset.value);
+    void persist();
   });
-};
+}
 
-bindToggle(toggle);
-bindToggle(openInAppToggle);
-
-input.addEventListener("input", () => {
-  savedMsg.hidden = true;
-  refresh();
-});
-
-saveBtn.addEventListener("click", async () => {
-  saved = current();
-  await setSettings(saved);
-  savedMsg.hidden = false;
-  refresh();
-});
+input.addEventListener("change", () => void persist());
 
 init();

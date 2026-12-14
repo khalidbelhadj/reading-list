@@ -71,6 +71,13 @@ Never declare UI work done from reading the code. Build it, run it, look:
   `Features/DebugRoute.swift`) and save a screenshot to `build/shots/`. Open
   the PNG and check it, in light and dark (`-appearance dark`).
 - `scripts/lint.sh` must pass before a change is done.
+- **Fresh-eyes review.** After building a screen or component, hand its
+  screenshots (light and dark, both platforms) and its goal to a reviewer
+  with a clean context: a subagent that has not seen your reasoning. Ask for
+  ranked, concrete criticism of usability and polish. Apply what is worth
+  applying, re-shoot, and only then call it done.
+
+`docs/interaction.md` is the interaction design (gestures, keyboard, flows).
 
 ## Backend while developing
 
