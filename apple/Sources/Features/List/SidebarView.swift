@@ -22,8 +22,13 @@
             Group {
                 if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
             }
+            // Pinned above the scrolling list, which fades out under it.
             .safeAreaBar(edge: .top, spacing: 0) {
-                if isSearching || !model.searchQuery.isEmpty { searchBar }
+                VStack(spacing: 2) {
+                    if isSearching || !model.searchQuery.isEmpty { searchBar }
+                    pinned
+                }
+                .padding(.bottom, 6)
             }
             .onChange(of: model.searchFocusToken) { isSearching = true }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
@@ -36,11 +41,6 @@
             let recent = model.recentItems
             let shown = showsAllRecent ? recent : Array(recent.prefix(Self.recentLimit))
             return List {
-                SidebarRow(
-                    icon: .cards, label: "Flashcards", count: model.dueCount > 0 ? model.dueCount : nil,
-                    active: model.destination == .deck || model.destination == .review
-                ) { model.showDeck() }
-                .plainRow()
                 if !starred.isEmpty { starredSection(starred) }
                 recentSections(shown)
                 if !showsAllRecent, recent.count > shown.count {
@@ -56,7 +56,7 @@
         private func starredSection(_ starred: [Item]) -> some View {
             CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
                 .padding(.horizontal, 8)
-                .padding(.top, 6)
+                .padding(.top, 4)
                 .plainRow()
             if starredExpanded {
                 ForEach(showsAllStarred ? starred : Array(starred.prefix(8))) { itemRow($0, showsStar: false) }
@@ -89,7 +89,8 @@
                 .foregroundStyle(Theme.mutedForeground)
                 .padding(.horizontal, 8)
                 .frame(height: 24)
-                .padding(.top, 6)
+                // Room above each heading, so the groups read as groups.
+                .padding(.top, 18)
                 .plainRow()
         }
 
@@ -138,6 +139,23 @@
             .itemContextMenu(model: model, item: item)
         }
 
+        // MARK: Pinned
+
+        /// The main pages and New, as on the web.
+        private var pinned: some View {
+            VStack(spacing: 2) {
+                SidebarRow(icon: .circlePlus, label: "New item") { model.createNote() }
+                SidebarRow(icon: .list, label: "All items", active: model.destination == .items) {
+                    model.showAllItems()
+                }
+                SidebarRow(
+                    icon: .cards, label: "Flashcards", count: model.dueCount > 0 ? model.dueCount : nil,
+                    active: model.destination == .deck || model.destination == .review
+                ) { model.showDeck() }
+            }
+            .padding(.horizontal, 8)
+        }
+
         // MARK: Search
 
         /// Shown by the search button or ⌘F; an empty field goes away when it loses focus.
@@ -151,7 +169,7 @@
                 isSearching = false
             }
             .padding(.horizontal, 8)
-            .padding(.bottom, 6)
+            .padding(.bottom, 4)
         }
 
         private func paste(_ providers: [NSItemProvider]) {

@@ -16,7 +16,7 @@ public final class AppModel {
     public enum Phase: Equatable { case starting, needsConfig, signedOut, firstSync, ready }
 
     /// What the main area shows. The review itself lives in `review`.
-    public enum Destination: Hashable, Sendable { case none, item(String), deck, review }
+    public enum Destination: Hashable, Sendable { case none, item(String), items, deck, review }
 
     public let route: DebugRoute
     public let config: AppConfig?
@@ -226,6 +226,7 @@ public final class AppModel {
     }
 
     public func showDeck() { navigate(to: .deck) }
+    public func showAllItems() { navigate(to: .items) }
 
     /// The most recent item, or nothing when the list is empty.
     public func openLatest() {
@@ -253,7 +254,7 @@ public final class AppModel {
     func settleDestination() {
         func isValid(_ target: Destination) -> Bool {
             switch target {
-            case .none, .deck: true
+            case .none, .items, .deck: true
             case .item(let id): library?.items.contains { $0.id == id } == true
             case .review: review != nil
             }
@@ -278,6 +279,7 @@ public final class AppModel {
             if let target = route.argument, target != "first" { openItem(target) }
         case "review": startDebugReview(revealed: route.argument == "revealed")
         case "deck": destination = .deck
+        case "items": destination = .items
         case "capture": isCapturing = true
         case "new-menu":
             isPanelOpen = true

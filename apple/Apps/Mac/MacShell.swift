@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The Mac window: the sidebar and the main area, and the command palette
 /// floating over both. While the sidebar is open its title bar holds the
-/// toggle, back and forward, search and New; closed, the toggle and history
+/// toggle, back and forward and search; closed, the toggle and history
 /// move to the main area's bar.
 struct MacShell: View {
     @Bindable var model: AppModel
@@ -74,7 +74,8 @@ struct MacShell: View {
     private static let titleBarHeight: CGFloat = 52
     private static let trafficLightsWidth: CGFloat = 84
 
-    /// On the traffic lights' line: the toggle and history after them, search and New at the far end.
+    /// On the traffic lights' line: the toggle and history after them, search at the far end.
+    /// New is the first pinned row of the sidebar.
     private var sidebarBar: some View {
         HStack(spacing: 6) {
             sidebarToggle
@@ -82,7 +83,6 @@ struct MacShell: View {
             forwardButton
             Spacer(minLength: 0)
             barButton(.search, "Search", enabled: true) { model.focusSearch() }
-            barButton(.plus, "New item", enabled: true) { model.createNote() }
         }
     }
 

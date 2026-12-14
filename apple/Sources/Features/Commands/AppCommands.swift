@@ -69,6 +69,9 @@ public enum AppCommands {
             id: "forward", title: "Forward", shortcut: .init("]", display: "⌘]"), group: .navigate,
             icon: .arrowForwardUp, isAvailable: { $0.canGoForward }, run: { $0.goForward() }),
         Command(
+            id: "all-items", title: "All items", group: .navigate, icon: .list, isAvailable: ready,
+            run: { $0.showAllItems() }),
+        Command(
             id: "flashcards", title: "Flashcards", shortcut: .init("d", [.command, .shift], display: "⌘⇧D"),
             group: .navigate, icon: .cards, isAvailable: ready, run: { $0.showDeck() }),
     ]

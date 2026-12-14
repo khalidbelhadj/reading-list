@@ -13,6 +13,7 @@ public struct DetailView: View {
         Group {
             switch model.destination {
             case .item(let id): ItemView(model: model, itemId: id).id(id)
+            case .items: ItemsPage(model: model)
             case .deck:
                 #if os(iOS)
                     PhoneDeckView(model: model)
