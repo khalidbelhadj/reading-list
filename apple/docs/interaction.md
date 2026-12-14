@@ -176,10 +176,14 @@ you:
 ## Mac
 
 - A sidebar with the same sections as the iPhone panel, search and New on
-  glass at the top, the list scrolling under them. Rows are one line (favicon
-  and title, no domain) and support trackpad swipes (same actions as iPhone)
-  and a context menu.
-- The item view: title, link, notes; the item menu in the toolbar.
+  glass at the bottom, the list scrolling under them. Rows are one line
+  (favicon and title, no domain) and support trackpad swipes (same actions as
+  iPhone) and a context menu.
+- The sidebar toggle sits beside the traffic lights. With the sidebar
+  hidden it moves to the detail toolbar, before back and forward.
+- The item view: title, link, notes; the item menu in the toolbar. The title
+  and link scroll with the notes; once the title has gone under the title
+  bar, a one-line title with the favicon fades into the toolbar's centre.
 - Keyboard: ⌘N new item, ⌘F search, ⌘[ and ⌘] back and forward, ⌘⇧K make a
   card from the selection, ⌘⌥K link, ⌘⌫ delete item. In review: Space flips, 1 to 4
   rate, S skips, Escape leaves.
@@ -204,11 +208,14 @@ The centre of the Mac app, modelled on VS Code's.
 
 Typing switches mode by prefix, arrow keys move, Return runs, ⌘Return opens
 an item's link, Escape closes. Matched characters are highlighted. The
-palette opens instantly: everything it searches is local.
+palette opens instantly: everything it searches is local. It drops in with
+a short scale and fade. Menus (the menu bar, context menus, the item menu)
+are system menus and animate the way macOS draws them.
 
 ### Settings window
 
-A standard macOS Settings window (⌘,) with tabs:
+A Settings window (⌘,) laid out like System Settings: a sidebar of sections,
+the chosen section beside it, one surface from the title down:
 
 - **General:** appearance, sounds, list options (show read, grouping, sort).
 - **Shortcuts:** every command and its shortcut, grouped, searchable,

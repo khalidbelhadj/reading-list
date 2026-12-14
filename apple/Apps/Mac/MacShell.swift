@@ -16,8 +16,16 @@ struct MacShell: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: columns) {
+            // The sidebar toggle sits right beside the traffic lights: in the
+            // sidebar's bar while it is open, first in the main bar when it is not.
             SidebarView(model: model)
                 .toolbar(removing: .sidebarToggle)
+                .overlay(alignment: .topLeading) {
+                    sidebarToggle
+                        .frame(width: 28, height: Self.titleBarHeight)
+                        .padding(.leading, Self.trafficLightsWidth)
+                        .ignoresSafeArea(.container, edges: .top)
+                }
                 .navigationSplitViewColumnWidth(min: 220, ideal: 270, max: 400)
         } detail: {
             DetailView(model: model)
@@ -25,9 +33,7 @@ struct MacShell: View {
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                 .toolbar {
                     ToolbarItemGroup(placement: .navigation) {
-                        historyButton(.layoutSidebar, "Toggle sidebar", enabled: true) {
-                            model.isSidebarVisible.toggle()
-                        }
+                        if !model.isSidebarVisible { sidebarToggle }
                         historyButton(.chevronLeft, "Back", enabled: model.canGoBack) { model.goBack() }
                         historyButton(.chevronRight, "Forward", enabled: model.canGoForward) { model.goForward() }
                     }
@@ -41,8 +47,10 @@ struct MacShell: View {
         .overlay {
             if let request = model.palette {
                 PaletteView(model: model, request: request).id(request)
+                    .transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.14), value: model.palette == nil)
         // ⌘P is the other way into the palette; a menu item would repeat ⌘K.
         .background {
             Button("Go to item") { model.palette = PaletteRequest(mode: .items) }
@@ -55,6 +63,17 @@ struct MacShell: View {
             guard model.isShowingSettings else { return }
             model.isShowingSettings = false
             openSettings()
+        }
+    }
+
+    /// The title bar's height and where the traffic lights end, so the
+    /// sidebar toggle sits on their line just after them.
+    private static let titleBarHeight: CGFloat = 52
+    private static let trafficLightsWidth: CGFloat = 84
+
+    private var sidebarToggle: some View {
+        historyButton(.layoutSidebar, "Toggle sidebar", enabled: true) {
+            withAnimation(.smooth(duration: 0.25)) { model.isSidebarVisible.toggle() }
         }
     }
 

@@ -53,8 +53,7 @@ public struct ShortcutsSettings: View {
                     ForEach(shown, id: \.title) { group in
                         SettingsSection(group.title) {
                             ForEach(group.rows, id: \.0) { row in
-                                // No shortcut shows nothing rather than "None".
-                                ShortcutRow(title: row.0, shortcut: row.1 ?? "")
+                                ShortcutRow(title: row.0, shortcut: row.1)
                             }
                         }
                     }

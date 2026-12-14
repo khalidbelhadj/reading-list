@@ -5,7 +5,7 @@
 
     /// The Mac sidebar: Flashcards with its due count, Starred and Recent
     /// (grouped by date when the settings say so) as one-line rows that swipe
-    /// to star or mark read, search and New on glass at the top. Paste a
+    /// to star or mark read, search and New on glass at the bottom. Paste a
     /// link with ⌘V to save it.
     public struct SidebarView: View {
         @Bindable private var model: AppModel
@@ -22,7 +22,7 @@
                 if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
             }
             // A bar, not a cut: rows scroll on under the glass with the system's soft edge.
-            .safeAreaBar(edge: .top, spacing: 0) { topBar }
+            .safeAreaBar(edge: .bottom, spacing: 0) { bottomBar }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
         }
 
@@ -134,9 +134,9 @@
             .itemContextMenu(model: model, item: item)
         }
 
-        // MARK: Top bar
+        // MARK: Bottom bar
 
-        private var topBar: some View {
+        private var bottomBar: some View {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
                     SearchField(text: $model.searchQuery, focusToken: model.searchFocusToken)
@@ -150,8 +150,7 @@
                     .tooltip("New item")
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 6)
+            .padding(8)
         }
 
         private func paste(_ providers: [NSItemProvider]) {

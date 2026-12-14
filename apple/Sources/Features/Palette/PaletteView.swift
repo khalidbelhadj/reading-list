@@ -31,6 +31,8 @@ public struct PaletteView: View {
         }
     }
 
+    @State private var hasAppeared = false
+
     public var body: some View {
         ZStack(alignment: .top) {
             Scrim { close() }
@@ -41,6 +43,10 @@ public struct PaletteView: View {
             )
             .padding(.top, 72)
             .padding(.horizontal, 24)
+            // Opens with a quick settle from just above, like a system popover.
+            .scaleEffect(hasAppeared ? 1 : 0.97, anchor: .top)
+            .offset(y: hasAppeared ? 0 : -6)
+            .opacity(hasAppeared ? 1 : 0)
             // The text field takes Return, so the link shortcut lives on a
             // button the field does not see.
             .background {
@@ -56,6 +62,7 @@ public struct PaletteView: View {
                 return .handled
             }
         }
+        .onAppear { withAnimation(.snappy(duration: 0.18)) { hasAppeared = true } }
         .onChange(of: query) { selection = 0 }
         .onChange(of: mode) { selection = 0 }
     }

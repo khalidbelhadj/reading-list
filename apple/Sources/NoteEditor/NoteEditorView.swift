@@ -23,7 +23,7 @@ public struct NoteEditorView: View {
     /// a search match (Mac). `focusToken` above zero puts the caret at the end of the notes when it appears or changes (iPhone). `focusCardId` scrolls to that card's block when
     /// the editor appears and flashes it (iPhone). `header` scrolls with the
     /// notes above their first line, and `onScroll` reports how far they have
-    /// scrolled (iPhone; the Mac ignores both).
+    /// scrolled.
     public init(
         text: Binding<String>, placeholder: String = "Write notes…",
         onUploadImage: ((Data, String) async throws -> String)? = nil, reveal: EditorReveal? = nil,
@@ -57,7 +57,7 @@ public struct NoteEditorView: View {
         #if os(macOS)
             MacNoteEditor(
                 text: $text, placeholder: placeholder, onUploadImage: onUploadImage, script: script, reveal: reveal,
-                contentInset: contentInset)
+                contentInset: contentInset, header: header, onScroll: onScroll)
         #else
             IOSNoteEditor(
                 text: $text, placeholder: placeholder, onUploadImage: onUploadImage, script: script,

@@ -11,7 +11,7 @@ public enum SettingsTab: String, CaseIterable, Sendable {
         }
     }
 
-    /// The tab's icon in the toolbar of the Settings window.
+    /// The section's icon in the sidebar of the Settings window.
     public var systemImage: String {
         switch self {
         case .general: "gearshape"

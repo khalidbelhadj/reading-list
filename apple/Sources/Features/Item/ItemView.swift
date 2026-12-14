@@ -78,6 +78,17 @@ struct ItemView: View {
         #endif
         .frame(maxWidth: .infinity)
         .overlay(alignment: .top) { if scrollsHeader { topBar(item) } }
+        #if os(macOS)
+            .toolbar {
+                // The title settles into the title bar once the large one has scrolled away.
+                ToolbarItem(placement: .principal) {
+                    compactTitle(item)
+                    .opacity(isTitleInBar ? 1 : 0)
+                    .offset(y: isTitleInBar ? 0 : 6)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+        #endif
         .background(Theme.background)
         .onAppear { if model.pendingFocus?.itemId == itemId { model.pendingFocus = nil } }
         .onChange(of: notes) { scheduleSave() }
@@ -92,9 +103,10 @@ struct ItemView: View {
     /// Room for the glass buttons the iPhone shell floats over the top corners.
     private var topInset: CGFloat { Theme.isPhone && !isEmbedded ? 72 : (isEmbedded ? 20 : 32) }
 
-    /// iPhone: the title and link scroll away with the notes, making room for
-    /// them, and the title settles into the bar between the top buttons.
-    private var scrollsHeader: Bool { Theme.isPhone && !isEmbedded }
+    /// The title and link scroll away with the notes, making room for them,
+    /// and the title settles into the bar: between the top buttons on iPhone,
+    /// in the title bar on the Mac.
+    private var scrollsHeader: Bool { !isEmbedded }
 
     private func scrollingHeader(_ item: Item) -> some View {
         header(item)
@@ -105,8 +117,9 @@ struct ItemView: View {
             .background(Theme.background)
     }
 
-    /// Where the bar's buttons end, measured from the top of the item view.
-    private static let barBottom: CGFloat = 4 + Theme.roundButtonSize
+    /// Where the bar ends, measured from the top of the item view: the iPhone's
+    /// buttons float over the page, the Mac's title bar sits above it.
+    private static let barBottom: CGFloat = Theme.isPhone ? 4 + Theme.roundButtonSize : 0
 
     private func scrolled(to offset: CGFloat) {
         let scrolled = offset > 4
@@ -127,24 +140,28 @@ struct ItemView: View {
                 .padding(.top, -Self.windowTopInset)
                 // Only once something is under it: at rest the page is plain.
                 .opacity(isScrolled ? 1 : 0)
-            if isTitleInBar {
-                HStack(spacing: 8) {
-                    if item.domain != nil {
-                        Favicon(url: item.url, storedFaviconURL: item.faviconUrl, size: 20)
-                    }
-                    Text(title.isEmpty ? item.displayTitle : title)
-                        .textStyle(.body, .semibold)
-                        .foregroundStyle(Theme.foreground)
-                        .lineLimit(1)
-                }
-                .padding(.horizontal, 16 + Theme.roundButtonSize + 12)
-                .frame(height: Theme.roundButtonSize)
-                .padding(.top, 4)
-                .transition(.opacity.combined(with: .offset(y: 10)))
+            if isTitleInBar, Theme.isPhone {
+                compactTitle(item)
+                    .padding(.horizontal, 16 + Theme.roundButtonSize + 12)
+                    .frame(height: Theme.roundButtonSize)
+                    .padding(.top, 4)
+                    .transition(.opacity.combined(with: .offset(y: 10)))
             }
         }
         .frame(maxWidth: .infinity, alignment: .top)
         .allowsHitTesting(false)
+    }
+
+    private func compactTitle(_ item: Item) -> some View {
+        HStack(spacing: 8) {
+            if item.domain != nil {
+                Favicon(url: item.url, storedFaviconURL: item.faviconUrl, size: Theme.isPhone ? 20 : 14)
+            }
+            Text(title.isEmpty ? item.displayTitle : title)
+                .textStyle(.body, .semibold)
+                .foregroundStyle(Theme.foreground)
+                .lineLimit(1)
+        }
     }
 
     /// The status bar's height: the edge reaches up behind it.

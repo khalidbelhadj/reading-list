@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A row of the Shortcuts settings tab: what a command does and its
-/// shortcut as key caps, or "None" when it has none. Presentation only.
+/// shortcut as key caps, or nothing when it has none. Presentation only.
 public struct ShortcutRow: View {
     let title: String
     var shortcut: String?
@@ -17,12 +17,8 @@ public struct ShortcutRow: View {
                 .textStyle(.body)
                 .lineLimit(1)
             Spacer(minLength: 0)
-            if let shortcut {
+            if let shortcut, !shortcut.isEmpty {
                 ShortcutKeys(shortcut)
-            } else {
-                Text("None")
-                    .textStyle(.small)
-                    .foregroundStyle(Theme.mutedForeground.opacity(0.7))
             }
         }
         .padding(.horizontal, 12)

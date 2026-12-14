@@ -9,6 +9,8 @@
         let script: EditorScript?
         var reveal: EditorReveal?
         var contentInset: CGFloat = 24
+        var header: AnyView?
+        var onScroll: ((CGFloat) -> Void)?
 
         func makeNSView(context: Context) -> NSScrollView {
             let textView = NoteTextView.make()
@@ -18,7 +20,17 @@
             scroll.drawsBackground = false
             scroll.hasVerticalScroller = true
             scroll.autohidesScrollers = true
-            scroll.documentView = textView
+            if let header {
+                let document = MacEditorDocument(textView: textView, header: header)
+                scroll.documentView = document
+                // The document follows the visible width; the clip view reports scrolling.
+                scroll.contentView.postsFrameChangedNotifications = true
+                scroll.contentView.postsBoundsChangedNotifications = true
+                context.coordinator.observe(scroll, document: document)
+            } else {
+                scroll.documentView = textView
+            }
+            context.coordinator.onScroll = onScroll
             textView.engine.onTextChange = { newText in
                 if newText != context.coordinator.text.wrappedValue { context.coordinator.text.wrappedValue = newText }
             }
@@ -39,7 +51,10 @@
         }
 
         func updateNSView(_ scroll: NSScrollView, context: Context) {
-            guard let textView = scroll.documentView as? NoteTextView else { return }
+            let document = scroll.documentView as? MacEditorDocument
+            guard let textView = document?.textView ?? scroll.documentView as? NoteTextView else { return }
+            if let header { document?.setHeader(header) }
+            context.coordinator.onScroll = onScroll
             context.coordinator.text = $text
             textView.engine.onUploadImage = onUploadImage
             if textView.string != text { textView.engine.load(text) }
@@ -51,10 +66,31 @@
 
         func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
+        @MainActor
         final class Coordinator {
             var text: Binding<String>
             var revealed: UUID?
+            var onScroll: ((CGFloat) -> Void)?
+            private var observers: [NSObjectProtocol] = []
             init(text: Binding<String>) { self.text = text }
+
+            func observe(_ scroll: NSScrollView, document: MacEditorDocument) {
+                let clip = scroll.contentView
+                observers.append(
+                    NotificationCenter.default.addObserver(
+                        forName: NSView.frameDidChangeNotification, object: clip, queue: .main
+                    ) { [weak document] _ in MainActor.assumeIsolated { document?.relayout() } })
+                observers.append(
+                    NotificationCenter.default.addObserver(
+                        forName: NSView.boundsDidChangeNotification, object: clip, queue: .main
+                    ) { [weak self, weak clip] _ in
+                        MainActor.assumeIsolated {
+                            guard let clip else { return }
+                            self?.onScroll?(clip.bounds.origin.y)
+                        }
+                    })
+                DispatchQueue.main.async { document.relayout() }
+            }
         }
     }
 #endif
