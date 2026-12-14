@@ -12,6 +12,8 @@ const faviconFallbackEl = document.getElementById("favicon-fallback");
 const titleEl = document.getElementById("title");
 const hostEl = document.getElementById("host");
 const statusTextEl = document.getElementById("status-text");
+const detailEl = document.getElementById("detail");
+const secondaryEl = document.getElementById("secondary");
 const actionEl = document.getElementById("action");
 const settingsEl = document.getElementById("settings");
 
@@ -23,15 +25,26 @@ const ctx = {
 
 // One place decides what the card shows: a state name (drives colour), the
 // status line, and the single primary action (or none).
-const render = (state, statusText, action) => {
+const render = (state, statusText, action, { detail, secondary } = {}) => {
+  clearTimeout(settleTimer);
   card.dataset.state = state;
   statusTextEl.textContent = statusText;
+  detailEl.textContent = detail ?? "";
+  detailEl.hidden = !detail;
   actionEl.hidden = !action;
   if (action) {
     actionEl.textContent = action.label;
     actionEl.onclick = action.onclick;
   }
+  secondaryEl.hidden = !secondary;
+  if (secondary) {
+    secondaryEl.textContent = secondary.label;
+    secondaryEl.onclick = secondary.onclick;
+  }
+  document.getElementById("empty").hidden = state !== "unsavable";
 };
+
+let settleTimer;
 
 const setFavicon = (url) => {
   const usable = url && /^https?:|^data:/.test(url);
@@ -72,27 +85,34 @@ const openSignIn = async () => {
 const openSettings = () => chrome.runtime.openOptionsPage();
 
 // --- states ---
-const renderSaved = ({ justSaved = false } = {}) =>
+const renderSaved = ({ justSaved = false } = {}) => {
   render(
     justSaved ? "just-saved" : "saved",
-    justSaved ? "Saved" : "Already in your list",
+    justSaved ? "Saved" : "In your list",
     { label: "Open notes", onclick: openCurrentItem },
   );
+  // "Saved" is a moment; it settles into the plain state.
+  if (justSaved) settleTimer = setTimeout(() => renderSaved(), 1500);
+};
 
 const renderSignedOut = () =>
-  render("signed-out", "Not signed in", {
+  render("signed-out", "Sign in to save this page", {
     label: "Sign in",
     onclick: openSignIn,
   });
 
 const renderUnreachable = () =>
-  render("error", "Couldn’t reach your reading list", {
-    label: "Open settings",
-    onclick: openSettings,
-  });
+  render(
+    "error",
+    "Couldn’t reach your reading list",
+    { label: "Try again", onclick: () => location.reload() },
+    {
+      detail: "Check your connection, then try again.",
+      secondary: { label: "Open settings", onclick: openSettings },
+    },
+  );
 
-const renderUnsavable = () =>
-  render("unsavable", "This page can’t be saved", null);
+const renderUnsavable = () => render("unsavable", "", null);
 
 const renderFailure = (err) =>
   err?.code === "auth" ? renderSignedOut() : renderUnreachable();
@@ -117,10 +137,12 @@ const doSave = () => {
         ctx.item = result.item;
       } else {
         pendingSave = null;
-        render("error", "Couldn’t save this page", {
-          label: "Try again",
-          onclick: doSave,
-        });
+        render(
+          "error",
+          "Couldn’t save this page",
+          { label: "Try again", onclick: doSave },
+          { detail: "Check your connection, then try again." },
+        );
       }
     })
     .catch(() => {
@@ -130,7 +152,7 @@ const doSave = () => {
 };
 
 const renderUnsaved = () =>
-  render("unsaved", "Not in your list yet", {
+  render("unsaved", "", {
     label: "Save to reading list",
     onclick: doSave,
   });

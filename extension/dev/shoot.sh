@@ -13,14 +13,14 @@ shot() { # name page query width height scheme
     --screenshot="$dir/shots/$1-$6.png" "http://localhost:8765/dev/$2.html?$3" >/dev/null 2>&1
 }
 for scheme in light dark; do
-  shot popup-unsaved popup "state=unsaved" 360 190 $scheme
-  shot popup-just-saved popup "state=unsaved&click=1" 360 190 $scheme
-  shot popup-saved popup "state=saved" 360 190 $scheme
-  shot popup-long-title popup "state=long" 360 190 $scheme
-  shot popup-no-favicon popup "state=nofavicon" 360 190 $scheme
-  shot popup-signed-out popup "state=signedout" 360 190 $scheme
-  shot popup-error popup "state=error" 360 190 $scheme
-  shot popup-unsavable popup "state=unsavable" 360 190 $scheme
+  shot popup-unsaved popup "state=unsaved" 360 220 $scheme
+  shot popup-just-saved popup "state=unsaved&click=1" 360 220 $scheme
+  shot popup-saved popup "state=saved" 360 220 $scheme
+  shot popup-long-title popup "state=long" 360 220 $scheme
+  shot popup-no-favicon popup "state=nofavicon" 360 220 $scheme
+  shot popup-signed-out popup "state=signedout" 360 220 $scheme
+  shot popup-error popup "state=error" 360 220 $scheme
+  shot popup-unsavable popup "state=unsavable" 360 220 $scheme
   shot options-web options "" 640 420 $scheme
-  shot options-mac-dev options "openin=app&dev=1" 640 480 $scheme
+  shot options-mac-dev options "openin=app&dev=1" 640 500 $scheme
 done

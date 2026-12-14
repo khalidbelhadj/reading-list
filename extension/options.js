@@ -43,6 +43,7 @@ const init = async () => {
   toggle.setAttribute("aria-checked", String(settings.devMode));
   selectSegment(settings.openIn === "app" ? "app" : "web");
   urlField.hidden = !settings.devMode;
+  if (settings.devMode) document.getElementById("advanced").open = true;
 };
 
 toggle.addEventListener("click", () => {

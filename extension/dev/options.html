@@ -49,31 +49,39 @@
           </div>
         </div>
 
-        <div class="row">
-          <div class="row-text">
-            <div class="row-title">Developer mode</div>
-            <div class="row-desc">Point the extension at a local server</div>
-          </div>
-          <button
-            id="dev-toggle"
-            class="switch"
-            type="button"
-            role="switch"
-            aria-checked="false"
-            aria-label="Developer mode"
-          >
-            <span class="switch-thumb"></span>
-          </button>
-        </div>
+        <details id="advanced" class="advanced">
+          <summary>Advanced</summary>
+          <div class="advanced-body">
+            <div class="row">
+              <div class="row-text">
+                <div class="row-title">Developer mode</div>
+                <div class="row-desc">
+                  Point the extension at a local server
+                </div>
+              </div>
+              <button
+                id="dev-toggle"
+                class="switch"
+                type="button"
+                role="switch"
+                aria-checked="false"
+                aria-label="Developer mode"
+              >
+                <span class="switch-thumb"></span>
+              </button>
+            </div>
 
-        <div id="url-field" class="field" hidden>
-          <label for="app-url" class="row-title">App URL</label>
-          <input id="app-url" type="url" placeholder="http://localhost:3000" />
-          <p class="row-desc">
-            Sign in to this address in this browser so the extension can use
-            your session.
-          </p>
-        </div>
+            <div id="url-field" class="field" hidden>
+              <label for="app-url" class="row-title">App URL</label>
+              <input
+                id="app-url"
+                type="url"
+                placeholder="http://localhost:3000"
+              />
+              <p class="row-desc">Sign in at this address first.</p>
+            </div>
+          </div>
+        </details>
       </section>
     </main>
     <script type="module" src="options.js"></script>

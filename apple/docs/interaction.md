@@ -58,22 +58,68 @@ Modelled on the Claude iPhone app.
 - The deck: every card grouped by item, each row showing the front and when
   it is next due. Swipe left deletes a card (removes its block from the
   notes, with Undo). Tap opens the card sheet.
-- **Review** is a card stack, one card at a time, full width:
-  - Tap to flip the card (a quick 3D flip) and reveal the back.
-  - After the reveal, drag to rate: right is Good, left is Again, up is Easy,
-    down is Hard. The card tilts with the drag and a soft tint and label show
-    which rating a release would give. A rigid haptic on release.
-  - The rating buttons stay along the bottom for people who prefer taps,
-    each with its next interval ("10m", "1d", "4d").
-  - Skip is a small button. The header shows progress ("8 of 20").
-  - The end shows a short summary (how many reviewed, how many again) and a
-    Done button.
+- **Review** is a card stack: the current card on top, the next two
+  peeking out beneath it, slightly smaller and offset, so it reads as a deck.
+  Cards are clean surfaces with generous padding and the content font; the
+  item's title sits small and quiet at the bottom of the card.
+  - **Flip:** tap the card (or the Show answer button) and it turns over in
+    a quick 3D flip (about 300 ms, a spring without bounce) to show the back
+    under the front.
+  - **Rate by swiping:** after the reveal, drag the card. Right is Good,
+    left is Again, up is Easy, down is Hard. The card follows the finger and
+    tilts a few degrees with it; past a threshold, a soft tint of the
+    rating's colour and its label ("Good, 4d") fade in on the card, with one
+    selection tick as the threshold is crossed. Releasing past it throws the
+    card off screen in that direction with the release velocity and the next
+    card rises into place; releasing short springs it back.
+  - Before the reveal, a drag does nothing but a small rubber band, so a
+    card can't be rated unseen.
+  - The rating buttons stay along the bottom for taps, each with its next
+    interval ("10m", "1d", "4d"); tapping one throws the card the same way.
+  - **Undo:** a small button brings the last card back (it flies back in)
+    and restores its schedule.
+  - Skip is a small button. The header shows progress ("8 of 20") as a thin
+    line, not a number wall.
+  - The end: the deck empties, a short summary (reviewed, again) and Done.
 
 ### Feel
 
-Haptics: light for star and read, success for a save, rigid for a rating.
-UI sounds follow the settings switch. Animations are quick (under 250 ms)
-and never block input.
+Haptics matter on the iPhone, and they are kept rare so each one means
+something. These are all of them:
+
+| Moment | Haptic |
+| --- | --- |
+| Card flips to the back | soft impact |
+| A swipe crosses a rating threshold | selection tick (once per crossing) |
+| A card is rated (swipe or button) | Again: rigid impact; Hard, Good, Easy: light impact, Easy slightly stronger |
+| Review finished | success notification |
+| A card is made in the notes | medium impact |
+| An item is saved from the New sheet | success notification |
+| Star, mark read (swipe or menu) | light impact |
+| A full swipe that deletes | warning notification |
+
+Nothing else vibrates: no haptics on scrolling, typing, opening the panel,
+or ordinary taps. UI sounds follow the settings switch. Animations are quick
+(under 300 ms) and never block input: the next card can be dragged while the
+last is still flying away.
+
+## Review and notes, back and forth (both)
+
+While reviewing, the card's item is one tap away and the review waits for
+you:
+
+- **iPhone:** tap the item title on the card (or swipe the card's back
+  face up into a sheet) and the item's notes open in a sheet over the
+  review, scrolled to that card's block, which is briefly highlighted. Edit
+  freely; swipe the sheet down and you are back on the same card, same side,
+  with any edit to it already applied.
+- **Mac:** ⌘O (or clicking the item title) opens the notes beside the card
+  in a split, at that card's block; Escape or ⌘O again closes it. ⌘[ also
+  returns from any item you navigated to.
+- The review session never resets for this: position, progress and undo
+  survive, and the queue is not rebuilt until you leave review.
+- From an item, "Review this item's cards" starts a short review of just
+  those cards; leaving it returns to the item.
 
 ## Mac
 

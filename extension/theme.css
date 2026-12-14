@@ -24,6 +24,8 @@
   --primary-foreground: oklch(0.985 0.002 80);
   --destructive: oklch(0.59 0.19 27);
   --segment-active: var(--surface);
+  --segment-track: var(--muted);
+  --switch-off: var(--input);
 
   --r-control: 10px;
   --r-surface: 20px;
@@ -44,6 +46,8 @@
     --primary-foreground: oklch(0.2 0.04 260);
     --destructive: oklch(0.64 0.175 25);
     --segment-active: var(--accent);
+    --segment-track: var(--background);
+    --switch-off: oklch(0.38 0.005 70);
   }
 }
 
