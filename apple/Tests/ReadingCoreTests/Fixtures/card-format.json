@@ -1003,189 +1003,324 @@
     {
       "name": "basic",
       "notes": "```card id=3f9a2c1e\nWhat is FTS5?\n---\nFull-text search.\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=3f9a2c1e\nWhat is FTS5?\n---\nFull-text search.\n```",
       "changed": false
     },
     {
       "name": "empty",
       "notes": "",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "",
       "changed": false
     },
     {
       "name": "no cards",
       "notes": "# Heading\n\nPlain notes.\n---\nMore.",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "# Heading\n\nPlain notes.\n---\nMore.",
       "changed": false
     },
     {
       "name": "surrounding text",
       "notes": "Intro.\n```card id=aaaa1111\nq\n---\na\n```\nOutro.",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "Intro.\n```card id=aaaa1111\nq\n---\na\n```\nOutro.",
       "changed": false
     },
     {
       "name": "interrupts a paragraph",
       "notes": "para line\n```card id=p1\nq\n---\na\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "para line\n```card id=p1\nq\n---\na\n```",
       "changed": false
     },
     {
       "name": "tildes",
       "notes": "~~~card id=t1\nq\n---\na\n~~~~~",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "~~~card id=t1\nq\n---\na\n~~~~~",
       "changed": false
     },
     {
       "name": "case and spacing",
       "notes": "```  CaRd   id=c1   \nq\n  ---  \na\n```   ",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```  CaRd   id=c1   \nq\n  ---  \na\n```   ",
       "changed": false
     },
     {
       "name": "longer card fence around code",
       "notes": "````card id=code1\nWhat prints?\n\n```js\n---\nconsole.log('```')\n```\n---\nThree backticks.\n````",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "````card id=code1\nWhat prints?\n\n```js\n---\nconsole.log('```')\n```\n---\nThree backticks.\n````",
       "changed": false
     },
     {
       "name": "tilde code inside backtick card",
       "notes": "```card id=t2\n~~~\n---\n~~~\n---\na\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=t2\n~~~\n---\n~~~\n---\na\n```",
       "changed": false
     },
     {
       "name": "closes at the first matching fence",
       "notes": "```card id=early\nq\n```js\ncode\n```\nrest\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=early\nq\n```js\ncode\n```\nrest\n```",
       "changed": false
     },
     {
       "name": "escaped rules",
       "notes": "```card id=esc1\nabove\n\\---\n  \\\\---  \n---\na\n---\n\\---\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=esc1\nabove\n\\---\n  \\\\---  \n---\na\n---\n\\---\n```",
       "changed": false
     },
     {
       "name": "no separator",
       "notes": "```card id=nosep\n\nonly a front\n\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=nosep\n\nonly a front\n\n```",
       "changed": false
     },
     {
       "name": "empty sides",
       "notes": "```card id=e1\n---\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=e1\n---\n```",
       "changed": false
     },
     {
       "name": "blank-line sentinel",
       "notes": "```card id=s1\nq\n\n&nbsp;\n\nq2\n---\n \n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=s1\nq\n\n&nbsp;\n\nq2\n---\n \n```",
       "changed": false
     },
     {
       "name": "attributes",
       "notes": "```card deck=\"Systems \\\"II\\\"\" id=attr1 junk x=1 id=ignored\nq\n---\na\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card deck=\"Systems \\\"II\\\"\" id=attr1 junk x=1 id=ignored\nq\n---\na\n```",
       "changed": false
     },
     {
       "name": "no id",
       "notes": "```card\nq\n---\na\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=fresh001\nq\n---\na\n```",
       "changed": true
     },
     {
       "name": "unsafe id",
       "notes": "```card id=\"a b\"\nq\n---\na\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=fresh001\nq\n---\na\n```",
       "changed": true
     },
     {
       "name": "not a card",
       "notes": "```cards id=x\n```\n ```card id=indented\nq\n ```\n```card-x\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```cards id=x\n```\n ```card id=indented\nq\n ```\n```card-x\n```",
       "changed": false
     },
     {
       "name": "unterminated",
       "notes": "````card id=open\nnever closed\n\n```card id=after\nq\n---\na\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "````card id=open\nnever closed\n\n```card id=after\nq\n---\na\n```",
       "changed": false
     },
     {
       "name": "unclosed code fence",
       "notes": "```python\nx = 1\n\n~~~card id=after2\nq\n~~~",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```python\nx = 1\n\n~~~card id=after2\nq\n~~~",
       "changed": false
     },
     {
       "name": "example inside a code block",
       "notes": "````markdown\n```card id=example\nq\n---\na\n```\n````\n\n```card id=real\nq\n---\na\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "````markdown\n```card id=example\nq\n---\na\n```\n````\n\n```card id=real\nq\n---\na\n```",
       "changed": false
     },
     {
       "name": "legacy",
       "notes": "<card id=\"old00001\">\n<front>\nWhat is **x**?\n\n</front>\n<back>\n- a\n- b\n</back>\n</card>",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=old00001\nWhat is **x**?\n---\n- a\n- b\n```",
       "changed": true
     },
     {
       "name": "legacy fence-aware",
       "notes": "```\n<card id=\"fake\">\n</card>\n```\n<card id=\"real0002\">\n<front>\n```\n</front>\n</card>\n```\n</front>\n<back>\nb\n</back>\n</card>",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```\n<card id=\"fake\">\n</card>\n```\n````card id=real0002\n```\n</front>\n</card>\n```\n---\nb\n````",
       "changed": true
     },
     {
       "name": "legacy missing back",
       "notes": "<card id=\"nb\">\n<front>\nq\n</front>\n</card>",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=nb\nq\n---\n```",
       "changed": true
     },
     {
       "name": "legacy no id",
       "notes": "<card>\n<front>\nq\n</front>\n</card>",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=fresh001\nq\n---\n```",
       "changed": true
     },
     {
       "name": "mixed",
       "notes": "<card id=\"old00003\">\n<front>\nq1\n</front>\n<back>\na1\n</back>\n</card>\n\n```card id=new00003\nq2\n---\na2\n```",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=old00003\nq1\n---\na1\n```\n\n```card id=new00003\nq2\n---\na2\n```",
       "changed": true
     },
     {
       "name": "duplicates",
       "notes": "```card id=dup1\nq1\n```\n~~~card id=dup1 deck=x\nq2\n~~~\n<card id=\"dup1\">\n<front>\nq3\n</front>\n<back>\na3\n</back>\n</card>",
-      "ids": ["fresh001", "fresh002", "fresh003", "fresh004"],
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
       "result": "```card id=dup1\nq1\n```\n~~~card id=fresh001 deck=x\nq2\n~~~\n```card id=fresh002\nq3\n---\na3\n```",
       "changed": true
     }

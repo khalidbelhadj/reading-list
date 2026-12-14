@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 
-import { ConsentForm } from "@/app/oauth/consent/consent-form";
-import { NonIdealState } from "@/components/system/non-ideal-state";
+import { ConsentNotice } from "@/app/oauth/consent/consent-card";
+import { ConsentFlow } from "@/app/oauth/consent/consent-flow";
 
 type AuthorizationDetails =
   | { status: "unauthenticated" }
@@ -11,8 +11,7 @@ type AuthorizationDetails =
   | {
       status: "consent";
       clientName: string;
-      redirectUri: string;
-      scopes: string[];
+      accountEmail?: string;
     };
 
 const getAuthorizationDetails = createServerFn({ method: "GET" })
@@ -44,49 +43,44 @@ const getAuthorizationDetails = createServerFn({ method: "GET" })
     return {
       status: "consent",
       clientName: data.client.name,
-      redirectUri: data.redirect_uri,
-      scopes: data.scope ? data.scope.split(" ") : [],
+      accountEmail: user.email,
     };
   });
+
+const EXPIRED = /expired|not found|no longer|invalid/i;
 
 const ConsentPage = () => {
   const data = Route.useLoaderData();
 
   if (data.status === "missing") {
     return (
-      <NonIdealState
-        fullPage
-        align="center"
-        size="sm"
-        tone="error"
-        title="Missing authorization_id"
-        description="This authorization link is incomplete. Start over from the app that sent you here."
+      <ConsentNotice
+        title="This link is incomplete"
+        description="Go back to the app and connect again."
       />
     );
   }
 
   if (data.status === "error") {
+    const expired = EXPIRED.test(data.message);
     return (
-      <NonIdealState
-        fullPage
-        align="center"
-        size="sm"
-        tone="error"
-        title={data.message}
-        description="We couldn't verify this authorization request. Try connecting again from the app."
+      <ConsentNotice
+        title={expired ? "This request has expired" : "Couldn't connect"}
+        description={
+          expired
+            ? "Go back to the app and connect again."
+            : "Go back to the app and try again."
+        }
       />
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <ConsentForm
-        authorizationId={data.authorizationId}
-        clientName={data.clientName}
-        redirectUri={data.redirectUri}
-        scopes={data.scopes}
-      />
-    </div>
+    <ConsentFlow
+      authorizationId={data.authorizationId}
+      clientName={data.clientName}
+      accountEmail={data.accountEmail}
+    />
   );
 };
 
