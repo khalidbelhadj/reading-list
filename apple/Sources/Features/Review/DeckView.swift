@@ -140,14 +140,15 @@ struct DeckView: View {
             }
     }
 
-    /// Relative to now: "3d ago" for what is overdue, "in 4d" for what is
+    /// Relative to now: "Due 3d ago" for what is overdue, "Due in 4d" for what is
     /// coming, "New" for a card never reviewed.
     private func dueText(_ card: Card) -> String {
         if card.state == .new { return "New" }
         let seconds = card.due.timeIntervalSinceNow
-        if seconds <= 0 { return seconds > -3600 ? "Now" : ReviewModel.label(-seconds) + " ago" }
-        return "in " + ReviewModel.label(seconds)
+        if seconds <= 0 { return seconds > -3600 ? "Due now" : "Due " + ReviewModel.label(-seconds) + " ago" }
+        return "Due in " + ReviewModel.label(seconds)
     }
+
 }
 
 extension AppModel {

@@ -67,13 +67,14 @@ public struct CardBlock: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
-                Icon(.cards, size: 12)
-                Text("Card")
-                Spacer(minLength: 8)
+                // On the deck the caption replaces the label: every block there is a card.
                 if let caption {
                     Text(caption)
                         .monospacedDigit()
-                        .foregroundStyle(captionIsDue ? Theme.primary : Theme.mutedForeground)
+                        .foregroundStyle(captionIsDue ? Theme.foreground : Theme.mutedForeground)
+                } else {
+                    Icon(.cards, size: 12)
+                    Text("Card")
                 }
             }
             .textStyle(.micro, .medium)
