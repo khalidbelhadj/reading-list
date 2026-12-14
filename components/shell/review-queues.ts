@@ -8,51 +8,44 @@ import { api } from "@/lib/api/client";
 import type { Output } from "@/lib/api/contract";
 import { type Item } from "@/lib/types";
 
-import { interleaveByItem } from "./review-order";
+import {
+  interleaveByItem,
+  isDueCard,
+  standingReviewQueue,
+} from "./review-order";
 import { type ReviewStack } from "./view";
 
 // The exact row shape the ["all-flashcards"] cache holds — derived, so the
 // cache type can never drift from what the server actually returns.
 export type QueueCard = Output<"listFlashcards">[number];
 
-// Never-studied cards default `due` to their creation time, so a bare
-// `due <= now` check would swallow the whole New queue into Due. "Due" means
-// scheduled-and-due: studied at least once.
-const isDue = (flashcard: QueueCard, now: string) =>
-  flashcard.state !== "new" && flashcard.due <= now;
-
 // An item's cards, and the due slice of them, ordered by due date.
 export const itemQueues = (allCards: QueueCard[], itemId: string) => {
   const itemCards = allCards.filter((flashcard) => flashcard.itemId === itemId);
   const now = new Date().toISOString();
   const dueCards = itemCards
-    .filter((flashcard) => isDue(flashcard, now))
+    .filter((flashcard) => isDueCard(flashcard, now))
     .sort((a, b) => a.due.localeCompare(b.due));
   return { itemCards, dueCards };
 };
 
-// A standing queue (due or new) over the whole deck, excluding cards on
-// hidden-from-review items; orphan cards are always kept. Dealt round-robin
-// across items (see review-order.ts) so a run moves between subjects.
+// A standing queue (due or new) over the whole deck; see
+// standingReviewQueue in review-order.ts.
 export const standingQueue = (
   allCards: QueueCard[],
   items: Item[] | undefined,
   mode: "due" | "new",
-): QueueCard[] => {
-  const hidden = new Set(
-    (items ?? [])
-      .filter((item) => item.hiddenFromReview)
-      .map((item) => item.id),
-  );
-  const now = new Date().toISOString();
-  return interleaveByItem(
-    allCards.filter(
-      (flashcard) =>
-        (mode === "due" ? isDue(flashcard, now) : flashcard.state === "new") &&
-        (!flashcard.itemId || !hidden.has(flashcard.itemId)),
+): QueueCard[] =>
+  standingReviewQueue(
+    allCards,
+    new Set(
+      (items ?? [])
+        .filter((item) => item.hiddenFromReview)
+        .map((item) => item.id),
     ),
+    mode,
+    new Date().toISOString(),
   );
-};
 
 // A stack from an agent's answer (or a search result): every card of each
 // whole item, plus the individually named cards, deduplicated and limited to

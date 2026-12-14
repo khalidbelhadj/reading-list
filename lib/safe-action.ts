@@ -1,9 +1,21 @@
 import { UnauthorizedError } from "@/lib/auth";
+import { type Item } from "@/lib/types";
 
 export class ActionError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ActionError";
+  }
+}
+
+/**
+ * A notes write based on an older version of the item. Carries the item as
+ * it is now, so the client can merge and retry; the API answers 409 with it.
+ */
+export class ItemConflictError extends ActionError {
+  constructor(readonly item: Item) {
+    super("conflict");
+    this.name = "ItemConflictError";
   }
 }
 

@@ -15,11 +15,13 @@ import {
   createItemResultSchema,
   duplicateItemSchema,
   flashcardSchema,
+  itemConflictSchema,
   itemSchema,
   type RouteKey,
   searchResultSchema,
   semanticCardResultSchema,
   semanticItemResultSchema,
+  updatedItemSchema,
   updateItemFieldsSchema,
   versionInfoSchema,
 } from "@/lib/api/contract";
@@ -50,6 +52,8 @@ const namedSchemas: Record<string, z.ZodType> = {
   DuplicateItem: duplicateItemSchema,
   CreateItemResult: createItemResultSchema,
   UpdateItemFields: updateItemFieldsSchema,
+  UpdatedItem: updatedItemSchema,
+  ItemConflict: itemConflictSchema,
   Settings: settingsSchema,
   SettingsPatch: settingsPatchSchema,
 };
@@ -191,6 +195,12 @@ for (const key of Object.keys(contract) as RouteKey[]) {
       description: "OK",
       content: jsonContent(reference(definition.output, "output")),
     },
+    ...(definition.conflict && {
+      "409": {
+        description: "Conflict",
+        content: jsonContent(reference(definition.conflict, "output")),
+      },
+    }),
     default: {
       description: "Error",
       content: jsonContent({ $ref: uri("ErrorResponse") }),

@@ -1,8 +1,10 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { type db, type Tx } from "@/db";
 import { flashcards, items } from "@/db/schema";
 import { syncFlashcardsFromNotes } from "@/lib/flashcard-sync.server";
+import { ItemConflictError } from "@/lib/safe-action";
+import { type Item } from "@/lib/types";
 import { normalizeUrl } from "@/lib/url";
 
 export type CreateItemInput = {
@@ -93,18 +95,66 @@ const updateItem = async (
   return true;
 };
 
+/** One item in the list's shape (no preview image, with its card count). */
+const getItem = async (
+  tx: Tx | typeof db,
+  userId: string,
+  itemId: string,
+): Promise<Item | null> => {
+  const row = await tx.query.items.findFirst({
+    columns: { previewImageUrl: false },
+    where: and(eq(items.id, itemId), eq(items.userId, userId)),
+  });
+  if (!row) return null;
+  const [count] = await tx
+    .select({ count: sql<number>`count(*)::int` })
+    .from(flashcards)
+    .where(and(eq(flashcards.itemId, itemId), eq(flashcards.userId, userId)));
+  return { ...row, flashcardCount: count?.count ?? 0 };
+};
+
+// Optimistic concurrency for notes: a client that read the item at
+// `baseUpdatedAt` may only replace its notes if nobody has written it since.
+// Compared in Postgres as instants (clients echo the API's own string, whose
+// microseconds a JS Date would drop). The row lock holds until the write
+// commits, so two racing saves can't both pass.
+const assertNotesBase = async (
+  tx: Tx | typeof db,
+  userId: string,
+  itemId: string,
+  baseUpdatedAt: string,
+) => {
+  const [row] = await tx
+    .select({
+      unchanged: sql<boolean>`${items.updatedAt} = ${baseUpdatedAt}::timestamptz`,
+    })
+    .from(items)
+    .where(and(eq(items.id, itemId), eq(items.userId, userId)))
+    .for("update");
+  if (!row || row.unchanged) return;
+  const current = await getItem(tx, userId, itemId);
+  if (current) throw new ItemConflictError(current);
+};
+
 // Update an item and, when its notes change, reconcile inline flashcards from
 // the new notes (notes is the source of truth). Shared by every notes-write
 // path — the web action and the MCP server — so the `flashcards` table never
 // drifts from the notes. Gated on ownership (updateItem returns false
-// otherwise). When card ids were rewritten (duplicates/missing), the normalized
+// otherwise). When card ids were rewritten (duplicates/missing) or legacy
+// `<card>` blocks converted to the fenced format, the normalized
 // notes are persisted so the document is stable and won't churn rows next save.
+// With `baseUpdatedAt`, a notes change to an item written since then throws
+// ItemConflictError instead of overwriting it.
 export const updateItemWithCardSync = async (
   tx: Tx | typeof db,
   userId: string,
   itemId: string,
   fields: UpdateItemFields,
+  options: { baseUpdatedAt?: string } = {},
 ): Promise<boolean> => {
+  if (options.baseUpdatedAt !== undefined && fields.notes !== undefined) {
+    await assertNotesBase(tx, userId, itemId, options.baseUpdatedAt);
+  }
   const updated = await updateItem(tx, userId, itemId, fields);
   if (updated && fields.notes !== undefined) {
     const { normalizedNotes } = await syncFlashcardsFromNotes(

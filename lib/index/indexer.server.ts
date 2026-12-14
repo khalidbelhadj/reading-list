@@ -18,7 +18,7 @@ import {
   itemContent,
   items,
 } from "@/db/schema";
-import { findCardClose } from "@/lib/card-parse";
+import { scanCards } from "@/lib/card-parse";
 
 import { chunkContext, chunkEmbeddingText, chunkMarkdown } from "./chunk";
 
@@ -34,25 +34,17 @@ const hashText = (text: string) =>
 
 const nowIso = () => new Date().toISOString();
 
-// Notes without their <card> blocks: the cards are indexed on their own, and
+// Notes without their card blocks: the cards are indexed on their own, and
 // leaving them in would double-count every card in the notes chunks.
 const stripCardBlocks = (notes: string): string => {
   const lines = notes.split("\n");
   const kept: string[] = [];
-  let fence = false;
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index] ?? "";
-    const trimmed = line.trim();
-    if (/^(`{3,}|~{3,})/.test(trimmed)) fence = !fence;
-    if (!fence && /^<card\b[^>]*>$/i.test(trimmed)) {
-      const close = findCardClose((i) => lines[i], index + 1, lines.length);
-      if (close !== -1) {
-        index = close;
-        continue;
-      }
-    }
-    kept.push(line);
+  let cursor = 0;
+  for (const block of scanCards(notes)) {
+    kept.push(...lines.slice(cursor, block.start));
+    cursor = block.end + 1;
   }
+  kept.push(...lines.slice(cursor));
   return kept.join("\n").trim();
 };
 

@@ -109,11 +109,21 @@ export const updateItem = safeAction(async function updateItem(
     read?: boolean;
     hiddenFromReview?: boolean;
   },
-) {
+  baseUpdatedAt?: string,
+): Promise<{ updatedAt: string | null }> {
   parseInput(updateItemSchema, { itemId, fields });
-  await withCurrentUser((tx, userId) =>
-    updateItemWithCardSync(tx, userId, itemId, fields),
-  );
+  // The item's updatedAt after the write, in the same form the list returns,
+  // so a client can use it as the base of its next notes save.
+  return withCurrentUser(async (tx, userId) => {
+    await updateItemWithCardSync(tx, userId, itemId, fields, {
+      baseUpdatedAt,
+    });
+    const [row] = await tx
+      .select({ updatedAt: items.updatedAt })
+      .from(items)
+      .where(and(eq(items.id, itemId), eq(items.userId, userId)));
+    return { updatedAt: row?.updatedAt ?? null };
+  });
 }, "Could not update item. Please try again.");
 
 export const setItemRead = safeAction(async function setItemRead(

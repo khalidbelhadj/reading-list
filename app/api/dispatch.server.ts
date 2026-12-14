@@ -5,7 +5,7 @@
 import { handlers } from "@/app/api/handlers.server";
 import { contract, type RouteKey } from "@/lib/api/contract";
 import { UnauthorizedError } from "@/lib/auth";
-import { ActionError } from "@/lib/safe-action";
+import { ActionError, ItemConflictError } from "@/lib/safe-action";
 
 type Compiled = {
   key: RouteKey;
@@ -44,6 +44,10 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 const failure = (error: unknown) => {
   if (error instanceof UnauthorizedError) {
     return json({ error: "Unauthorized" }, 401);
+  }
+  // A stale notes save: the contract's 409, with the item as it is now.
+  if (error instanceof ItemConflictError) {
+    return json({ error: "conflict", item: error.item }, 409);
   }
   // Deliberate, client-safe messages pass through; anything else is
   // genericised so raw database detail never reaches a client.

@@ -1,4 +1,4 @@
-// Stable 8-char id shared by inline `<card>` blocks in notes and their
+// Stable 8-char id shared by inline card blocks in notes and their
 // corresponding `flashcards` rows. The id round-trips through the notes
 // markdown, so it must be generated identically wherever cards are created
 // (editor insert) or reconciled (notes→DB sync).

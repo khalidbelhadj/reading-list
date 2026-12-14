@@ -60,15 +60,15 @@ export const handlers: Handlers = {
   listItemPreviews: () => fetchItemPreviews(),
 
   updateItem: async ({ params, input }) => {
-    const { refreshTitle, ...fields } = input;
+    const { refreshTitle, baseUpdatedAt, ...fields } = input;
     // A new url can bring the page's title along, while the caller says the
     // item's own title is still a placeholder.
     if (refreshTitle && fields.url) {
       const fetched = (await fetchPageTitle(fields.url))?.trim();
       if (fetched) fields.title = fetched.slice(0, 500);
     }
-    await updateItem(params.id, fields);
-    return { title: fields.title ?? null };
+    const { updatedAt } = await updateItem(params.id, fields, baseUpdatedAt);
+    return { title: fields.title ?? null, updatedAt };
   },
 
   deleteItem: async ({ params }) => {

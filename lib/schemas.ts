@@ -12,9 +12,11 @@ export const parseInput = <T>(schema: z.ZodSchema<T>, data: unknown): T => {
 };
 
 // Shared field schemas
-const idSchema = z.string().min(1, "ID must not be empty");
-const titleSchema = z.string().max(500, "Title must be under 500 characters");
-const urlSchema = z
+export const idSchema = z.string().min(1, "ID must not be empty");
+export const titleSchema = z
+  .string()
+  .max(500, "Title must be under 500 characters");
+export const urlSchema = z
   .string()
   .max(2048, "URL must be under 2048 characters")
   .refine((s) => /^https?:\/\//i.test(s), "URL must use http or https");
@@ -26,10 +28,10 @@ const optionalUrlSchema = z
     (s) => s === "" || /^https?:\/\//i.test(s),
     "URL must use http or https",
   );
-const notesSchema = z
+export const notesSchema = z
   .string()
   .max(100000, "Notes must be under 100,000 characters");
-const flashcardTextSchema = z
+export const flashcardTextSchema = z
   .string()
   .max(10000, "Flashcard text must be under 10,000 characters");
 
@@ -96,20 +98,6 @@ export const semanticSearchSchema = z.object({
 });
 
 // MCP tool schemas
-export const mcpGetItemsSchema = z.object({
-  limit: z.number().int().min(1).max(100).optional(),
-  offset: z.number().int().min(0).optional(),
-});
-
-export const mcpGetItemSchema = z
-  .object({
-    url: urlSchema.optional(),
-    id: idSchema.optional(),
-  })
-  .refine((data) => data.url || data.id, {
-    message: "At least one of 'url' or 'id' must be provided",
-  });
-
 export const mcpSearchItemsSchema = z.object({
   pattern: z
     .string()
@@ -131,31 +119,11 @@ export const mcpCreateItemsSchema = z.object({
     .max(50, "Cannot create more than 50 items at once"),
 });
 
-export const mcpUpdateItemsSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        id: idSchema,
-        title: titleSchema.optional(),
-        url: urlSchema.optional(),
-        notes: notesSchema.optional(),
-        starred: z.boolean().optional(),
-        read: z.boolean().optional(),
-      }),
-    )
-    .min(1, "Must provide at least one item")
-    .max(50, "Cannot update more than 50 items at once"),
-});
-
 export const mcpDeleteItemsSchema = z.object({
   ids: z
     .array(idSchema)
     .min(1, "Must provide at least one ID")
     .max(100, "Cannot delete more than 100 items at once"),
-});
-
-export const mcpGetFlashcardsSchema = z.object({
-  itemId: idSchema,
 });
 
 export const mcpSearchFlashcardsSchema = z.object({

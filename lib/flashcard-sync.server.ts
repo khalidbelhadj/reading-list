@@ -9,11 +9,13 @@ import {
 } from "@/lib/card-parse";
 
 // Notes is the source of truth for inline flashcards. On notes save we parse
-// the markdown for `<card>` blocks (via the robust, fence-aware parser in
-// lib/card-parse.ts) and reconcile them against the `flashcards` table: upsert
-// by id, hard-delete missing. A mis-parse here would, via the delete pass below,
-// drop unrelated cards' SRS history — which is why the parser must not be fooled
-// by delimiter-looking text inside code. See lib/card-parse.ts.
+// the markdown for card blocks (docs/card-format.md, via lib/card-parse.ts)
+// and reconcile them against the `flashcards` table: upsert by id,
+// hard-delete missing. A mis-parse here would, via the delete pass below,
+// drop unrelated cards' SRS history, which is why the parser must not be
+// fooled by card-looking text inside code. Normalising ids also rewrites any
+// legacy `<card>` block in the fenced shape, ids kept, so every save leaves
+// the notes in the current format.
 
 export const MAX_CARD_FIELD_LENGTH = 10000;
 
@@ -83,8 +85,9 @@ export const diffCards = (
 
 // Reconcile the `flashcards` rows for one item against its notes. Runs inside
 // the caller's `withUser` transaction (RLS + the explicit userId scope below
-// enforce ownership). Returns the normalized notes when ids changed, so the
-// save action can persist the corrected document in the same write.
+// enforce ownership). Returns the normalized notes when ids changed or legacy
+// blocks were converted, so the save action can persist the corrected
+// document in the same write.
 export const syncFlashcardsFromNotes = async (
   tx: Tx | typeof db,
   userId: string,

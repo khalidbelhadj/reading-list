@@ -11,36 +11,43 @@ Siri and Apple Intelligence.
   action, the MCP server gains it too.
 - **Safe edits:** agents work alongside a person who may be typing. Notes
   are edited by exact-match replacement or appending, never by blind
-  overwrite, and every notes write checks the version it was based on.
+  overwrite, and every notes write checks the version it was based on: a
+  whole-notes replace by `base_updated_at`, an edit by its exact matches.
+  Each runs under a row lock, through the same save path as the apps.
 - **Agents never write card syntax by hand:** card tools write the blocks.
+  `edit_item_notes` and `append_to_notes` refuse a change that would add,
+  alter or remove a card block.
 - **Visible:** changes from agents sync to the apps like any other, through
   the same server code.
 
 ## MCP tools
 
+Arguments are snake_case; results are JSON with camelCase fields. Errors
+come back as tool errors (`isError`) with a message an agent can act on.
+
 ### Items
 
 | Tool | What it does |
 | --- | --- |
-| `get_items` | List items, newest first. Filters: `starred`, `read`, `hidden_from_review`, `has_cards`, `created_after`, `created_before`; `limit`, `offset`. |
-| `get_item` | One item by id or url: fields, `updated_at`, its cards, and `linked_from` (items whose notes link to it). |
-| `search_items` | Regex or text search over title, url, notes and card text. |
-| `create_items` | Create one or many (url, title, notes, starred, read). Reports duplicates instead of creating them. |
-| `update_items` | Change fields on one or many. A notes change requires `base_updated_at` (from `get_item`) and fails with the current item if someone changed it since. |
-| `edit_item_notes` | Exact-match edits: a list of `{ old_text, new_text }`, applied in order, all or nothing; each `old_text` must match exactly once. |
-| `append_to_notes` | Add markdown to the end of an item's notes. |
+| `get_items` | List items, newest first, each with its `updatedAt`. Filters: `starred`, `read`, `hidden_from_review`, `has_cards`, `created_after`, `created_before`; `limit`, `offset`. |
+| `get_item` | One item by `id` or `url`: fields, `updatedAt`, its `flashcards` (in notes order), and `linkedFrom` (items whose notes link to it). |
+| `search_items` | Regex search over title, url and notes (card text included, since cards live in the notes). |
+| `create_items` | Create one or many (title, url, notes). Not yet: duplicate reporting, `starred` and `read` on create. |
+| `update_items` | Change fields (title, url, notes, starred, read, `hidden_from_review`) on one or many, all or nothing. A notes change requires `base_updated_at` (the item's `updatedAt` from `get_item`) and fails with the current item if someone changed it since. Returns each item's new `updatedAt`. |
+| `edit_item_notes` | Exact-match edits: a list of `{ old_text, new_text }`, applied in order, all or nothing; each `old_text` must match exactly once. The error names the failing edit and why. |
+| `append_to_notes` | Add markdown to the end of an item's notes, after a blank line. |
 | `delete_items` | Delete one or many. |
 
 ### Flashcards
 
 | Tool | What it does |
 | --- | --- |
-| `get_flashcards` | Cards with their schedule. Filters: `item_id`, `state`, `due_before`. |
-| `search_flashcards` | Text search over fronts and backs. |
-| `add_flashcards` | Add cards `{ front, back }` to an item; writes the card blocks into its notes; returns their ids. |
-| `update_flashcard` | Change a card's front or back; rewrites its block. |
-| `delete_flashcards` | Remove cards; removes their blocks. |
-| `get_review_queue` | Due and new counts, and the next cards in review order. |
+| `get_flashcards` | Cards with their schedule, oldest first. Filters: `item_id`, `state`, `due_before`; `limit`. |
+| `search_flashcards` | Text (all words) or `/regex/` search over fronts, backs and item titles. |
+| `add_flashcards` | Add cards `{ front, back }` to an item; writes the card blocks at the end of its notes; returns their ids. |
+| `update_flashcard` | Change a card's front or back; rewrites its block, keeping its schedule. |
+| `delete_flashcards` | Remove cards; removes their blocks (a card with no item, or no block, loses its row directly). |
+| `get_review_queue` | Due and new counts, and the next cards (`mode` due or new, `limit`) in the order the apps deal them. |
 | `rate_flashcard` | Record a rating (again, hard, good, easy) for a card, moving its schedule, so Claude can quiz you in chat. |
 
 ### Guidance for agents

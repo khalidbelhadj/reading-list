@@ -12,8 +12,10 @@ import tseslint from "typescript-eslint";
 const config = [
   {
     ignores: [
-      // The native app: Swift, plus the built editor page under its resources.
+      // The native apps: Swift, plus the built editor page under its resources
+      // and, under apple/, Swift package checkouts that ship JS.
       "mac/**",
+      "apple/**",
       "node_modules/",
       "extension/",
       // Both contain a directory literally named "Bun Next.js" — ESLint's
