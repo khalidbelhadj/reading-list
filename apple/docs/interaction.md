@@ -213,6 +213,29 @@ you:
   card from the selection, ⌘⌥K link, ⌘⌫ delete item. In review: Space flips, 1 to 4
   rate, S skips, Escape leaves.
 
+### Lists from the keyboard
+
+Every list moves the same way (`ListKey` in DesignKit): ↓ or ⌃N next, ↑ or
+⌃P previous, ⌘↑ or Home first, ⌘↓ or End last, Return opens, `/` searches,
+Escape goes back. Moves stop at the ends (the palette wraps, as VS Code's
+does).
+
+- **Sidebar.** Has the keyboard when the window opens. Moving opens the
+  row at once, as the Finder's sidebar does, so ↓ ↓ ↓ reads down the list.
+  Return goes into the page: the notes for an item, the list for All items
+  and Flashcards. `/` filters the sidebar.
+- **All items and Flashcards.** The row the keyboard is on gets the
+  selected fill. Return opens the item (for a card, the item whose notes
+  hold it) with the caret in its notes. `/` goes to the title bar's search;
+  typing there, ↓ and ↑ still move through the results and Return opens the
+  current one, or the first. Escape in the search clears it; Escape in the
+  list goes back to the sidebar.
+- **Notes.** Escape leaves the notes for the sidebar (when it is showing).
+- **Shortcuts settings.** ↓ and ↑ move over the commands that can be
+  rebound, from the list or the search field; Return starts recording the
+  current one. The list itself has an "In lists" group for these keys.
+- `/` is only a key in a list. In a text field it types a slash.
+
 ### Commands
 
 Every action is a `Command` defined once in `Features/Commands`: an id, a
@@ -233,8 +256,8 @@ The centre of the Mac app, modelled on VS Code's.
 
 Typing switches mode by prefix, which becomes a blue chip in the field;
 Backspace in an empty field removes the chip. The search button in the
-title bar opens the palette in search mode. Arrow keys move (the highlight
-slides), Return runs, ⌘Return opens an item's link, Escape closes. Matched characters are highlighted. The
+title bar opens the palette in search mode. Arrow keys or ⌃N and ⌃P move (the
+highlight slides), Return runs, ⌘Return opens an item's link, Escape closes. Matched characters are highlighted. The
 palette opens instantly: everything it searches is local. It drops in with
 a short scale and fade. Menus (the menu bar, context menus, the item menu)
 are system menus and animate the way macOS draws them.
