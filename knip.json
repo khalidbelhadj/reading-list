@@ -23,6 +23,7 @@
   "ignore": ["app/routeTree.gen.ts"],
   "ignoreDependencies": [
     "@fontsource-variable/dm-sans",
+    "cookie-es",
     "@fontsource/dm-mono",
     "tailwindcss",
     "tw-animate-css",
