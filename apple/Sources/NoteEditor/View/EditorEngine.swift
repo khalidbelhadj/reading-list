@@ -66,6 +66,9 @@ final class EditorEngine {
         let reveal = revealLines(for: host.selection)
         if reveal.map(revealRange(for:)) != revealedRange {
             restyle(revealedRange.map { [$0] } ?? [], reveal: reveal, text: text)
+        } else if let range = revealedRange, text.range(of: "](", range: range).location != NSNotFound {
+            // A link's url shows only while the caret is at that link, so moving along its line restyles it.
+            restyle([], reveal: reveal, text: text)
         }
         repaintBlocks(touching: [paintedSelection, host.selection], text: text)
         paintedSelection = host.selection
@@ -98,7 +101,9 @@ final class EditorEngine {
         }
         if let reveal { lines.formUnion(reveal) }
         isStyling = true
-        StyleApplier.apply(lines.sorted(), document: document, text: text, reveal: reveal, to: host.storage)
+        StyleApplier.apply(
+            lines.sorted(), document: document, text: text, reveal: reveal, selection: host.selection,
+            to: host.storage)
         isStyling = false
         revealedRange = reveal.map(revealRange(for:))
         if let first = lines.min(), let last = lines.max() {

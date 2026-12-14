@@ -11,13 +11,16 @@ import Foundation
 @MainActor
 enum StyleApplier {
     /// Restyles `lines` of `document`. `reveal` is the lines the caret or
-    /// selection is on, whose markers show instead of hiding.
+    /// selection is on, whose markers show instead of hiding; `selection`
+    /// is the caret or selection itself, for markers shown only beside it.
     static func apply(
-        _ lines: [Int], document: MarkdownDocument, text: NSString, reveal: ClosedRange<Int>?, to storage: NSTextStorage
+        _ lines: [Int], document: MarkdownDocument, text: NSString, reveal: ClosedRange<Int>?, selection: NSRange,
+        to storage: NSTextStorage
     ) {
         storage.beginEditing()
         for index in lines {
-            style(index, document: document, text: text, revealed: reveal?.contains(index) ?? false, storage: storage)
+            let revealed = reveal?.contains(index) ?? false
+            style(index, document: document, text: text, revealed: revealed, selection: selection, storage: storage)
         }
         storage.endEditing()
     }
@@ -34,7 +37,8 @@ enum StyleApplier {
     }
 
     private static func style(
-        _ index: Int, document: MarkdownDocument, text: NSString, revealed: Bool, storage: NSTextStorage
+        _ index: Int, document: MarkdownDocument, text: NSString, revealed: Bool, selection: NSRange,
+        storage: NSTextStorage
     ) {
         let line = document.lines[index]
         guard line.fullRange.length > 0, NSMaxRange(line.fullRange) <= storage.length else { return }
@@ -43,8 +47,12 @@ enum StyleApplier {
             for: line, index: index, revealed: revealed, decoration: styling.decoration)
         storage.setAttributes(base, range: line.fullRange)
         applyRuns(styling.runs, base: LineAppearance.spec(for: line), to: storage)
-        applyMarkers(styling.markers, revealed: revealed, to: storage)
-        if let gutter = styling.numberGutter { align(gutter, width: Metrics.orderedHang, storage: storage) }
+        applyMarkers(styling.markers, revealed: revealed, selection: selection, to: storage)
+        if let gutter = styling.numberGutter {
+            align(gutter, width: Metrics.orderedHang, storage: storage)
+            // Numbers are the item's mark, like a bullet's dot: the same quiet colour, not faded syntax.
+            storage.addAttribute(.foregroundColor, value: EditorColors.secondary, range: gutter)
+        }
         if revealed, line.kind == .bullet { alignBullet(line, text: text, storage: storage) }
     }
 
@@ -106,9 +114,18 @@ enum StyleApplier {
 
     // MARK: Markers
 
-    private static func applyMarkers(_ markers: [Marker], revealed: Bool, to storage: NSTextStorage) {
+    private static func applyMarkers(
+        _ markers: [Marker], revealed: Bool, selection: NSRange, to storage: NSTextStorage
+    ) {
         for marker in markers where marker.range.length > 0 && NSMaxRange(marker.range) <= storage.length {
-            let hidden = marker.mode == .hideAlways || (marker.mode == .hideOffLine && !revealed)
+            let hidden: Bool
+            switch marker.mode {
+            case .hideAlways: hidden = true
+            case .hideOffLine: hidden = !revealed
+            case .fadeAlways: hidden = false
+            case .hideOutsideSpan(let span):
+                hidden = !revealed || selection.location > NSMaxRange(span) || NSMaxRange(selection) < span.location
+            }
             if hidden {
                 storage.addAttributes(
                     [.font: EditorFonts.hidden, .foregroundColor: PlatformColor.clear], range: marker.range)

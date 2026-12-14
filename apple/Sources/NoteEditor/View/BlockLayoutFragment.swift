@@ -49,7 +49,9 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
         MainActor.assumeIsolated {
             FragmentPainter(context: box.context, bounds: bounds, decoration: decoration, baseline: baseline)
                 .paintSurface()
-            if decoration.container != nil { me.fragment.paintSelection(in: box.context, origin: origin) }
+            if decoration.container != nil {
+                me.fragment.paintSelection(in: box.context, origin: origin, column: bounds)
+            }
         }
         super.draw(at: point, in: context)
         MainActor.assumeIsolated {
@@ -63,7 +65,7 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
     /// the selected part of its own text over its surface instead, under the
     /// text. `origin` maps text container coordinates into the context.
     @MainActor
-    private func paintSelection(in context: CGContext, origin: CGPoint) {
+    private func paintSelection(in context: CGContext, origin: CGPoint, column: CGRect) {
         #if os(macOS)
             guard let manager = textLayoutManager, let textView = manager.textContainer?.textView else { return }
             let ranges = manager.textSelections.flatMap(\.textRanges).compactMap { $0.intersection(rangeInElement) }
@@ -71,7 +73,12 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
             let active = textView.window?.isKeyWindow == true && textView.window?.firstResponder === textView
             let color = active ? EditorColors.selection : NSColor.unemphasizedSelectedTextBackgroundColor
             let surface = decoration?.container == .code ? EditorColors.codeSurface : EditorColors.cardSurface
+            context.saveGState()
             context.setFillColor(Self.blend(color, over: surface))
+            // Inside the block's padding, clear of its border. The clip comes
+            // first: clipping discards the path being built.
+            let inset = decoration?.container == .code ? Metrics.codeInset : Metrics.cardInset
+            context.clip(to: column.insetBy(dx: inset, dy: -2))
             // Opaque and a point taller each way than its row, so neighbouring
             // rows' selections meet without a seam.
             for range in ranges where !range.isEmpty {
@@ -82,6 +89,7 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
                 }
             }
             context.fillPath()
+            context.restoreGState()
         #endif
     }
 

@@ -63,7 +63,9 @@ struct FragmentPainter {
             shape.origin.y -= radius * 2
             shape.size.height += radius * 4
         }
-        let path = CGPath(roundedRect: shape, cornerWidth: radius, cornerHeight: radius, transform: nil)
+        // A one-row block (a fence just typed) keeps the block's look, not a capsule's.
+        let corner = decoration.part == .single ? min(radius, shape.height * 0.3) : radius
+        let path = CGPath(roundedRect: shape, cornerWidth: corner, cornerHeight: corner, transform: nil)
         context.addPath(path)
         context.setFillColor(EditorColors.cgColor(fill))
         context.fillPath()
@@ -71,7 +73,7 @@ struct FragmentPainter {
             var inner = shape.insetBy(dx: 0.5, dy: 0.5)
             inner.size.height = shape.height - 1
             context.addPath(
-                CGPath(roundedRect: inner, cornerWidth: radius - 0.5, cornerHeight: radius - 0.5, transform: nil))
+                CGPath(roundedRect: inner, cornerWidth: corner - 0.5, cornerHeight: corner - 0.5, transform: nil))
             context.setStrokeColor(EditorColors.cgColor(edge))
             context.setLineWidth(1)
             context.strokePath()

@@ -71,6 +71,10 @@ struct Marker: Equatable {
         /// Always hidden, because the layout fragment draws something instead
         /// (a task's checkbox).
         case hideAlways
+        /// Hidden unless the caret or selection touches `span` (a link's
+        /// brackets and url): a long url shown for the whole line would
+        /// reflow the paragraph whenever the caret enters it.
+        case hideOutsideSpan(NSRange)
     }
 
     var range: NSRange
@@ -112,13 +116,14 @@ struct LineStyling: Equatable {
 /// Sizes in points that the styler (for indents) and the view layer share.
 enum Metrics {
     static let cardInset: CGFloat = 14
-    static let codeInset: CGFloat = 12
+    static let codeInset: CGFloat = 14
     /// A fence row outside a card (a code block's first and last row, and a
     /// card's closing row): its padding when hidden, room for the faded fence when shown.
     static let fenceRowHeight: CGFloat = 20
     static let listIndent: CGFloat = 20
-    static let listHang: CGFloat = 20
-    static let taskHang: CGFloat = 26
+    /// Bullets, tasks and numbers share one text column.
+    static let listHang: CGFloat = 24
+    static let taskHang: CGFloat = 24
     static let quoteInset: CGFloat = 16
     static let orderedHang: CGFloat = 24
 }

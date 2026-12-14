@@ -92,16 +92,16 @@ struct PhoneShell: View {
         }
     }
 
-    /// Soft glass at the page's top and bottom edges: content scrolls under
-    /// a blur that fades out, and the edges stay put with the buttons.
+    /// Soft edges at the page's top and bottom: content fades out under the
+    /// buttons and the home indicator, and the edges stay put as it scrolls.
     private var edgeGlass: some View {
         VStack(spacing: 0) {
-            Rectangle().fill(.ultraThinMaterial)
-                .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
-                .frame(height: Self.windowInsets.top + 64)
+            LinearGradient(
+                colors: [pageColor, pageColor.opacity(0.85), pageColor.opacity(0)], startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: Self.windowInsets.top + 64)
             Spacer(minLength: 0)
-            Rectangle().fill(.ultraThinMaterial)
-                .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+            LinearGradient(colors: [pageColor.opacity(0), pageColor.opacity(0.9)], startPoint: .top, endPoint: .bottom)
                 .frame(height: Self.windowInsets.bottom + 28)
         }
         .allowsHitTesting(false)

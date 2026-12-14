@@ -95,7 +95,8 @@
                 Spacer(minLength: 8)
                 GlassIconButton(.list, label: "All items") { model.showAllItems() }
                     .accessibilityIdentifier("panel-all-items")
-                GlassIconButton(.cards, label: model.dueCount > 0 ? "Flashcards, \(model.dueCount) due" : "Flashcards") {
+                GlassIconButton(.cards, label: model.dueCount > 0 ? "Flashcards, \(model.dueCount) due" : "Flashcards")
+                {
                     model.showDeck()
                 }
                 .overlay(alignment: .topTrailing) {

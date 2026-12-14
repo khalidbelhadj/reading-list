@@ -163,7 +163,10 @@ lines and the blocks whose extent changed (`DirtyRegions`).
   no longer called.
 - **Rows never change height when their syntax shows**: fences, card rows
   and rules keep one height, and a shown "- " is kerned to the dot's hang, so
-  moving the caret never moves the text. Return after an opening fence with
+  moving the caret never moves the text. A link's brackets and url show only
+  while the caret or selection is at that link, not on its whole line: a long
+  url reflowed the paragraph each time the caret entered it. Bullets, tasks
+  and numbers share one text column. Return after an opening fence with
   no closing one closes it; an unclosed block's surface still closes at its
   last line.
 

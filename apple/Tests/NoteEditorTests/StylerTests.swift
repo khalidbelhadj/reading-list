@@ -168,4 +168,12 @@ struct StylerTests {
         #expect(parts("```\nlet a = 1") == [.top, .bottom])
         #expect(parts("```\nlet a = 1\n```") == [.top, .middle, .bottom])
     }
+
+    @Test func linkSyntaxShowsOnlyAtTheLink() {
+        let text = "see [docs](https://example.com/a/long/path) and more"
+        let markers = styling(text).markers
+        let span = (text as NSString).range(of: "[docs](https://example.com/a/long/path)")
+        #expect(markers.count == 2)
+        #expect(markers.allSatisfy { $0.mode == .hideOutsideSpan(span) })
+    }
 }

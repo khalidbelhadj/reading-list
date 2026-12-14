@@ -149,8 +149,9 @@ struct InlineParser {
             markers.append(Marker(range: range(close, paren + 1), mode: .fadeAlways))
             return paren + 1
         }
-        markers.append(Marker(range: range(open, open + 1), mode: .hideOffLine))
-        markers.append(Marker(range: range(close, paren + 1), mode: .hideOffLine))
+        let span = range(open, paren + 1)
+        markers.append(Marker(range: range(open, open + 1), mode: .hideOutsideSpan(span)))
+        markers.append(Marker(range: range(close, paren + 1), mode: .hideOutsideSpan(span)))
         runs.append(StyledRun(range: range(open + 1, close), style: .link(url)))
         parse(from: open + 1, to: close)
         return paren + 1
