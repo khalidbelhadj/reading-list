@@ -76,12 +76,12 @@ public struct BottomBar<Leading: View, Center: View, Trailing: View>: View {
     }
 
     public var body: some View {
-        GlassEffectContainer(spacing: 12) {
-            HStack(spacing: 10) {
-                leading()
-                center().frame(maxWidth: .infinity)
-                trailing()
-            }
+        // No GlassEffectContainer: inside one, the round buttons' interactive
+        // glass took the touch and their actions never ran.
+        HStack(spacing: 10) {
+            leading()
+            center().frame(maxWidth: .infinity)
+            trailing()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

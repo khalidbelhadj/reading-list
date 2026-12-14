@@ -65,8 +65,29 @@ export const DEFAULT_SETTINGS: Settings = {
 // whole action down.
 const totalSettingsSchema = settingsSchema.catch(DEFAULT_SETTINGS);
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+// Some rows hold a legacy array: the old blob as a JSON string, then every
+// later patch appended as an object (`data || patch` on an array appends).
+// Fold them in order so the latest patch wins, instead of falling back to
+// defaults and dropping every change made since.
+const unwrapLegacy = (raw: unknown): unknown => {
+  if (!Array.isArray(raw)) return raw;
+  return raw.reduce<Record<string, unknown>>((merged, entry) => {
+    if (isRecord(entry)) return { ...merged, ...entry };
+    if (typeof entry !== "string") return merged;
+    try {
+      const parsed: unknown = JSON.parse(entry);
+      return isRecord(parsed) ? { ...merged, ...parsed } : merged;
+    } catch {
+      return merged;
+    }
+  }, {});
+};
+
 export const parseSettings = (raw: unknown): Settings =>
-  totalSettingsSchema.parse(raw);
+  totalSettingsSchema.parse(unwrapLegacy(raw));
 
 export const settingsPatchSchema = settingsSchema.partial();
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
