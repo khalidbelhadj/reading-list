@@ -22,7 +22,8 @@
             Group {
                 if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
             }
-            // Pinned above the scrolling list, which fades out under it.
+            // Pinned above the scrolling list: a solid bar, rows blurring out just under its edge.
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .safeAreaBar(edge: .top, spacing: 0) {
                 VStack(spacing: 2) {
                     if isSearching || !model.searchQuery.isEmpty { searchBar }

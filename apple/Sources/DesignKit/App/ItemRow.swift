@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// How much an item row shows: `compact` is one line (the Mac's dense list),
-/// `comfortable` adds the domain beneath (the iPhone default), `preview`
-/// adds a thumbnail. `single` is the iPhone panel's row: a big favicon and
+/// `comfortable` is a roomier line, `preview` adds a thumbnail with the
+/// domain beneath the title (the only row that shows the domain). `single` is the iPhone panel's row: a big favicon and
 /// the title on one line with a trailing ellipsis, nothing beneath it except
 /// an optional one-line `snippet` (a search match).
 public enum ItemRowDensity: String, CaseIterable, Sendable { case compact, comfortable, preview, single }
@@ -63,7 +63,7 @@ public struct ItemRow: View {
                     Text(snippetText(snippet))
                         .textStyle(Theme.isPhone ? .small : .micro).foregroundStyle(Theme.mutedForeground)
                         .lineLimit(1)
-                } else if density != .compact, density != .single, !domain.isEmpty {
+                } else if density == .preview, !domain.isEmpty {
                     detail
                 }
             }
@@ -121,7 +121,7 @@ public struct ItemRow: View {
         HStack(spacing: 6) {
             Text(domain)
                 .lineLimit(1)
-            if let meta, density == .comfortable || density == .preview {
+            if let meta {
                 Text(meta).fixedSize()
             }
         }
@@ -144,7 +144,7 @@ public struct ItemRow: View {
                 Icon(.starFilled, size: 12).foregroundStyle(Theme.starred)
                     .accessibilityLabel("Starred")
             }
-            if let meta, density == .compact {
+            if let meta, density == .compact || density == .comfortable {
                 Text(meta)
                     .textStyle(.small)
                     .monospacedDigit()
@@ -165,8 +165,9 @@ private struct TitleLines: ViewModifier {
         } else if density == .single {
             content.lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            // The Mac's comfortable row keeps one line; the domain sits beneath it.
-            content.lineLimit(Theme.isPhone ? 2 : 1).frame(maxWidth: .infinity, alignment: .leading)
+            // Two lines beside a thumbnail; one elsewhere on the Mac.
+            content.lineLimit(Theme.isPhone || density == .preview ? 2 : 1).frame(
+                maxWidth: .infinity, alignment: .leading)
         }
     }
 }

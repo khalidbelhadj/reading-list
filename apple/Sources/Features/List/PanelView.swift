@@ -62,6 +62,11 @@
                     .padding(.horizontal, Theme.listInset)
                     .padding(.top, 8)
                     .plainRow(height: 64)
+                SidebarRow(icon: .list, label: "All items", active: model.destination == .items) {
+                    model.showAllItems()
+                }
+                .accessibilityIdentifier("panel-all-items")
+                .plainRow(height: 56)
                 SidebarRow(
                     icon: .cards, label: "Flashcards", count: model.dueCount > 0 ? model.dueCount : nil,
                     active: model.destination == .deck || model.destination == .review

@@ -2,9 +2,10 @@ import DesignKit
 import ReadingCore
 import SwiftUI
 
-/// Every item on one page, to browse freely: grouped and sorted as the
-/// settings say, searchable, with grouping, sorting and read items under
-/// the toolbar's view menu. The sidebar keeps the short lists.
+/// Every item on one page, to browse freely: a thumbnail per item, grouped
+/// and sorted as the settings say, searchable, with grouping, sorting and
+/// read items under a view menu (the toolbar's on the Mac, beside the title
+/// on iPhone). The sidebar keeps the short lists.
 struct ItemsPage: View {
     @Bindable var model: AppModel
     @State private var query = ""
@@ -14,23 +15,44 @@ struct ItemsPage: View {
     var body: some View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: Theme.isPhone ? 4 : 2) {
+                #if os(iOS)
+                    phoneHeader
+                #endif
                 if trimmed.isEmpty { browse } else { results(trimmed) }
             }
             .frame(maxWidth: Self.columnWidth)
-            .padding(.horizontal, 32)
+            .padding(.horizontal, Theme.isPhone ? 8 : 32)
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle("All items")
-        .searchable(text: $query, placement: .toolbar, prompt: "Search items")
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) { viewMenu }
+        #if os(macOS)
+            .navigationTitle("All items")
+            .searchable(text: $query, placement: .toolbar, prompt: "Search items")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) { viewMenu }
                 .sharedBackgroundVisibility(.hidden)
-        }
+            }
+        #endif
     }
 
     private static let columnWidth: CGFloat = 760
+
+    #if os(iOS)
+        /// Below the shell's round buttons: the title with the view menu, then search.
+        private var phoneHeader: some View {
+            VStack(spacing: 12) {
+                HStack {
+                    LargeTitle("All items")
+                    viewMenu.frame(width: 44, height: 44)
+                }
+                SearchField(text: $query, placeholder: "Search items")
+            }
+            .padding(.horizontal, 8)
+            .padding(.top, 64)
+            .padding(.bottom, 4)
+        }
+    #endif
 
     // MARK: Lists
 
@@ -59,8 +81,11 @@ struct ItemsPage: View {
                 .padding(.top, 40)
         } else {
             header(hits.count == 1 ? "1 match" : "\(hits.count) matches")
+            // A match shows where it was found, so these rows are plain lines, not previews.
             ForEach(hits) { hit in
-                row(hit.item, snippet: hit.detail, snippetSource: hit.isCard ? "Card" : nil, highlight: trimmed)
+                row(
+                    hit.item, density: Theme.isPhone ? .single : .compact, snippet: hit.detail,
+                    snippetSource: hit.isCard ? "Card" : nil, highlight: trimmed)
             }
         }
     }
@@ -75,7 +100,8 @@ struct ItemsPage: View {
     }
 
     private func row(
-        _ item: Item, snippet: String? = nil, snippetSource: String? = nil, highlight: String? = nil
+        _ item: Item, density: ItemRowDensity = .preview, snippet: String? = nil, snippetSource: String? = nil,
+        highlight: String? = nil
     ) -> some View {
         Button {
             model.openItem(item.id)
@@ -84,7 +110,7 @@ struct ItemsPage: View {
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
                 storedFaviconURL: item.faviconUrl, starred: item.starred, read: item.read,
                 cardCount: model.cardCount(for: item.id), meta: snippet == nil ? age(of: item) : nil,
-                density: .comfortable, snippet: snippet, snippetSource: snippetSource, highlight: highlight)
+                density: density, snippet: snippet, snippetSource: snippetSource, highlight: highlight)
         }
         .buttonStyle(.plain)
         .itemContextMenu(model: model, item: item)
@@ -120,7 +146,8 @@ struct ItemsPage: View {
             Divider()
             Toggle("Show read items", isOn: setting(\.showRead))
         } label: {
-            Icon(.arrowsSort).foregroundStyle(Theme.mutedForeground)
+            Icon(.arrowsSort, size: Theme.isPhone ? 22 : 16).foregroundStyle(Theme.mutedForeground)
+                .contentShape(Rectangle())
         }
         // A plain button style, or the toolbar draws its own empty label.
         .menuStyle(.button)
