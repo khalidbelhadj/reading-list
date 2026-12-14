@@ -88,3 +88,8 @@ root) with a copy of production data under the dev user
 `dev@reading.local` / `devpassword123`. The web server must be running on
 port 3000 (`bun run dev` from the repo root). Never point a development build
 at production.
+
+On a real iPhone, `scripts/device.sh` builds, signs (with the Apple ID added
+in Xcode) and installs the app pointed at this Mac's Bonjour name, since the
+phone can't reach `localhost`. Start the web server listening on the network
+for it: `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=.local bun run dev --host`.

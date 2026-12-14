@@ -84,6 +84,8 @@ targets:
       path: build/generated/iOS-Info.plist
       properties:
         UILaunchScreen: {}
+        # A phone build (scripts/device.sh) syncs with the Mac's local stack over Wi-Fi.
+        NSLocalNetworkUsageDescription: Reading List syncs with the development server on your Mac.
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

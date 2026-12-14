@@ -109,4 +109,20 @@ struct AppConfigTests {
         #expect(config.authCallbackURL.absoluteString == "readinglist-app://auth/callback")
         #expect(AppConfig.load(environment: [:], info: [:]) == nil)
     }
+
+    @Test func localNetworkAddressesCountAsLocal() throws {
+        func isLocal(_ supabaseURL: String) throws -> Bool {
+            let info: [String: Any] = [
+                "RLSupabaseURL": supabaseURL, "RLSupabaseAnonKey": "key", "RLAPIBase": "http://localhost:3000",
+                "RLURLScheme": "readinglist-app",
+            ]
+            return try #require(AppConfig.load(environment: [:], info: info)).isLocal
+        }
+        #expect(try isLocal("http://Some-Mac.local:54321"))
+        #expect(try isLocal("http://192.168.1.219:54321"))
+        #expect(try isLocal("http://10.0.0.4:54321"))
+        #expect(try isLocal("http://172.20.1.1:54321"))
+        #expect(try !isLocal("http://172.40.1.1:54321"))
+        #expect(try !isLocal("https://abc.supabase.co"))
+    }
 }

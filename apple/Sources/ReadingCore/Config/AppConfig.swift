@@ -38,10 +38,15 @@ public struct AppConfig: Sendable, Equatable {
     /// Where Supabase sends the browser back after Google.
     public var authCallbackURL: URL { URL(string: "\(urlScheme)://auth/callback") ?? supabaseURL }
 
-    /// The local development stack, where email sign-in is allowed.
+    /// The local development stack, where email sign-in is allowed: this
+    /// machine, or a Mac on the same network (a phone build reaches the
+    /// stack by the Mac's Bonjour name or private address).
     public var isLocal: Bool {
         let host = supabaseURL.host ?? ""
-        return host == "localhost" || host == "127.0.0.1"
+        if host == "localhost" || host == "127.0.0.1" || host.hasSuffix(".local") { return true }
+        let parts = host.split(separator: ".").compactMap { Int($0) }
+        guard parts.count == 4, let first = parts.first, let second = parts.dropFirst().first else { return false }
+        return first == 10 || (first == 192 && second == 168) || (first == 172 && (16...31).contains(second))
     }
 
     /// Just the URL scheme, for processes that only build deep links
