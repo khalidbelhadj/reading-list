@@ -3,9 +3,8 @@ import Features
 import SwiftUI
 
 /// The Mac window: the sidebar and the main area, and the command palette
-/// floating over both. While the sidebar is open its title bar holds the
-/// toggle, back and forward and search; closed, the toggle and history
-/// move to the main area's bar.
+/// floating over both. The sidebar's toggle, back, forward and search sit in
+/// the title bar, and stay there when the sidebar closes.
 struct MacShell: View {
     @Bindable var model: AppModel
     @Environment(\.openSettings) private var openSettings
@@ -42,15 +41,9 @@ struct MacShell: View {
         } detail: {
             DetailView(model: model)
                 // The system's title bar: plain at rest, glass with a dividing line once content scrolls under it.
+                // The sidebar's toggle, back, forward and search stay in the bar when it closes,
+                // so the page adds none of its own.
                 .toolbar {
-                    if !model.isSidebarVisible {
-                        ToolbarItemGroup(placement: .navigation) {
-                            sidebarToggle
-                            backButton
-                            forwardButton
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    }
                     ToolbarItem(placement: .primaryAction) { ItemMenu(model: model) }
                         .sharedBackgroundVisibility(.hidden)
                 }
