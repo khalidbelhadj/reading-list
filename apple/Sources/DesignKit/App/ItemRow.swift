@@ -82,7 +82,7 @@ public struct ItemRow: View {
         .foregroundStyle(Theme.foreground)
         .padding(.horizontal, Theme.isPhone ? 12 : 8)
         .padding(.vertical, verticalPadding)
-        .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 56 : nil)
+        .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 40 : nil)
         .selectionBackground(selected: selected, hovering: hovering)
         .animation(Theme.popMotion, value: starred)
         // A read item only has a quieter title (still AA): the favicon and the row keep full strength.
@@ -108,7 +108,7 @@ public struct ItemRow: View {
         switch density {
         case .compact: snippet == nil ? 0 : 4
         case .comfortable: Theme.isPhone ? 10 : 3
-        case .single: 6
+        case .single: 4
         case .preview: 6
         }
     }
@@ -121,7 +121,7 @@ public struct ItemRow: View {
         case .comfortable:
             Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 18)
         case .single:
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 24)
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: 24)
         case .preview:
             ItemThumbnail(url: url, title: title)
         }

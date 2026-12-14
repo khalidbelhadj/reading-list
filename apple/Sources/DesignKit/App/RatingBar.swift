@@ -64,9 +64,20 @@ public struct RatingBar: View {
             if active, revealed {
                 HStack(spacing: Theme.isPhone ? 8 : 1) {
                     ForEach(Rating.allCases, id: \.self) { rating in
-                        Button(action: { onRate(rating) }) { label(rating) }
-                            .buttonStyle(.kit(.secondary, Theme.isPhone ? .lg : .md))
-                            .overlay(Rectangle().fill(rating.tint.opacity(0.14)).allowsHitTesting(false))
+                        if Theme.isPhone {
+                            // One shape per grade: its tint, rounded like every control.
+                            Button(action: { onRate(rating) }) {
+                                label(rating)
+                                    .foregroundStyle(Theme.foreground)
+                                    .background(rating.tint.opacity(0.2), in: Theme.controlShape)
+                                    .contentShape(Theme.controlShape)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            Button(action: { onRate(rating) }) { label(rating) }
+                                .buttonStyle(.kit(.secondary, .md))
+                                .overlay(Rectangle().fill(rating.tint.opacity(0.14)).allowsHitTesting(false))
+                        }
                     }
                 }
                 .modifier(MacGroup())

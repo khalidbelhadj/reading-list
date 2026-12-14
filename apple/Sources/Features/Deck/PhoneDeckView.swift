@@ -58,7 +58,6 @@
             let visible = groups
             let shownCount = visible.reduce(0) { $0 + $1.cards.count }
             List {
-                header(due: due, total: total, shown: shownCount)
                 if total == 0 {
                     EmptyState(
                         title: "No flashcards yet",
@@ -93,54 +92,54 @@
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .contentMargins(.top, 52, for: .scrollContent)
+            .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, 32, for: .scrollContent)
             .contentMargins(.horizontal, Theme.pageMargin, for: .scrollContent)
             .background(Theme.background)
             .accessibilityIdentifier("deck")
+            .safeAreaBar(edge: .top, spacing: 0) {
+                PageTopBar("Flashcards", subtitle: total == 0 ? nil : subtitle(shown: shownCount))
+            }
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 if total > 0 {
                     BottomBar {
-                        EmptyView()
+                        filterMenu
                     } center: {
                         SearchField(text: $query, placeholder: "Search cards")
                     } trailing: {
-                        EmptyView()
+                        if due > 0 {
+                            GlassIconButton(
+                                .cards, label: due == 1 ? "Review 1 card" : "Review \(due) cards", prominent: true
+                            ) {
+                                model.startReview(scope: .due)
+                            }
+                            .overlay(alignment: .topTrailing) { CountBadge(count: due) }
+                            .accessibilityIdentifier("deck-review")
+                        }
                     }
                 }
+            }
+            .scrollEdgeEffectStyle(.soft, for: .all)
+        }
+
+        private func subtitle(shown: Int) -> String {
+            if !CardSearch.words(query).isEmpty { return shown == 1 ? "1 match" : "\(shown) matches" }
+            switch filter {
+            case .due: return shown == 1 ? "1 due" : "\(shown) due"
+            case .all: return shown == 1 ? "1 card" : "\(shown) cards"
             }
         }
 
-        // MARK: Header
-
-        private func header(due: Int, total: Int, shown: Int) -> some View {
-            VStack(alignment: .leading, spacing: 16) {
-                LargeTitle("Flashcards")
-                if due > 0 {
-                    Button {
-                        model.startReview(scope: .due)
-                    } label: {
-                        Text(due == 1 ? "Review 1 card" : "Review \(due) cards").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.kit(.primary, .xl))
-                    .accessibilityIdentifier("deck-review")
-                } else if total > 0 {
-                    Text("Nothing due right now").textStyle(.body).foregroundStyle(Theme.mutedForeground)
+        private var filterMenu: some View {
+            Menu {
+                Picker("Show", selection: $filter.animation(Theme.layoutMotion)) {
+                    Text("Due").tag(Filter.due)
+                    Text("All cards").tag(Filter.all)
                 }
-                if total > 0 {
-                    HStack {
-                        SegmentedControl(
-                            selection: $filter.animation(Theme.layoutMotion),
-                            options: [
-                                SegmentedOption(value: .due, label: "Due"), SegmentedOption(value: .all, label: "All"),
-                            ])
-                        Spacer(minLength: 0)
-                        Text(shown == 1 ? "1 card" : "\(shown) cards")
-                            .textStyle(.small).foregroundStyle(Theme.mutedForeground)
-                    }
-                }
+            } label: {
+                RoundGlassLabel(.filter)
             }
-            .deckRow()
+            .accessibilityLabel("Filter cards")
         }
 
         // MARK: Groups and cards
@@ -197,17 +196,16 @@
                         .foregroundStyle(Theme.mutedForeground)
                 }
             }
-            // The text column starts under the group's title, after its 28pt icon and 12pt gap.
-            .padding(.leading, 40)
-            .padding(.vertical, 12)
+            // A raised card on the page, so it reads as a card.
+            .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityIdentifier("deck-card")
-            .listRowInsets(EdgeInsets())
+            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             .listRowBackground(Color.clear)
-            .listRowSeparator(isLast ? .hidden : .visible, edges: .bottom)
-            .listRowSeparatorTint(Theme.fg(0.1))
-            .alignmentGuide(.listRowSeparatorLeading) { _ in 40 }
+            .listRowSeparator(.hidden)
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button(role: .destructive) {
                     model.deleteCard(card)
@@ -255,6 +253,22 @@
     extension View {
         fileprivate func deckRow() -> some View {
             listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
+        }
+    }
+
+    /// The number on the Review button: how many cards a review will show.
+    private struct CountBadge: View {
+        let count: Int
+
+        var body: some View {
+            Text("\(count)")
+                .textStyle(.micro, .semibold)
+                .foregroundStyle(Theme.foreground)
+                .padding(.horizontal, 5)
+                .frame(minWidth: 18, minHeight: 18)
+                .background(Theme.background, in: Capsule())
+                .offset(x: 4, y: -4)
+                .allowsHitTesting(false)
         }
     }
 #endif

@@ -28,12 +28,15 @@ extension AppModel {
         return library.items.sorted { ItemSort.compare($0, $1, key: sort.key, descending: sort.descending) }
     }
 
-    var starredItems: [Item] { sortedItems.filter(\.starred) }
-
-    var recentItems: [Item] {
+    /// "Show read items" applies to every list, Starred included.
+    private var visibleItems: [Item] {
         let showRead = library?.settings.showRead ?? false
         return sortedItems.filter { showRead || !$0.read }
     }
+
+    var starredItems: [Item] { visibleItems.filter(\.starred) }
+
+    var recentItems: [Item] { visibleItems }
 
     var dueCount: Int {
         guard let library else { return 0 }

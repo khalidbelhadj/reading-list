@@ -12,9 +12,12 @@ import SwiftUI
 struct PhoneShell: View {
     @Bindable var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @GestureState private var dragX: CGFloat = 0
+    /// The finger's travel while dragging the page; zero at rest.
+    @State private var dragX: CGFloat = 0
 
     private static let peek: CGFloat = 64
+    /// The corner radius of current iPhone screens, so the page reads as the screen itself.
+    private static let screenCornerRadius: CGFloat = 55
 
     private var spring: Animation {
         #if DEBUG
@@ -35,12 +38,16 @@ struct PhoneShell: View {
             ZStack(alignment: .leading) {
                 PanelView(model: model)
                     .padding(.top, Self.windowInsets.top)
-                    .padding(.bottom, Self.windowInsets.bottom)
+                    // A safe area, not padding: with the keyboard up it gives way, leaving no gap.
+                    .safeAreaPadding(.bottom, Self.windowInsets.bottom)
                     .frame(width: panelWidth)
                     .frame(maxHeight: .infinity)
                     // One canvas: the panel moves exactly as far as the page.
                     .offset(x: reduceMotion ? 0 : shift - panelWidth)
                     .opacity(reduceMotion ? progress : 1)
+                    // Behind the page: flattened, so its glass can't draw over the page's edge.
+                    .compositingGroup()
+                    .zIndex(0)
                 main(progress: progress)
                     .padding(.top, Self.windowInsets.top)
                     // A safe area, not padding: scrolling content runs to the bottom edge.
@@ -48,24 +55,34 @@ struct PhoneShell: View {
                     .frame(width: width)
                     .frame(maxHeight: .infinity)
                     .background(pageColor)
-                    .overlay { edgeGlass }
                     .overlay(alignment: .top) { topButtons.padding(.top, Self.windowInsets.top + 4) }
                     // The page keeps the screen's shape, so it reads as the screen sliding aside.
-                    .clipShape(ConcentricRectangle())
-                    .overlay {
-                        ConcentricRectangle().stroke(Theme.fg(0.1), lineWidth: 1).opacity(progress)
-                            .allowsHitTesting(false)
-                    }
-                    .overlay { if progress > 0.01 { closeLayer(progress: progress, panelWidth: panelWidth) } }
+                    // Raised as the panel opens: a touch lighter than the panel, with a soft shadow on it.
+                    .overlay { Theme.fg(0.05).opacity(progress).allowsHitTesting(false) }
+                    // Only while the panel shows: with the keyboard up the page ends above it, square.
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: progress > 0 ? Self.screenCornerRadius : 0, style: .continuous)
+                    )
+                    .shadow(color: .black.opacity(0.35 * progress), radius: 24, x: -4)
+                    .overlay { if model.isPanelOpen { closeLayer(panelWidth: panelWidth) } }
                     .offset(x: shift)
-                if !model.isPanelOpen { edgeStrip(panelWidth: panelWidth) }
+                    .zIndex(1)
             }
             .animation(spring, value: model.isPanelOpen)
             .animation(spring, value: model.isSearchActive)
-            .animation(spring, value: dragX == 0)
+            // The screen edge opens the panel: the system's recognizer, which wins over scrolling
+            // and cancels the touch on the content, so the editor does not take focus.
+            .gesture(
+                PagePan(edge: true) {
+                    dragX = max(0, $0)
+                } ended: { travel, velocity in
+                    settle(open: model.isPanelOpen || travel + velocity * 0.15 > panelWidth / 2)
+                })
         }
         .ignoresSafeArea(.container)
         .background(Theme.background)
+        // Behind the keyboard and its bar is the window, black by default: give it the page's colour.
+        .background(WindowBackground())
         .onChange(of: model.isPanelOpen) { _, open in
             if !open {
                 dismissKeyboard()
@@ -92,61 +109,104 @@ struct PhoneShell: View {
         }
     }
 
-    /// Soft edges at the page's top and bottom: content fades out under the
-    /// buttons and the home indicator, and the edges stay put as it scrolls.
-    private var edgeGlass: some View {
-        VStack(spacing: 0) {
-            LinearGradient(
-                colors: [pageColor, pageColor.opacity(0.85), pageColor.opacity(0)], startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: Self.windowInsets.top + 64)
-            Spacer(minLength: 0)
-            LinearGradient(colors: [pageColor.opacity(0), pageColor.opacity(0.9)], startPoint: .top, endPoint: .bottom)
-                .frame(height: Self.windowInsets.bottom + 28)
+    /// While the panel is open the page is inert: a tap or a drag left brings it back.
+    private func closeLayer(panelWidth: CGFloat) -> some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture { settle(open: false) }
+            .gesture(
+                PagePan(edge: false) {
+                    dragX = min(0, $0)
+                } ended: { travel, velocity in
+                    settle(open: travel + velocity * 0.15 > -panelWidth / 2)
+                })
+    }
+
+    /// Ends a drag (or a tap): the page springs to open or closed from where the finger left it.
+    private func settle(open: Bool) {
+        withAnimation(spring) {
+            model.isPanelOpen = open
+            dragX = 0
         }
-        .allowsHitTesting(false)
-        .opacity(model.destination == .review ? 0 : 1)
-    }
-
-    /// While the panel is open the item view is unchanged but inert: a tap
-    /// or a swipe left brings it back.
-    private func closeLayer(progress: CGFloat, panelWidth: CGFloat) -> some View {
-        Color.clear
-            .contentShape(Rectangle())
-            .onTapGesture { model.isPanelOpen = false }
-            .gesture(
-                DragGesture(minimumDistance: 8)
-                    .updating($dragX) { value, state, _ in state = min(0, value.translation.width) }
-                    .onEnded { value in
-                        if value.predictedEndTranslation.width < -panelWidth / 2 {
-                            model.isPanelOpen = false
-                        }
-                    })
-    }
-
-    private func edgeStrip(panelWidth: CGFloat) -> some View {
-        Color.clear
-            .frame(width: 24)
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 6)
-                    .updating($dragX) { value, state, _ in state = max(0, value.translation.width) }
-                    .onEnded { value in
-                        if value.predictedEndTranslation.width > panelWidth / 2 {
-                            model.isPanelOpen = true
-                        }
-                    })
     }
 
     /// The window's safe area, read directly: inside a container that ignores
     /// the safe area a GeometryReader reports none.
-    private static var windowInsets: UIEdgeInsets {
-        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets
-            ?? .zero
+    private static var windowInsets: UIEdgeInsets { window?.safeAreaInsets ?? .zero }
+
+    private static var window: UIWindow? {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
     }
 
     private func dismissKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}
+
+/// A pan that reports the finger's horizontal travel as it moves and its
+/// travel and speed when it lifts (or the system cancels it, so the page
+/// always settles). `edge`: only from the screen's left edge.
+private struct PagePan: UIGestureRecognizerRepresentable {
+    let edge: Bool
+    let changed: (CGFloat) -> Void
+    let ended: (_ travel: CGFloat, _ velocity: CGFloat) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        guard edge else { return UIPanGestureRecognizer() }
+        let recognizer = UIScreenEdgePanGestureRecognizer()
+        recognizer.edges = .left
+        recognizer.delegate = context.coordinator
+        return recognizer
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> EdgeFirst { EdgeFirst() }
+
+    /// A touch at the screen edge goes to the swipe first: the content's own
+    /// taps wait for it to fail, so a swipe never also focuses the editor.
+    final class EdgeFirst: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+        ) -> Bool { true }
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        let travel = recognizer.translation(in: recognizer.view).x
+        switch recognizer.state {
+        case .began:
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            changed(travel)
+        case .changed:
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { changed(travel) }
+        case .ended, .cancelled, .failed:
+            ended(travel, recognizer.velocity(in: recognizer.view).x)
+            // In case the content took focus as the touch began.
+            DispatchQueue.main.async {
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+        default:
+            break
+        }
+    }
+}
+
+/// Paints the window and the root view behind SwiftUI in the page's colour.
+/// The keyboard's bar floats over whatever is there, and both are black by
+/// default, which showed as a black band above the keyboard. Set once the
+/// view is actually in its window.
+private struct WindowBackground: UIViewRepresentable {
+    func makeUIView(context: Context) -> Probe { Probe() }
+    func updateUIView(_ view: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window else { return }
+            let color = UIColor(Theme.background)
+            window.backgroundColor = color
+            window.rootViewController?.view.backgroundColor = color
+        }
     }
 }

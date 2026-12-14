@@ -19,9 +19,6 @@ struct ItemsPage: View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Theme.isPhone ? 4 : 2) {
-                #if os(iOS)
-                    phoneHeader
-                #endif
                 if trimmed.isEmpty { browse } else { results(trimmed) }
             }
             .frame(maxWidth: Self.columnWidth)
@@ -35,6 +32,7 @@ struct ItemsPage: View {
             .pageListKeys(keys(trimmed))
         #endif
         #if os(iOS)
+            .safeAreaBar(edge: .top, spacing: 0) { PageTopBar("All items") }
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 BottomBar {
                     EmptyView()
@@ -44,6 +42,7 @@ struct ItemsPage: View {
                     viewMenu
                 }
             }
+            .scrollEdgeEffectStyle(.soft, for: .all)
         #else
             .navigationTitle("All items")
             // The app's own field, not the system's, which draws its own blue focus ring.
@@ -82,12 +81,6 @@ struct ItemsPage: View {
 
     #if os(iOS)
         /// Below the shell's round buttons.
-        private var phoneHeader: some View {
-            LargeTitle("All items")
-                .padding(.horizontal, 8)
-                .padding(.top, 64)
-                .padding(.bottom, 4)
-        }
     #endif
 
     // MARK: Lists

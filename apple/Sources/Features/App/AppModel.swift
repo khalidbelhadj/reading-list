@@ -23,7 +23,11 @@ public final class AppModel {
     public let session: Session?
     public private(set) var library: Library?
     public internal(set) var destination: Destination = .none {
-        didSet { if oldValue != destination { discardUntouchedNote(leaving: oldValue) } }
+        didSet {
+            guard oldValue != destination else { return }
+            discardUntouchedNote(leaving: oldValue)
+            if appliedRoute { LastDestination.save(destination) }
+        }
     }
     var backStack: [Destination] = []
     var forwardStack: [Destination] = []
@@ -293,6 +297,16 @@ public final class AppModel {
         if !isValid(destination) { destination = backStack.popLast() ?? mostRecentDestination }
     }
 
+    /// Where the app was when it last ran, if that still exists.
+    private var restoredDestination: Destination {
+        switch LastDestination.load() {
+        case .items: .items
+        case .deck: .deck
+        case .item(let id) where library?.items.contains(where: { $0.id == id }) == true: .item(id)
+        default: mostRecentDestination
+        }
+    }
+
     var mostRecentDestination: Destination {
         library?.items.min { ItemSort.compare($0, $1) }.map { .item($0.id) } ?? .none
     }
@@ -301,8 +315,8 @@ public final class AppModel {
     /// asked for, else the most recent item.
     public func enterReady() {
         guard !appliedRoute, library != nil else { return }
+        destination = route.name == nil ? restoredDestination : mostRecentDestination
         appliedRoute = true
-        destination = mostRecentDestination
         switch route.name {
         case "item":
             if let target = route.argument, target != "first" { openItem(target) }

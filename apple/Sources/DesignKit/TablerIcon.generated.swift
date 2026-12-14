@@ -8,6 +8,7 @@ public enum TablerIcon: String, CaseIterable, Sendable {
     case arrowForwardUp = "arrow-forward-up"
     case arrowRight = "arrow-right"
     case arrowsSort = "arrows-sort"
+    case filter = "filter"
     case blockquote = "blockquote"
     case bold = "bold"
     case brandChrome = "brand-chrome"

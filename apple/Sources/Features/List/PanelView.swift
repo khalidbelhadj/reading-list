@@ -10,14 +10,10 @@
     public struct PanelView: View {
         @Bindable private var model: AppModel
         @State private var starredExpanded = true
-        @State private var showsAllRecent = false
-        @State private var showsAllStarred = false
 
         public init(model: AppModel) { self.model = model }
 
         private static let recentLimit = 25
-        /// Few enough that Recent is on screen without scrolling.
-        private static let starredLimit = 3
 
         /// A plain text row in the same column as the rows above it. The count
         /// is left out where the section's header already shows it.
@@ -37,40 +33,43 @@
         }
 
         public var body: some View {
-            Group {
+            // One list for browsing and results: the bars attach to it, so swapping
+            // lists would rebuild the search field and drop the keyboard mid-typing.
+            List {
                 if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
-                    browse
+                    browseRows
                 } else {
-                    results
+                    resultRows
                 }
             }
+            .panelListStyle()
+            .scrollDismissesKeyboard(.interactively)
             .background(Theme.background)
             // A bar, not an inset: rows scroll on under the glass with the system's soft edge.
+            // Bars, not insets: rows scroll on under a soft blur, with no hard edge.
+            .safeAreaBar(edge: .top, spacing: 0) {
+                header.padding(.horizontal, Theme.listInset + 8).padding(.vertical, 6)
+            }
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 bottomBar
             }
+            .scrollEdgeEffectStyle(.soft, for: .all)
         }
 
         // MARK: Browsing
 
-        private var browse: some View {
+        @ViewBuilder
+        private var browseRows: some View {
             let starred = model.starredItems
             let recent = model.recentItems
-            let shown = showsAllRecent ? recent : Array(recent.prefix(Self.recentLimit))
-            return List {
-                header
-                    .padding(.horizontal, Theme.listInset)
-                    .padding(.top, 4)
-                    .plainRow(height: 56)
+            let shown = Array(recent.prefix(Self.recentLimit))
+            Group {
                 if !starred.isEmpty {
                     CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
                         .padding(.horizontal, Theme.listInset)
                         .plainRow(height: 44)
                     if starredExpanded {
-                        ForEach(showsAllStarred ? starred : Array(starred.prefix(Self.starredLimit))) { itemRow($0) }
-                        if !showsAllStarred, starred.count > Self.starredLimit {
-                            showAllButton { showsAllStarred = true }
-                        }
+                        ForEach(starred) { itemRow($0) }
                     }
                 }
                 Text("Recent")
@@ -79,11 +78,11 @@
                     .padding(.horizontal, Theme.listInset)
                     .plainRow(height: 44)
                 ForEach(shown) { itemRow($0) }
-                if !showsAllRecent, recent.count > shown.count {
-                    showAllButton(recent.count) { showsAllRecent = true }
+                // One way to everything, at the end: the All items page.
+                if recent.count > shown.count {
+                    showAllButton(recent.count) { model.showAllItems() }
                 }
             }
-            .panelListStyle()
         }
 
         /// The title, small, with All items and Flashcards as round buttons beside it.
@@ -115,9 +114,10 @@
             }
         }
 
-        private var results: some View {
+        @ViewBuilder
+        private var resultRows: some View {
             let hits = model.hits(for: model.searchQuery)
-            return List {
+            Group {
                 if hits.isEmpty {
                     EmptyState(title: "No matches", description: "Nothing in your titles, links, notes or cards.")
                         .frame(maxWidth: .infinity)
@@ -131,9 +131,6 @@
                         source: hit.detail == nil ? nil : hit.isCard ? "Card" : "Notes", highlight: model.searchQuery)
                 }
             }
-            .contentMargins(.top, 16, for: .scrollContent)
-            .panelListStyle()
-            .scrollDismissesKeyboard(.immediately)
         }
 
         private func itemRow(
@@ -148,7 +145,7 @@
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("panel-row")
-            .plainRow(height: snippet == nil ? 56 : 68)
+            .plainRow(height: snippet == nil ? 40 : 54)
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 Button {
                     model.toggleStar(item.id)
@@ -176,43 +173,71 @@
 
         // MARK: Bottom bar
 
-        private var bottomBar: some View {
-            Group {
-                if model.isSearchActive { searchBar } else { browseBar }
-            }
+        private func setting<Value>(_ keyPath: WritableKeyPath<ReadingCore.Settings, Value>) -> Binding<Value> {
+            Binding(
+                get: { model.library?.settings[keyPath: keyPath] ?? ReadingCore.Settings()[keyPath: keyPath] },
+                set: { value in model.library?.updateSettings { $0[keyPath: keyPath] = value } })
         }
 
-        /// While searching the bar is just the field and a way out, riding the keyboard.
-        private var searchBar: some View {
+        /// Settings as a drop-down from the gear: theme, sounds, read items, sign out.
+        private var settingsMenu: some View {
+            Menu {
+                Picker(selection: setting(\.theme)) {
+                    Text("System").tag(ReadingCore.Settings.Theme.system)
+                    Text("Light").tag(ReadingCore.Settings.Theme.light)
+                    Text("Dark").tag(ReadingCore.Settings.Theme.dark)
+                } label: {
+                    Label("Theme", systemImage: "circle.lefthalf.filled")
+                }
+                .pickerStyle(.menu)
+                Toggle(isOn: setting(\.sounds)) { Label("Sounds", systemImage: "speaker.wave.2") }
+                Toggle(isOn: setting(\.showRead)) { Label("Show read items", systemImage: "checkmark.circle") }
+                Divider()
+                Button(role: .destructive) {
+                    model.signOut()
+                } label: {
+                    Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
+                }
+            } label: {
+                RoundGlassLabel(.settings)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
+        }
+
+        /// One bar, one search field: searching only swaps the buttons beside
+        /// the field (settings and New give way to Close), so the field keeps
+        /// its focus and place and nothing jumps.
+        private var bottomBar: some View {
             HStack(spacing: 10) {
+                if !model.isSearchActive {
+                    settingsMenu.transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
                 SearchField(
-                    text: $model.searchQuery, focusToken: model.searchFocusToken, focusesOnAppear: true,
+                    text: $model.searchQuery, focusToken: model.searchFocusToken,
                     onFocusChange: searchFocusChanged)
-                GlassIconButton(.x, label: "Close search") { model.endSearch() }
+                if model.isSearchActive {
+                    GlassIconButton(.x, label: "Close search") { model.endSearch() }
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                } else {
+                    GlassIconButton(.plus, label: "New item", prominent: true) { model.isShowingNewMenu = true }
+                        .accessibilityIdentifier("panel-new")
+                        .popover(
+                            isPresented: $model.isShowingNewMenu, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom
+                        ) {
+                            NewItemMenu(model: model)
+                        }
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
+            .animation(.snappy(duration: 0.3), value: model.isSearchActive)
         }
 
         private func searchFocusChanged(_ focused: Bool) {
             if focused { model.isSearchActive = true }
-        }
-
-        private var browseBar: some View {
-            BottomBar {
-                GlassIconButton(.settings, label: "Settings") { model.isShowingSettings = true }
-            } center: {
-                SearchField(
-                    text: $model.searchQuery, focusToken: model.searchFocusToken,
-                    onFocusChange: searchFocusChanged)
-            } trailing: {
-                GlassIconButton(.plus, label: "New item", prominent: true) { model.isShowingNewMenu = true }
-                    .accessibilityIdentifier("panel-new")
-                    .popover(isPresented: $model.isShowingNewMenu, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom)
-                {
-                    NewItemMenu(model: model)
-                }
-            }
         }
     }
 
@@ -226,7 +251,9 @@
         }
 
         fileprivate func panelListStyle() -> some View {
-            listStyle(.plain).scrollContentBackground(.hidden).contentMargins(.bottom, 12, for: .scrollContent)
+            listStyle(.plain).scrollContentBackground(.hidden)
+                // The list's own 44pt floor would undo the compact rows.
+                .environment(\.defaultMinListRowHeight, 0).contentMargins(.bottom, 12, for: .scrollContent)
         }
     }
 #endif

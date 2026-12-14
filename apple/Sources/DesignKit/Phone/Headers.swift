@@ -27,6 +27,33 @@ public struct LargeTitle: View {
     }
 }
 
+/// The iPhone page's pinned top bar: the page's title, centred between
+/// the shell's floating buttons. Used as a `safeAreaBar`, so the list
+/// scrolls under it with the system's soft blur.
+public struct PageTopBar: View {
+    let title: String
+    var subtitle: String?
+
+    public init(_ title: String, subtitle: String? = nil) {
+        self.title = title
+        self.subtitle = subtitle
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            Text(title)
+                .textStyle(.body, .semibold)
+                .foregroundStyle(Theme.foreground)
+            if let subtitle {
+                Text(subtitle).textStyle(.micro).foregroundStyle(Theme.mutedForeground)
+            }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 72)
+        .frame(maxWidth: .infinity, minHeight: 56)
+    }
+}
+
 /// A collapsible section's header ("Starred" with a chevron): the label,
 /// an optional count, and a chevron that turns when the section opens.
 public struct CollapsibleSectionHeader: View {

@@ -1,7 +1,9 @@
 #!/bin/zsh
 # Builds the iPhone app and installs it on a connected iPhone, pointed at
 # this Mac's local stack over Wi-Fi (the phone can't reach "localhost").
-#   scripts/device.sh            build, install, launch
+#   scripts/device.sh            build, install, launch (local stack)
+#   scripts/device.sh prod       a Release build against production instead
+# A free team's signature lasts 7 days: run it again weekly.
 # Needs: an Apple ID in Xcode (Settings > Accounts) for signing, the phone
 # unlocked with Developer Mode on, the phone and Mac on the same Wi-Fi, and
 # the web server listening on the network:
@@ -34,14 +36,22 @@ defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null | g
   && entitlements=(CODE_SIGN_ENTITLEMENTS=)
 
 host="$(scutil --get LocalHostName).local"
+configuration=Debug
+backend=(RL_SUPABASE_URL="http://$host:54321" RL_API_BASE="http://$host:3000")
+if [[ ${1:-} == prod ]]; then
+  source scripts/prod-env.sh
+  configuration=Release
+  backend=("${PROD_SETTINGS[@]}")
+  host=production
+fi
 xcodegen generate --quiet || exit 1
 log=build/device-build.log
-if ! xcodebuild -project ReadingList.xcodeproj -scheme ReadingListiOS -configuration Debug \
+if ! xcodebuild -project ReadingList.xcodeproj -scheme ReadingListiOS -configuration $configuration \
     -destination "platform=iOS,id=$udid" -derivedDataPath build/DeviceData \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
     -skipPackagePluginValidation -skipMacroValidation \
     CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM=$team $entitlements \
-    RL_SUPABASE_URL="http://$host:54321" RL_API_BASE="http://$host:3000" \
+    "${backend[@]}" \
     build >"$log" 2>&1; then
   grep -E 'error:|failed with|BUILD FAILED' "$log" | sort -u | head -20 >&2
   print -u2 "device: build FAILED (full log: $log)"
@@ -49,7 +59,7 @@ if ! xcodebuild -project ReadingList.xcodeproj -scheme ReadingListiOS -configura
 fi
 print "device: built against $host"
 
-app="build/DeviceData/Build/Products/Debug-iphoneos/Reading List.app"
+app="build/DeviceData/Build/Products/$configuration-iphoneos/Reading List.app"
 xcrun devicectl device install app --device $device "$app" >/dev/null || exit 1
 xcrun devicectl device process launch --device $device com.khalidbelhadj.readinglist.ios >/dev/null || exit 1
 print "device: installed and launched"
