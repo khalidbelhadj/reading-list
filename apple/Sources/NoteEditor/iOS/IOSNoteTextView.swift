@@ -14,6 +14,17 @@
         /// The last touch landed on a checkbox or a link, so the tap must not
         /// start editing.
         private var touchWasOnControl = false
+        /// A view that scrolls above the text (the item's title and link).
+        var headerView: UIView? {
+            didSet {
+                oldValue?.removeFromSuperview()
+                if let headerView { addSubview(headerView) }
+                invalidateHeader()
+            }
+        }
+        private var headerHeight: CGFloat?
+        /// How far the content has scrolled, for a title that moves into the bar.
+        var onScroll: ((CGFloat) -> Void)?
 
         static func make() -> NoteTextView {
             // Built by hand: UITextView drops a delegate set on its own layout
@@ -43,6 +54,8 @@
             autocorrectionType = .default
             autocapitalizationType = .sentences
             alwaysBounceVertical = true
+            // Insets are set in layoutSubviews, so the notes can run under the home indicator.
+            contentInsetAdjustmentBehavior = .never
             keyboardDismissMode = .interactive
             inputAccessoryView = KeyboardToolbar(
                 engine: engine, dismiss: { [weak self] in self?.resignFirstResponder() })
@@ -154,8 +167,13 @@
         override func layoutSubviews() {
             super.layoutSubviews()
             let side = max(20, ((bounds.width - EditorScale.maxColumnWidth) / 2).rounded())
-            let insets = UIEdgeInsets(top: 12, left: side, bottom: 48, right: side)
+            let bottomSafeArea = homeIndicatorOverlap()
+            let insets = UIEdgeInsets(
+                top: layoutHeader() + 12, left: side, bottom: 48 + bottomSafeArea, right: side)
             if textContainerInset != insets { textContainerInset = insets }
+            if verticalScrollIndicatorInsets.bottom != bottomSafeArea {
+                verticalScrollIndicatorInsets.bottom = bottomSafeArea
+            }
             // Restyling changes line heights after the first layout, which
             // leaves the note scrolled past its title; start at the top once.
             if !didStartAtTop, bounds.height > 0, !isFirstResponder {
@@ -165,6 +183,45 @@
             placeholderLabel.sizeToFit()
             placeholderLabel.frame.origin = CGPoint(x: insets.left, y: insets.top)
             placeholderLabel.isHidden = !text.isEmpty
+        }
+
+        func invalidateHeader() {
+            headerHeight = nil
+            setNeedsLayout()
+        }
+
+        /// Sizes the header to its content at this width, measured once per change.
+        private func layoutHeader() -> CGFloat {
+            guard let headerView else { return 0 }
+            if headerHeight == nil || headerView.frame.width != bounds.width {
+                headerHeight =
+                    headerView.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height
+            }
+            let height = headerHeight ?? 0
+            let frame = CGRect(x: 0, y: 0, width: bounds.width, height: height)
+            if headerView.frame != frame { headerView.frame = frame }
+            return height
+        }
+
+        /// How much of the view sits under the home indicator: the notes scroll
+        /// to the screen's edge but their last line stops above it.
+        private func homeIndicatorOverlap() -> CGFloat {
+            guard let window else { return 0 }
+            let bottom = convert(bounds, to: window).maxY
+            return max(0, bottom - (window.bounds.height - window.safeAreaInsets.bottom))
+        }
+
+        func scrollViewDidScroll(_ scrollView: UIScrollView) { onScroll?(contentOffset.y) }
+
+        /// Touches on the header belong to it (its title field, its link chip);
+        /// only the scroll pan may start there.
+        override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            if let headerView, recognizer !== panGestureRecognizer,
+                recognizer.location(in: self).y < headerView.frame.maxY
+            {
+                return false
+            }
+            return super.gestureRecognizerShouldBegin(recognizer)
         }
 
         // MARK: Delegate

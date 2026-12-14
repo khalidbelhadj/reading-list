@@ -40,7 +40,8 @@ struct PhoneShell: View {
                     .opacity(reduceMotion ? progress : 1)
                 main(progress: progress)
                     .padding(.top, Self.windowInsets.top)
-                    .padding(.bottom, Self.windowInsets.bottom)
+                    // A safe area, not padding: scrolling content runs to the bottom edge.
+                    .safeAreaPadding(.bottom, Self.windowInsets.bottom)
                     .frame(width: geometry.size.width)
                     .frame(maxHeight: .infinity)
                     .background(pageColor)
@@ -75,15 +76,14 @@ struct PhoneShell: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 4)
-                .opacity(max(0, 1 - Double(progress) * 2))
             }
         }
     }
 
-    /// While the panel is open the item view is a dimmed, inert surface:
-    /// a tap or a swipe left brings it back.
+    /// While the panel is open the item view is unchanged but inert: a tap
+    /// or a swipe left brings it back.
     private func closeLayer(progress: CGFloat, panelWidth: CGFloat) -> some View {
-        Theme.foreground.opacity(0.04 * progress)
+        Color.clear
             .contentShape(Rectangle())
             .onTapGesture { model.isPanelOpen = false }
             .gesture(

@@ -16,6 +16,10 @@ struct ItemView: View {
     /// A new item opens with the caret in its title or its notes.
     @State private var focusesTitle: Bool
     @State private var notesFocusToken: Int
+    /// iPhone: the notes have scrolled under the top bar, and so has the title.
+    @State private var isScrolled = false
+    @State private var isTitleInBar = false
+    @State private var titleHeight: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
 
     init(model: AppModel, itemId: String, isEmbedded: Bool = false) {
@@ -49,15 +53,23 @@ struct ItemView: View {
 
     private func content(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            header(item)
-                .readingColumn()
-                .padding(.top, topInset)
+            if !scrollsHeader {
+                header(item)
+                    .readingColumn()
+                    .padding(.top, topInset)
+            }
             NoteEditorView(
                 text: $notes, placeholder: "Write notes", onUploadImage: nil,
                 reveal: isEmbedded ? nil : model.reveal, contentInset: ReadingColumn.gutter,
-                focusToken: notesFocusToken
+                focusToken: notesFocusToken,
+                header: scrollsHeader ? AnyView(scrollingHeader(item)) : nil,
+                onScroll: scrollsHeader ? { scrolled(to: $0) } : nil
             )
-            .padding(.top, 8)
+            .padding(.top, scrollsHeader ? 0 : 8)
+            #if os(iOS)
+                // The notes run to the screen's bottom edge; the editor keeps the last line clear.
+                .ignoresSafeArea(.container, edges: .bottom)
+            #endif
             BacklinksFooter(model: model, itemId: item.id)
                 .readingColumn()
         }
@@ -65,6 +77,7 @@ struct ItemView: View {
             .frame(maxWidth: 760)
         #endif
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .top) { if scrollsHeader { topBar(item) } }
         .background(Theme.background)
         .onAppear { if model.pendingFocus?.itemId == itemId { model.pendingFocus = nil } }
         .onChange(of: notes) { scheduleSave() }
@@ -79,6 +92,71 @@ struct ItemView: View {
     /// Room for the glass buttons the iPhone shell floats over the top corners.
     private var topInset: CGFloat { Theme.isPhone && !isEmbedded ? 72 : (isEmbedded ? 20 : 32) }
 
+    /// iPhone: the title and link scroll away with the notes, making room for
+    /// them, and the title settles into the bar between the top buttons.
+    private var scrollsHeader: Bool { Theme.isPhone && !isEmbedded }
+
+    private func scrollingHeader(_ item: Item) -> some View {
+        header(item)
+            .readingColumn()
+            .padding(.top, topInset)
+            .padding(.bottom, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.background)
+    }
+
+    /// Where the bar's buttons end, measured from the top of the item view.
+    private static let barBottom: CGFloat = 4 + Theme.roundButtonSize
+
+    private func scrolled(to offset: CGFloat) {
+        let scrolled = offset > 4
+        let titleInBar = offset > topInset + titleHeight - Self.barBottom
+        guard scrolled != isScrolled || titleInBar != isTitleInBar else { return }
+        withAnimation(.smooth(duration: 0.28)) {
+            isScrolled = scrolled
+            isTitleInBar = titleInBar
+        }
+    }
+
+    /// The title, with its favicon, settles between the top buttons once the
+    /// large one has scrolled away. Under the bar, notes blur and fade into
+    /// the page, as they do under the system's bars.
+    private func topBar(_ item: Item) -> some View {
+        ZStack(alignment: .top) {
+            ScrollEdgeFade(height: Self.windowTopInset + Self.barBottom + 20)
+                .padding(.top, -Self.windowTopInset)
+                // Only once something is under it: at rest the page is plain.
+                .opacity(isScrolled ? 1 : 0)
+            if isTitleInBar {
+                HStack(spacing: 8) {
+                    if item.domain != nil {
+                        Favicon(url: item.url, storedFaviconURL: item.faviconUrl, size: 20)
+                    }
+                    Text(title.isEmpty ? item.displayTitle : title)
+                        .textStyle(.body, .semibold)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 16 + Theme.roundButtonSize + 12)
+                .frame(height: Theme.roundButtonSize)
+                .padding(.top, 4)
+                .transition(.opacity.combined(with: .offset(y: 10)))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
+        .allowsHitTesting(false)
+    }
+
+    /// The status bar's height: the edge reaches up behind it.
+    private static var windowTopInset: CGFloat {
+        #if os(iOS)
+            UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?
+                .safeAreaInsets.top ?? 0
+        #else
+            0
+        #endif
+    }
+
     private func header(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             EditableText(
@@ -90,6 +168,11 @@ struct ItemView: View {
             .tracking(-0.3)
             .foregroundStyle(Theme.foreground)
             .lineLimit(1...4)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                titleHeight = $0
+            }
             HStack(spacing: 8) {
                 if let domain = item.domain {
                     LinkChip(url: item.url, domain: domain, storedFaviconURL: item.faviconUrl)

@@ -8,6 +8,8 @@
         let script: EditorScript?
         var focusCardId: String?
         var focusToken = 0
+        var header: AnyView?
+        var onScroll: ((CGFloat) -> Void)?
 
         func makeUIView(context: Context) -> NoteTextView {
             let textView = NoteTextView.make()
@@ -17,6 +19,15 @@
             }
             textView.engine.onUploadImage = onUploadImage
             textView.engine.load(text)
+            if let header {
+                let host = UIHostingController(rootView: header)
+                // The header moves under the status bar as it scrolls; it must not pad itself for it.
+                host.safeAreaRegions = []
+                host.view.backgroundColor = .clear
+                context.coordinator.header = host
+                textView.headerView = host.view
+            }
+            textView.onScroll = onScroll
             if let script {
                 DispatchQueue.main.async {
                     textView.becomeFirstResponder()
@@ -36,6 +47,11 @@
             context.coordinator.text = $text
             textView.engine.onUploadImage = onUploadImage
             if textView.text != text { textView.engine.load(text) }
+            if let header, let host = context.coordinator.header {
+                host.rootView = header
+                textView.invalidateHeader()
+            }
+            textView.onScroll = onScroll
             if focusToken != context.coordinator.focusToken {
                 context.coordinator.focusToken = focusToken
                 if focusToken > 0 { focusAtEnd(textView) }
@@ -55,6 +71,7 @@
         final class Coordinator {
             var text: Binding<String>
             var focusToken = 0
+            var header: UIHostingController<AnyView>?
             init(text: Binding<String>) { self.text = text }
         }
     }

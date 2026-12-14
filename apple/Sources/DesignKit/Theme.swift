@@ -59,6 +59,9 @@ func oklch(_ l: Double, _ c: Double, _ h: Double, alpha: Double = 1) -> OKLCH {
 /// shapes, platform density and the motion from DESIGN.md.
 public enum Theme {
     /// A colour with a light and a dark value.
+    /// Claude's brand colour (#cc785c), for the spark on "Chat with Claude".
+    public static let claude = Color(red: 0.8, green: 0.471, blue: 0.361)
+
     static func dynamic(_ light: OKLCH, _ dark: OKLCH) -> Color {
         #if os(macOS)
             Color(

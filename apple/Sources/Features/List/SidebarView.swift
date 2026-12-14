@@ -4,9 +4,9 @@
     import SwiftUI
 
     /// The Mac sidebar: Flashcards with its due count, Starred and Recent
-    /// (grouped by date when the settings say so) as rows that swipe to star
-    /// or mark read, search and New at the bottom. Paste a link with ⌘V to
-    /// save it.
+    /// (grouped by date when the settings say so) as one-line rows that swipe
+    /// to star or mark read, search and New on glass at the top. Paste a
+    /// link with ⌘V to save it.
     public struct SidebarView: View {
         @Bindable private var model: AppModel
         @State private var starredExpanded = true
@@ -17,25 +17,12 @@
 
         private static let recentLimit = 60
 
-        private var density: ItemRowDensity {
-            model.library?.settings.density == .cozy ? .comfortable : .compact
-        }
-
         public var body: some View {
-            VStack(spacing: 0) {
-                Group {
-                    if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
-                }
-                // The list fades out above the search bar instead of being cut by it.
-                .mask(
-                    VStack(spacing: 0) {
-                        Rectangle()
-                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 20)
-                    }
-                )
-                bottomBar
+            Group {
+                if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
             }
+            // A bar, not a cut: rows scroll on under the glass with the system's soft edge.
+            .safeAreaBar(edge: .top, spacing: 0) { topBar }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
         }
 
@@ -124,7 +111,7 @@
             } label: {
                 ItemListRow(
                     item: item, selected: model.destination == .item(item.id), snippet: snippet, showsStar: showsStar,
-                    cardCount: model.cardCount(for: item.id), density: density)
+                    cardCount: model.cardCount(for: item.id))
             }
             .buttonStyle(.plain)
             .plainRow()
@@ -147,21 +134,24 @@
             .itemContextMenu(model: model, item: item)
         }
 
-        // MARK: Bottom bar
+        // MARK: Top bar
 
-        private var bottomBar: some View {
-            HStack(spacing: 8) {
-                SearchField(text: $model.searchQuery, focusToken: model.searchFocusToken)
-                Button {
-                    model.isCapturing = true
-                } label: {
-                    Icon(.plus)
+        private var topBar: some View {
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    SearchField(text: $model.searchQuery, focusToken: model.searchFocusToken)
+                    Button {
+                        model.createNote()
+                    } label: {
+                        RoundGlassLabel(.plus, prominent: true, diameter: 28)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("New item")
+                    .tooltip("New item")
                 }
-                .buttonStyle(.kit(.primary, .iconMd))
-                .accessibilityLabel("New item")
-                .tooltip("New item")
             }
-            .padding(8)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 6)
         }
 
         private func paste(_ providers: [NSItemProvider]) {

@@ -157,7 +157,8 @@ public final class AppModel {
         if let link = DeepLink(url: url) {
             switch link {
             case .review: startReview(scope: .due)
-            case .capture: isCapturing = true
+            // The Mac makes the item at once; the iPhone's widget opens its capture sheet.
+            case .capture: if Theme.isPhone { isCapturing = true } else { createNote() }
             case .item(let id): openItem(id)
             }
         } else if url.host?.lowercased() == "auth" {

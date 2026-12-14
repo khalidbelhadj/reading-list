@@ -14,7 +14,7 @@ struct ItemMenuContent: View {
         Button {
             model.chatWithClaude(item)
         } label: {
-            MenuLabel("Chat with Claude", .sparkles)
+            MenuLabel("Chat with Claude", .claude, iconTint: Theme.claude)
         }
         if model.cardCount(for: item.id) > 0 {
             Button {

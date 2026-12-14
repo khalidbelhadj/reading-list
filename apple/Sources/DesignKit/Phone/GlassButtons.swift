@@ -2,9 +2,8 @@ import SwiftUI
 
 /// A round icon button: the menu and compose buttons at a screen's corners and
 /// the settings and New buttons in the bottom bar. `prominent` fills it with
-/// the accent for the one primary action. Flat and opaque on purpose: glass
-/// casts a soft shadow, which the user asked to be rid of. Use as a Button's
-/// label, or as a Menu's label with `.buttonStyle(.plain)`.
+/// the accent for the one primary action. Liquid Glass. Use as a Button's label, or as a Menu's label with
+/// `.buttonStyle(.plain)`.
 public struct RoundGlassLabel: View {
     let icon: TablerIcon
     var prominent = false
@@ -19,14 +18,22 @@ public struct RoundGlassLabel: View {
     @Environment(\.isEnabled) private var isEnabled
 
     public var body: some View {
-        Icon(icon, size: diameter * 0.48)
+        Icon(icon, size: diameter * 0.56)
             .foregroundStyle(
                 !isEnabled ? Theme.disabledForeground : prominent ? Theme.primaryForeground : Theme.foreground
             )
             .frame(width: diameter, height: diameter)
-            .background(prominent ? Theme.primary : Theme.fg(0.06), in: Circle())
-            .background(Theme.background, in: Circle())
+            .modifier(RoundSurface(prominent: prominent))
             .contentShape(Circle())
+    }
+}
+
+private struct RoundSurface: ViewModifier {
+    let prominent: Bool
+
+    func body(content: Content) -> some View {
+        content.glassEffect(
+            prominent ? .regular.tint(Theme.primary).interactive() : .regular.interactive(), in: Circle())
     }
 }
 

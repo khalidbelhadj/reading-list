@@ -20,7 +20,7 @@ public struct LinkChip: View {
             Text(domain)
                 .textStyle(.small)
                 .lineLimit(1)
-            Icon(.externalLink, size: 12)
+            Icon(.externalLink, size: Theme.isPhone ? 16 : 12)
                 .foregroundStyle(Theme.mutedForeground)
         }
         .foregroundStyle(Theme.foreground)

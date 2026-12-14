@@ -44,23 +44,9 @@
                 }
             }
             .background(Theme.background)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                // Rows end above the bar and fade out behind it, never sliding under the glass.
-                bottomBar.background {
-                    VStack(spacing: 0) {
-                        LinearGradient(
-                            stops: [
-                                .init(color: Theme.background.opacity(0), location: 0),
-                                .init(color: Theme.background.opacity(0.85), location: 0.55),
-                                .init(color: Theme.background, location: 1),
-                            ], startPoint: .top, endPoint: .bottom
-                        )
-                        .frame(height: 48)
-                        Rectangle().fill(Theme.background)
-                    }
-                    .padding(.top, -48)
-                    .ignoresSafeArea()
-                }
+            // A bar, not an inset: rows scroll on under the glass with the system's soft edge.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                bottomBar
             }
         }
 

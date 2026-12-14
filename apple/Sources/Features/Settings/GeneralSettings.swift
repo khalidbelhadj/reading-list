@@ -54,14 +54,6 @@ public struct GeneralSettings: View {
                     .labelsHidden()
                     .fixedSize()
                 }
-                SettingsRow("Density") {
-                    SegmentedControl(
-                        selection: setting(\.density),
-                        options: [
-                            SegmentedOption(value: AppSettings.Density.compact, label: "Compact"),
-                            SegmentedOption(value: .cozy, label: "Comfortable"),
-                        ])
-                }
             }
         }
         .padding(20)

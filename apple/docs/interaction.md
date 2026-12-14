@@ -22,8 +22,9 @@ Modelled on the Claude iPhone app.
   review.
 - **Starred** section, collapsible, then **Recent** (newest first), as plain
   text rows, generous height. "Show all" expands the full list in place.
-- Bottom bar: a round settings button, a capsule search field, and a filled
-  round **New** button. Typing in search filters the panel as you type
+- Bottom bar, on Liquid Glass: a round settings button, a capsule search
+  field, and a tinted round **New** button. Rows scroll on under it with the
+  system's soft edge (`safeAreaBar`). Typing in search filters the panel as you type
   (titles, links, notes and card text); a matching card shows its front under
   the item title.
 
@@ -34,7 +35,9 @@ Modelled on the Claude iPhone app.
   snippet line). Rows are 56pt tall (68pt with a search snippet) and every
   tap target is at least 44pt. Row glyphs are 26 to 28pt, the link chip's
   favicon in the item view 20pt, and the round header and bottom bar buttons
-  carry glyphs of about 23pt.
+  carry glyphs of about 27pt. Tabler artwork only inks the middle three
+  quarters of its box, so iPhone sizes are set larger than they look: menu
+  icons render at 22pt.
 - **Swipe right:** star or unstar (gold fill, light haptic).
 - **Swipe left:** mark read or unread; a full swipe left deletes, with an
   Undo notice for a few seconds.
@@ -44,11 +47,18 @@ Modelled on the Claude iPhone app.
 ### The item view
 
 - A round glass menu button at the top left opens the panel; a round button
-  at the top right opens the item menu (star, read, share, hide from review,
-  delete).
+  at the top right opens the item menu (Chat with Claude, star, read, share,
+  hide from review, delete). Opening the panel slides the whole screen
+  right; nothing fades or dims.
 - The title is large and editable in place. Under it, the link as a quiet
   chip: tap opens it in an in-app browser sheet, long press copies it.
-- The notes editor fills the rest. Its keyboard toolbar has bold, italic,
+- The title and chip scroll away with the notes (the editor hosts them above
+  the first line), so the page belongs to the notes. Once the title has gone
+  under the top buttons, a small title with its favicon fades up between
+  them, and the notes blur and fade under the bar (`ScrollEdgeFade`). At
+  rest the top of the page is plain.
+- The notes editor fills the rest and runs to the bottom edge of the screen;
+  only its last line stops above the home indicator. Its keyboard toolbar has bold, italic,
   list, task, make card and dismiss.
 - **Make card** (also right-click, edit menu and ⌘⇧K): a selection that
   covers whole lines becomes the card's front in place; a selection inside a
@@ -79,9 +89,11 @@ title, no link, no notes) when you navigate away is deleted silently, so
 nothing litters the list. There is no long press shortcut on New: reading the
 clipboard without the paste control would raise the system prompt.
 
-`CaptureSheet` remains for the Mac overlay, deep links and intents. The model
-methods `createNote()` and `createFromLink(_:)` are shared, so the Mac can
-adopt the same flow. Later: a share extension and a Control Center control.
+`CaptureSheet` remains only for the iPhone's widget and intent deep link. The
+Mac has no capture dialog: New (the + button, ⌘N, the palette) calls
+`createNote()` and opens the item with the title focused, and ⌘V in the
+sidebar saves a copied link. Later: a share extension and a Control Center
+control.
 
 ### Flashcards
 
@@ -163,9 +175,10 @@ you:
 
 ## Mac
 
-- A sidebar with the same sections as the iPhone panel, search and New at
-  the bottom. Rows support trackpad swipes (same actions as iPhone) and a
-  context menu.
+- A sidebar with the same sections as the iPhone panel, search and New on
+  glass at the top, the list scrolling under them. Rows are one line (favicon
+  and title, no domain) and support trackpad swipes (same actions as iPhone)
+  and a context menu.
 - The item view: title, link, notes; the item menu in the toolbar.
 - Keyboard: ⌘N new item, ⌘F search, ⌘[ and ⌘] back and forward, ⌘⇧K make a
   card from the selection, ⌘⌥K link, ⌘⌫ delete item. In review: Space flips, 1 to 4
@@ -197,8 +210,7 @@ palette opens instantly: everything it searches is local.
 
 A standard macOS Settings window (⌘,) with tabs:
 
-- **General:** appearance, sounds, list options (show read, grouping, sort,
-  density).
+- **General:** appearance, sounds, list options (show read, grouping, sort).
 - **Shortcuts:** every command and its shortcut, grouped, searchable,
   generated from the command list.
 - **Connections:** Claude (MCP), the Chrome extension, devices.

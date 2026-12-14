@@ -86,4 +86,6 @@ public enum TablerIcon: String, CaseIterable, Sendable {
     case zoomIn = "zoom-in"
     case checkBold = "check-bold"
     case checkMedium = "check-medium"
+    /// Not Tabler's: the Claude spark, the web's IconClaude on a 24 grid.
+    case claude = "claude"
 }

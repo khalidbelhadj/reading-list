@@ -49,7 +49,7 @@ public struct CollapsibleSectionHeader: View {
                 if let count {
                     Text(String(count)).textStyle(.small).monospacedDigit().opacity(0.7)
                 }
-                Icon(.chevronRight, size: 12)
+                Icon(.chevronRight, size: Theme.isPhone ? 16 : 12)
                     .rotationEffect(.degrees(expanded ? 90 : 0))
                 Spacer(minLength: 0)
             }

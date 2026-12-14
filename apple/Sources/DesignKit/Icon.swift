@@ -63,8 +63,11 @@ enum IconStore {
     /// Untinted images are templates, so the menu colours them; a tint paints
     /// the icon in that colour (a destructive item, the star gold).
     static func menuImage(
-        _ icon: TablerIcon, tint: Color? = nil, tintName: String? = nil, size: CGFloat = 14, scheme: ColorScheme
+        _ icon: TablerIcon, tint: Color? = nil, tintName: String? = nil, size: CGFloat? = nil, scheme: ColorScheme
     ) -> Image {
+        // iPhone menus set their text for 17pt symbols; the Tabler artwork
+        // only inks the middle three quarters of its box, so it needs 22.
+        let size = size ?? (Theme.isPhone ? 22 : 14)
         let key = ImageKey(icon: icon, tint: tint == nil ? nil : tintName, dark: scheme == .dark, size: size)
         if let cached = imageCache[key] { return cached }
         let renderer = ImageRenderer(

@@ -16,7 +16,7 @@ public enum AppCommands {
     private static let items: [Command] = [
         Command(
             id: "new-item", title: "New item", shortcut: .init("n", display: "⌘N"), group: .item, icon: .circlePlus,
-            isAvailable: ready, run: { $0.isCapturing = true }),
+            isAvailable: ready, run: { $0.createNote() }),
         Command(
             id: "toggle-star", title: "Star or unstar", shortcut: .init("s", [.command, .shift], display: "⌘⇧S"),
             group: .item, icon: .star, isAvailable: hasItem,
@@ -40,7 +40,7 @@ public enum AppCommands {
         Command(
             id: "chat-with-claude", title: "Chat with Claude",
             shortcut: .init("l", [.command, .shift], display: "⌘⇧L"),
-            group: .item, icon: .sparkles, isAvailable: hasItem,
+            group: .item, icon: .claude, isAvailable: hasItem,
             run: { model in model.currentItem.map { model.chatWithClaude($0) } }),
         Command(
             id: "delete-item", title: "Delete item", shortcut: .init(.delete, .command, display: "⌘⌫"), group: .item,

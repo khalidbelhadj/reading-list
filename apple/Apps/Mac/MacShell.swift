@@ -42,7 +42,6 @@ struct MacShell: View {
             if let request = model.palette {
                 PaletteView(model: model, request: request).id(request)
             }
-            if model.isCapturing { CaptureOverlay(model: model) }
         }
         // ⌘P is the other way into the palette; a menu item would repeat ⌘K.
         .background {
