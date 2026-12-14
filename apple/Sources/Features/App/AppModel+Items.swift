@@ -107,6 +107,16 @@ extension AppModel {
 
     func startDebugReview(revealed: Bool) {
         guard let library else { return }
+        #if DEBUG
+            // `review:autoplay` crams the item with the most cards, so the run leaves schedules alone.
+            if route.argument == "autoplay" {
+                let counts = Dictionary(grouping: library.cards.compactMap(\.itemId), by: { $0 }).mapValues(\.count)
+                if let itemId = counts.max(by: { $0.value < $1.value })?.key {
+                    startReview(scope: .item(itemId), cram: true)
+                    return
+                }
+            }
+        #endif
         let due = ReviewQueue(scope: .due, cards: library.cards, items: library.items, now: Date())
         if due.cards.isEmpty, let itemId = library.cards.compactMap(\.itemId).first {
             startReview(scope: .item(itemId), cram: true)

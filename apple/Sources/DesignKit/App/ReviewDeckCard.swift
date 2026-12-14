@@ -185,7 +185,7 @@ private struct FlipModifier: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         let visible = showsBack ? angle > 90 : angle <= 90
         content
-            .rotation3DEffect(.degrees(showsBack ? angle - 180 : angle), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+            .rotation3DEffect(.degrees(showsBack ? angle - 180 : angle), axis: (x: 0, y: 1, z: 0), perspective: 0.3)
             .opacity(visible ? 1 : 0)
     }
 }

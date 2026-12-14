@@ -95,6 +95,9 @@ struct ReviewStage: View {
             flip = review.isRevealed ? 1 : 0
             Haptics.prepare()
             applyDebugDrag()
+            #if DEBUG && os(iOS)
+                if model.route.argument == "autoplay" { Task { await runAutoplay() } }
+            #endif
         }
         .onChange(of: review.isRevealed) { _, revealed in
             if revealed {
@@ -137,7 +140,7 @@ struct ReviewStage: View {
                 onTapTitle: openNotes
             )
             .id(card.id)
-            .transition(.scale(scale: 0.94).combined(with: .opacity))
+            .transition(.scale(scale: 0.95, anchor: .bottom).combined(with: .offset(y: 12)))
             .contentShape(Rectangle())
             .onTapGesture { review.reveal() }
             .accessibilityIdentifier("review-card")
@@ -199,31 +202,41 @@ struct ReviewStage: View {
     #if os(iOS)
         private var dragGesture: some Gesture {
             DragGesture(minimumDistance: 6)
-                .onChanged { value in
-                    drag = review.isRevealed ? value.translation : ReviewDeckCard.rubberBand(value.translation)
-                    let crossed = review.isRevealed ? ReviewDeckCard.rating(for: drag) : nil
-                    if crossed != tickedRating {
-                        if crossed != nil { Haptics.thresholdTick() }
-                        tickedRating = crossed
-                    }
-                }
+                .onChanged { value in dragChanged(value.translation) }
                 .onEnded { value in
-                    tickedRating = nil
-                    // A quick flick counts even when it travelled less than the threshold.
-                    let flick = max(abs(value.velocity.width), abs(value.velocity.height)) > 900
-                    let rating =
-                        ReviewDeckCard.rating(for: value.translation)
-                        ?? (flick ? ReviewDeckCard.rating(for: value.predictedEndTranslation) : nil)
-                    if review.isRevealed, let rating {
-                        throwCard(rating, toward: value.predictedEndTranslation)
-                    } else {
-                        withAnimation(.spring(duration: 0.35, bounce: 0.3)) { drag = .zero }
-                    }
+                    dragEnded(
+                        translation: value.translation, velocity: value.velocity,
+                        predicted: value.predictedEndTranslation)
                 }
+        }
+
+        /// The finger moved. Also the entry point the debug autoplay drives.
+        func dragChanged(_ translation: CGSize) {
+            drag = review.isRevealed ? translation : ReviewDeckCard.rubberBand(translation)
+            let crossed = review.isRevealed ? ReviewDeckCard.rating(for: drag) : nil
+            if crossed != tickedRating {
+                if crossed != nil { Haptics.thresholdTick() }
+                tickedRating = crossed
+            }
+        }
+
+        /// The finger lifted. Also the entry point the debug autoplay drives.
+        func dragEnded(translation: CGSize, velocity: CGSize, predicted: CGSize) {
+            tickedRating = nil
+            // A quick flick counts even when it travelled less than the threshold.
+            let flick = max(abs(velocity.width), abs(velocity.height)) > 900
+            let rating =
+                ReviewDeckCard.rating(for: translation)
+                ?? (flick ? ReviewDeckCard.rating(for: predicted) : nil)
+            if review.isRevealed, let rating {
+                throwCard(rating, toward: predicted)
+            } else {
+                withAnimation(.spring(duration: 0.35, bounce: 0.3)) { drag = .zero }
+            }
         }
     #endif
 
-    private func undo() {
+    func undo() {
         let origin = lastThrow.map { CGSize(width: $0.width * 0.3, height: $0.height * 0.3) }
         review.undo()
         guard let origin else { return }
