@@ -1,7 +1,11 @@
 import SwiftUI
 
 private struct IconSizeKey: EnvironmentKey {
-    static let defaultValue: CGFloat = 14
+    #if os(macOS)
+        static let defaultValue: CGFloat = 16
+    #else
+        static let defaultValue: CGFloat = 14
+    #endif
 }
 
 extension EnvironmentValues {
@@ -67,7 +71,7 @@ enum IconStore {
     ) -> Image {
         // iPhone menus set their text for 17pt symbols; the Tabler artwork
         // only inks the middle three quarters of its box, so it needs 22.
-        let size = size ?? (Theme.isPhone ? 22 : 14)
+        let size = size ?? (Theme.isPhone ? 22 : 16)
         let key = ImageKey(icon: icon, tint: tint == nil ? nil : tintName, dark: scheme == .dark, size: size)
         if let cached = imageCache[key] { return cached }
         let renderer = ImageRenderer(

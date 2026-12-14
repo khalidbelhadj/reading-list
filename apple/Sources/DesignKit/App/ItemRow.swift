@@ -107,7 +107,7 @@ public struct ItemRow: View {
     private var leading: some View {
         switch density {
         case .compact:
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 14)
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 16)
         case .comfortable:
             Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 18)
         case .single:

@@ -190,6 +190,7 @@ public final class AppModel {
 
     public func focusSearch() {
         isPanelOpen = true
+        isSidebarVisible = true
         searchFocusToken += 1
     }
 

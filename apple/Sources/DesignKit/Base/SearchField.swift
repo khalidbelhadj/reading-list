@@ -9,12 +9,17 @@ public struct SearchField: View {
     var onSubmit: () -> Void = {}
     /// Changes to ask the field to take focus (the Find command).
     var focusToken = 0
+    var focusesOnAppear = false
+    var onFocusLost: () -> Void = {}
     @FocusState private var focused: Bool
 
     public init(
-        text: Binding<String>, placeholder: String = "Search", focusToken: Int = 0, onSubmit: @escaping () -> Void = {}
+        text: Binding<String>, placeholder: String = "Search", focusToken: Int = 0, focusesOnAppear: Bool = false,
+        onSubmit: @escaping () -> Void = {}, onFocusLost: @escaping () -> Void = {}
     ) {
         self.focusToken = focusToken
+        self.focusesOnAppear = focusesOnAppear
+        self.onFocusLost = onFocusLost
         _text = text
         self.placeholder = placeholder
         self.onSubmit = onSubmit
@@ -22,7 +27,7 @@ public struct SearchField: View {
 
     public var body: some View {
         HStack(spacing: 8) {
-            Icon(.search, size: Theme.isPhone ? 22 : 14)
+            Icon(.search, size: Theme.isPhone ? 22 : 16)
                 .foregroundStyle(Theme.mutedForeground)
             TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Theme.mutedForeground)) {
                 Text(placeholder)
@@ -34,6 +39,8 @@ public struct SearchField: View {
             .focused($focused)
             .onSubmit(onSubmit)
             .onChange(of: focusToken) { focused = true }
+            .onChange(of: focused) { if !focused { onFocusLost() } }
+            .onAppear { if focusesOnAppear { focused = true } }
             if !text.isEmpty {
                 Button {
                     text = ""

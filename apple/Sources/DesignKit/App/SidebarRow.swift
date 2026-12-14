@@ -29,7 +29,7 @@ public struct SidebarRow<Trailing: View>: View {
     public var body: some View {
         Button(action: action) {
             HStack(spacing: Theme.isPhone ? 12 : 8) {
-                if let icon { Icon(icon, size: Theme.isPhone ? 26 : 14).frame(width: Theme.isPhone ? 28 : nil) }
+                if let icon { Icon(icon, size: Theme.isPhone ? 26 : 16).frame(width: Theme.isPhone ? 28 : nil) }
                 Text(label)
                     .textStyle(.body, .medium)
                     .lineLimit(1)

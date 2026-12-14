@@ -62,7 +62,8 @@ public struct KitSwitch: View {
                 .frame(width: width, height: height)
                 .overlay(alignment: isOn ? .trailing : .leading) {
                     Circle()
-                        .fill(isOn ? Theme.primaryForeground : Color.white)
+                        // White in both states and themes, as the system switch draws it.
+                        .fill(Color.white)
                         .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1)
                         .padding(2)
                 }

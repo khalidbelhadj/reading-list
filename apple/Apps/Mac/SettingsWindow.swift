@@ -3,20 +3,23 @@ import Features
 import SwiftUI
 
 /// The Settings window (⌘,): a sidebar of sections and the chosen section
-/// beside it, like System Settings. The pages come from `Features/Settings`.
+/// beside it, like System Settings, drawn with the app's own rows and icons.
+/// The pages come from `Features/Settings`.
 struct SettingsWindow: View {
     @Bindable var model: AppModel
 
-    /// The list's selection is optional; Settings always shows a section.
-    private var selection: Binding<SettingsTab?> {
-        Binding(get: { model.settingsTab }, set: { if let tab = $0 { model.settingsTab = tab } })
-    }
-
     var body: some View {
         NavigationSplitView {
-            List(SettingsTab.allCases, id: \.self, selection: selection) { tab in
-                Label(tab.title, systemImage: tab.systemImage)
+            VStack(spacing: 2) {
+                ForEach(SettingsTab.allCases, id: \.self) { tab in
+                    SidebarRow(icon: tab.icon, label: tab.title, active: model.settingsTab == tab) {
+                        model.settingsTab = tab
+                    }
+                }
+                Spacer(minLength: 0)
             }
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
             .navigationSplitViewColumnWidth(190)
             .toolbar(removing: .sidebarToggle)
         } detail: {
@@ -24,12 +27,26 @@ struct SettingsWindow: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(Theme.background)
                 .navigationTitle(model.settingsTab.title)
-                // One surface from the title down, whichever page scrolls under it.
+                // The title bar takes the page colour, and the page fades out under it.
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .overlay(alignment: .top) {
+                    LinearGradient(
+                        stops: [
+                            .init(color: Theme.background, location: 0),
+                            .init(color: Theme.background, location: 0.6),
+                            .init(color: Theme.background.opacity(0), location: 1),
+                        ], startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: Self.titleBarHeight + 20)
+                    .ignoresSafeArea(.container, edges: .top)
+                    .allowsHitTesting(false)
+                }
         }
         .frame(width: 780, height: 560)
         .preferredColorScheme(model.preferredColorScheme)
     }
+
+    private static let titleBarHeight: CGFloat = 52
 
     @ViewBuilder
     private func page(_ tab: SettingsTab) -> some View {

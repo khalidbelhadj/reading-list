@@ -5,13 +5,14 @@
 
     /// The Mac sidebar: Flashcards with its due count, Starred and Recent
     /// (grouped by date when the settings say so) as one-line rows that swipe
-    /// to star or mark read, search and New on glass at the bottom. Paste a
-    /// link with ⌘V to save it.
+    /// to star or mark read. Search and New are buttons in the window's title
+    /// bar; searching shows a field at the top. Paste a link with ⌘V to save it.
     public struct SidebarView: View {
         @Bindable private var model: AppModel
         @State private var starredExpanded = true
         @State private var showsAllRecent = false
         @State private var showsAllStarred = false
+        @State private var isSearching = false
 
         public init(model: AppModel) { self.model = model }
 
@@ -21,8 +22,10 @@
             Group {
                 if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
             }
-            // A bar, not a cut: rows scroll on under the glass with the system's soft edge.
-            .safeAreaBar(edge: .bottom, spacing: 0) { bottomBar }
+            .safeAreaBar(edge: .top, spacing: 0) {
+                if isSearching || !model.searchQuery.isEmpty { searchBar }
+            }
+            .onChange(of: model.searchFocusToken) { isSearching = true }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
         }
 
@@ -135,23 +138,20 @@
             .itemContextMenu(model: model, item: item)
         }
 
-        // MARK: Bottom bar
+        // MARK: Search
 
-        private var bottomBar: some View {
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    SearchField(text: $model.searchQuery, focusToken: model.searchFocusToken)
-                    Button {
-                        model.createNote()
-                    } label: {
-                        RoundGlassLabel(.plus, prominent: true, diameter: 28)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("New item")
-                    .tooltip("New item")
-                }
+        /// Shown by the search button or ⌘F; an empty field goes away when it loses focus.
+        private var searchBar: some View {
+            SearchField(
+                text: $model.searchQuery, focusToken: model.searchFocusToken, focusesOnAppear: true,
+                onFocusLost: { if model.searchQuery.isEmpty { isSearching = false } }
+            )
+            .onExitCommand {
+                model.searchQuery = ""
+                isSearching = false
             }
-            .padding(8)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 6)
         }
 
         private func paste(_ providers: [NSItemProvider]) {
