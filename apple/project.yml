@@ -1,0 +1,76 @@
+# XcodeGen: `xcodegen generate` writes ReadingList.xcodeproj (gitignored).
+# The apps are thin shells; everything else is in the Swift package.
+name: ReadingList
+options:
+  bundleIdPrefix: com.khalidbelhadj
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Local.xcconfig
+  Release: Config/Local.xcconfig
+packages:
+  ReadingList:
+    path: .
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targetTemplates:
+  App:
+    type: application
+    dependencies:
+      - package: ReadingList
+        product: Features
+      - package: ReadingList
+        product: DesignKit
+      - package: ReadingList
+        product: ReadingCore
+      - package: ReadingList
+        product: NoteEditor
+    info:
+      properties:
+        CFBundleDisplayName: Reading List
+        RLSupabaseURL: $(RL_SUPABASE_URL)
+        RLSupabaseAnonKey: $(RL_SUPABASE_ANON_KEY)
+        RLAPIBase: $(RL_API_BASE)
+        RLURLScheme: $(RL_URL_SCHEME)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.khalidbelhadj.readinglist
+            CFBundleURLSchemes: [$(RL_URL_SCHEME)]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+targets:
+  ReadingListMac:
+    templates: [App]
+    platform: macOS
+    sources: [Apps/Mac]
+    info:
+      path: build/generated/Mac-Info.plist
+      properties:
+        LSApplicationCategoryType: public.app-category.productivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.mac
+        PRODUCT_NAME: Reading List
+  ReadingListiOS:
+    templates: [App]
+    platform: iOS
+    sources: [Apps/iOS]
+    info:
+      path: build/generated/iOS-Info.plist
+      properties:
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.ios
+        PRODUCT_NAME: Reading List
+        TARGETED_DEVICE_FAMILY: "1"

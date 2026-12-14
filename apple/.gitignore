@@ -1,0 +1,4 @@
+build/
+.build/
+ReadingList.xcodeproj/
+.swiftpm/
