@@ -11,9 +11,11 @@ export const RouteError = ({
   error,
   reset,
 }: {
-  error: Error;
+  // The router types a thrown value as unknown: anything can be thrown.
+  error: unknown;
   reset: () => void;
 }) => {
+  const message = error instanceof Error ? error.message : String(error);
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
@@ -21,10 +23,10 @@ export const RouteError = ({
   }, [error]);
 
   const handleCopyRef = React.useCallback(() => {
-    navigator.clipboard.writeText(error.message);
+    navigator.clipboard.writeText(message);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  }, [error.message]);
+  }, [message]);
 
   return (
     <NonIdealState
