@@ -77,14 +77,21 @@ private struct ReviewSummary: View {
                     .foregroundStyle(Theme.mutedForeground)
                     .multilineTextAlignment(.center)
             }
-            if review.reviewedCount > 0 { grades }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            VStack(spacing: 20) {
+                if review.reviewedCount > 0 { grades }
+                if review.queue.affectsSchedule, let next = review.nextDueLine {
+                    Text(next).textStyle(.small).foregroundStyle(Theme.mutedForeground)
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
             Button {
                 model.endReview()
             } label: {
                 Text("Done").frame(maxWidth: .infinity)
             }
             .buttonStyle(.kit(.primary, Theme.isPhone ? .xl : .md))
-            .frame(maxWidth: Theme.isPhone ? 280 : nil)
+            .frame(maxWidth: Theme.isPhone ? .infinity : 280)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("review-done")
         }
@@ -99,7 +106,7 @@ private struct ReviewSummary: View {
                     Text("\(review.gradeCounts[rating, default: 0])")
                         .textStyle(.heading, .semibold)
                         .monospacedDigit()
-                        .foregroundStyle(Theme.foreground)
+                        .foregroundStyle(rating.tint)
                     Text(rating.label).textStyle(.small).foregroundStyle(Theme.mutedForeground)
                 }
             }

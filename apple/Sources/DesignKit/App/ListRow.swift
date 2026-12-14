@@ -53,6 +53,7 @@ public struct ListRow<Leading: View, Trailing: View>: View {
                 .frame(width: Theme.isPhone ? 20 : 14, height: Theme.isPhone ? 20 : 14)
             Text(title)
                 .textStyle(.body)
+                .foregroundStyle(muted ? Theme.mutedForeground : Theme.foreground)
                 .fadeRight()
             if let meta {
                 Text(meta)
@@ -68,7 +69,6 @@ public struct ListRow<Leading: View, Trailing: View>: View {
         .padding(.horizontal, Theme.isPhone ? 12 : 8)
         .frame(height: height)
         .background(selected ? Theme.fg(0.07) : hovering ? Theme.fg(0.05) : .clear, in: Theme.controlShape)
-        .opacity(muted ? 0.5 : 1)
         .contentShape(Theme.controlShape)
         .onHover { hovering = $0 }
         .onTapGesture { action?() }

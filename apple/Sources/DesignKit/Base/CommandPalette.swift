@@ -1,5 +1,9 @@
 import SwiftUI
 
+#if os(macOS)
+    import AppKit
+#endif
+
 /// What the palette is doing, told by the query's prefix: none for items,
 /// `>` for commands, `/` for search in notes. The caller parses the prefix;
 /// the panel only shows which mode it is in.
@@ -18,7 +22,7 @@ public enum PaletteMode: Sendable {
         switch self {
         case .items: "Go to item"
         case .commands: "Commands"
-        case .search: "Search in notes"
+        case .search: "Search notes and cards"
         }
     }
 }
@@ -150,7 +154,25 @@ public struct PalettePanel: View {
             .textStyle(.body)
             .focusEffectDisabled()
             .focused($queryFocused)
-            .onAppear { queryFocused = true }
+            .onAppear {
+                queryFocused = true
+                #if os(macOS)
+                    // Focusing selects the field's text; a typed query should read as typed.
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(80))
+                        NSApp.sendAction(#selector(NSResponder.moveToEndOfDocument(_:)), to: nil, from: nil)
+                    }
+                #endif
+            }
+            #if os(macOS)
+                // Coming back to the app re-selects the field's text; keep the caret at the end.
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(80))
+                        NSApp.sendAction(#selector(NSResponder.moveToEndOfDocument(_:)), to: nil, from: nil)
+                    }
+                }
+            #endif
             .onSubmit { if rows.indices.contains(current) { onPick(rows[current].id) } }
         }
         .padding(.horizontal, 10)
@@ -195,6 +217,7 @@ public struct PalettePanel: View {
 private struct PaletteRowView: View {
     let row: PaletteRow
     let selected: Bool
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -222,7 +245,7 @@ private struct PaletteRowView: View {
             }
         }
         .padding(.horizontal, 8)
-        .background(selected ? Theme.fg(0.07) : .clear, in: Theme.controlShape)
+        .background(selected ? Theme.fg(scheme == .dark ? 0.08 : 0.11) : .clear, in: Theme.controlShape)
         .contentShape(Theme.controlShape)
     }
 
@@ -230,7 +253,13 @@ private struct PaletteRowView: View {
     private var leading: some View {
         if let url = row.faviconURL {
             AsyncImage(url: url) { phase in
-                if let image = phase.image { image.resizable().scaledToFit() } else { Color.clear }
+                if let image = phase.image {
+                    image.resizable().scaledToFit()
+                } else if phase.error != nil {
+                    Icon(.world).foregroundStyle(Theme.mutedForeground)
+                } else {
+                    Color.clear
+                }
             }
             .clipShape(Theme.shape(3))
         } else if let icon = row.icon {

@@ -48,7 +48,7 @@ enum PaletteResults {
 
     private static func itemRow(_ item: Item, matches: [Range<Int>]) -> PaletteRow {
         PaletteRow(
-            id: item.id, title: item.displayTitle, matches: matches, icon: .fileText,
+            id: item.id, title: item.displayTitle, matches: matches, icon: .world,
             faviconURL: faviconURL(stored: item.faviconUrl, url: item.url), detail: item.domain)
     }
 
@@ -83,10 +83,15 @@ enum PaletteResults {
         var order: [String] = []
         var titles: [String: String] = [:]
         var rows: [String: [PaletteRow]] = [:]
+        var seen: [String: Set<String>] = [:]
         for result in results {
             guard let itemId = result.itemId else { continue }
             let text = readable(result.snippet)
             guard !text.isEmpty else { continue }
+            // A card and the notes it was written in often match with the same words.
+            let key = text.lowercased()
+            if seen[itemId, default: []].contains(key) { continue }
+            seen[itemId, default: []].insert(key)
             if rows[itemId] == nil {
                 order.append(itemId)
                 titles[itemId] = result.itemTitle.isEmpty ? "Untitled" : result.itemTitle
@@ -94,14 +99,17 @@ enum PaletteResults {
             rows[itemId, default: []].append(
                 PaletteRow(
                     id: result.id, title: text, matches: Fuzzy.wordRanges(query, in: text),
-                    icon: result.cardId == nil ? .fileText : .cards))
+                    icon: result.cardId == nil ? .fileText : .cards, detail: result.cardId == nil ? "Notes" : "Card"))
         }
         return order.map { PaletteSection(id: $0, title: titles[$0], rows: rows[$0] ?? []) }
     }
 
     /// A snippet without the markdown markers around the words.
     private static func readable(_ snippet: String) -> String {
-        snippet.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
+        let plain = snippet.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        // A list marker (or task box) the snippet happens to start at, after an optional ellipsis.
+        return plain.replacingOccurrences(
+            of: #"^(…\s*)?([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?"#, with: "$1", options: .regularExpression)
     }
 }

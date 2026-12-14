@@ -8,7 +8,6 @@ import SwiftUI
 /// at the top and Save under the fields, all above the keyboard.
 struct CaptureSheet: View {
     let model: AppModel
-    @Environment(\.dismiss) private var dismiss
     @State private var link = ""
     @State private var notes = ""
     @State private var clipboardHasLink = false
@@ -30,7 +29,7 @@ struct CaptureSheet: View {
                 onSubmit: { if canSave { save() } }
             )
             .accessibilityIdentifier("capture-link")
-            Textarea(text: $notes, placeholder: "Notes (optional)", rows: Theme.isPhone ? 5 : 3)
+            Textarea(text: $notes, placeholder: "Notes (optional)", rows: 3)
             Text("The title fills in once the link is saved.")
                 .textStyle(.small)
                 .foregroundStyle(Theme.mutedForeground)
@@ -58,7 +57,7 @@ struct CaptureSheet: View {
         HStack {
             Text("New item").textStyle(.heading, .semibold).foregroundStyle(Theme.foreground)
             Spacer(minLength: 0)
-            Button("Cancel") { dismiss() }
+            Button("Cancel") { model.isCapturing = false }
                 .buttonStyle(.kit(.ghost, Theme.isPhone ? .md : .sm))
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("capture-cancel")
@@ -69,6 +68,6 @@ struct CaptureSheet: View {
     private func save() {
         guard canSave else { return }
         model.createItem(url: link, notes: notes)
-        dismiss()
+        model.isCapturing = false
     }
 }

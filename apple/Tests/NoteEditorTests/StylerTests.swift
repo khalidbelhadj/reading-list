@@ -137,4 +137,21 @@ struct StylerTests {
         #expect(result.decoration?.glyph == .rule)
         #expect(result.markers.first?.mode == .hideOffLine)
     }
+
+    @Test func trailingBackslashIsAHiddenHardBreak() {
+        let text = "first line\\\nsecond"
+        #expect(markers(text) == ["\\"])
+        #expect(styling(text).markers.first?.mode == .hideOffLine)
+    }
+
+    @Test func escapedBackslashMidLineIsNotAMarker() {
+        #expect(markers("a \\* b").isEmpty)
+    }
+
+    @Test func orderedItemsReportTheirNumberGutter() {
+        let text = "1. one\n12. twelve"
+        #expect(styling(text, line: 0).numberGutter.map { covered(text, $0) } == "1. ")
+        #expect(styling(text, line: 1).numberGutter.map { covered(text, $0) } == "12. ")
+        #expect(styling("- bullet").numberGutter == nil)
+    }
 }

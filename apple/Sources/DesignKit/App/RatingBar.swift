@@ -18,10 +18,10 @@ public enum Rating: String, CaseIterable, Sendable {
     /// The colour the review card tints toward while it is dragged this way.
     public var tint: Color {
         switch self {
-        case .again: Theme.destructive
-        case .hard: Theme.starred
-        case .good: Theme.primary
-        case .easy: Theme.link
+        case .again: Theme.ratingAgain
+        case .hard: Theme.ratingHard
+        case .good: Theme.ratingGood
+        case .easy: Theme.ratingEasy
         }
     }
 }
@@ -66,6 +66,7 @@ public struct RatingBar: View {
                     ForEach(Rating.allCases, id: \.self) { rating in
                         Button(action: { onRate(rating) }) { label(rating) }
                             .buttonStyle(.kit(.secondary, Theme.isPhone ? .lg : .md))
+                            .overlay(Rectangle().fill(rating.tint.opacity(0.14)).allowsHitTesting(false))
                     }
                 }
                 .modifier(MacGroup())

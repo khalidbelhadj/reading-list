@@ -103,6 +103,9 @@ struct LineStyling: Equatable {
     var runs: [StyledRun] = []
     var markers: [Marker] = []
     var decoration: BlockDecoration?
+    /// An ordered item's "1." and the space after it: the view pads the
+    /// space so the text starts at the same x whatever the number is.
+    var numberGutter: NSRange?
 }
 
 /// Sizes in points that the styler (for indents) and the view layer share.

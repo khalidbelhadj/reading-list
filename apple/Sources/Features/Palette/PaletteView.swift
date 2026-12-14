@@ -22,7 +22,8 @@ public struct PaletteView: View {
         switch mode {
         case .items: return PaletteResults.itemSections(library.items, query: query)
         case .commands:
-            let available = AppCommands.all.filter { $0.isAvailable(model) }
+            // ⌘⇧P opens this list, so it does not list itself.
+            let available = AppCommands.all.filter { $0.id != "command-palette" && $0.isAvailable(model) }
             return PaletteResults.commandSections(available, query: query)
         case .search:
             guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
@@ -32,10 +33,7 @@ public struct PaletteView: View {
 
     public var body: some View {
         ZStack(alignment: .top) {
-            // A light dimming of the page, which also catches clicks outside the panel.
-            Color.black.opacity(0.14)
-                .contentShape(Rectangle())
-                .onTapGesture { close() }
+            Scrim { close() }
             PalettePanel(
                 query: Binding(get: { query }, set: { typed($0) }), mode: mode, placeholder: placeholder,
                 sections: sections,
@@ -63,13 +61,13 @@ public struct PaletteView: View {
     }
 
     private var placeholder: String? {
-        mode == .items ? "Go to item, or type > for commands and / to search notes" : nil
+        mode == .items ? "Go to item, > for commands, / to search notes and cards" : nil
     }
 
     private var emptyText: String {
         switch mode {
         case .search where query.trimmingCharacters(in: .whitespaces).isEmpty:
-            "Type to search your notes and cards"
+            "Type to search notes and cards"
         default: "No matches"
         }
     }

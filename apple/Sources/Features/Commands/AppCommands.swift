@@ -56,7 +56,7 @@ public enum AppCommands {
             shortcut: .init("p", [.command, .shift], display: "⌘⇧P"),
             group: .navigate, icon: .code, isAvailable: ready, run: { $0.palette = PaletteRequest(mode: .commands) }),
         Command(
-            id: "search-notes", title: "Search in notes and cards",
+            id: "search-notes", title: "Search notes and cards",
             shortcut: .init("f", [.command, .shift], display: "⌘⇧F"), group: .navigate, icon: .zoomIn,
             isAvailable: ready, run: { $0.palette = PaletteRequest(mode: .search) }),
         Command(

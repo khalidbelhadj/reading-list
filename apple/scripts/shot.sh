@@ -12,6 +12,7 @@ products=build/DerivedData/Build/Products
 case $app in
   mac)
     [[ -x build/tools/window-id && build/tools/window-id -nt scripts/window-id.swift ]] || swiftc -O scripts/window-id.swift -o build/tools/window-id
+    [[ -x build/tools/activate && build/tools/activate -nt scripts/activate.swift ]] || swiftc -O scripts/activate.swift -o build/tools/activate
     pkill -f 'Reading List.app/Contents/MacOS' 2>/dev/null || true
     sleep 0.5
     "$products/Debug/Reading List.app/Contents/MacOS/Reading List" -screen "$screen" -appearance "$appearance" ${=SHOT_ARGS:-} \
@@ -21,7 +22,14 @@ case $app in
     pick=(); [[ $screen == settings* ]] && pick=(smallest)
     sleep ${SHOT_DELAY:-1.5}
     for _ in {1..40}; do window=$(build/tools/window-id $pid $pick 2>/dev/null) && break; sleep 0.25; done
-    screencapture -x -o -l "$window" "$out"
+    # An inactive window greys the traffic lights; bring it forward and let it redraw.
+    build/tools/activate $pid || true
+    sleep 0.6
+    # The window id can go stale as the window settles; look it up again if the capture fails.
+    for _ in {1..4}; do
+      screencapture -x -o -l "$window" "$out" 2>/dev/null && break
+      sleep 0.5; window=$(build/tools/window-id $pid $pick 2>/dev/null) || true
+    done
     [[ -n ${KEEP_OPEN:-} ]] || kill $pid 2>/dev/null || true
     ;;
   ios)

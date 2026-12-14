@@ -77,7 +77,7 @@ struct ReviewStage: View {
                         .padding(.bottom, review.remaining.count > 1 ? 24 : 0)
                 }
             }
-            .frame(maxWidth: 560, maxHeight: Theme.isPhone ? .infinity : 420)
+            .frame(maxWidth: Theme.isPhone ? 560 : 640, maxHeight: .infinity)
             .padding(.top, Theme.isPhone ? 8 : 0)
             controls
                 .padding(.top, Theme.isPhone ? 12 : 0)
@@ -127,7 +127,7 @@ struct ReviewStage: View {
                     .disabled(!review.canUndo)
                     .accessibilityLabel("Undo last rating")
             }
-            .frame(maxWidth: 560)
+            .frame(maxWidth: 640)
         }
     }
 
@@ -160,21 +160,13 @@ struct ReviewStage: View {
             .animation(Theme.stateMotion, value: review.isRevealed)
             .frame(maxWidth: 560)
         } else {
-            VStack(spacing: 8) {
-                if !review.isRevealed {
-                    Button(action: review.reveal) {
-                        Text("Show answer")
-                        #if os(macOS)
-                            Kbd("Space", variant: .onPrimary)
-                        #endif
-                    }
-                    .buttonStyle(.kit(.primary, .md))
-                }
-                RatingBar(
-                    revealed: review.isRevealed, intervals: intervals, onSkip: review.skip,
-                    onRate: { throwCard($0, toward: nil) })
-            }
-            .frame(maxWidth: 560)
+            #if os(macOS)
+                MacReviewControls(
+                    isRevealed: review.isRevealed, intervals: intervals, onReveal: review.reveal,
+                    onRate: { throwCard($0, toward: nil) }, onSkip: review.skip
+                )
+                .frame(maxWidth: 640)
+            #endif
         }
     }
 

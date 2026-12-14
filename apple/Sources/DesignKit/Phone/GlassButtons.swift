@@ -15,9 +15,13 @@ public struct RoundGlassLabel: View {
         self.diameter = diameter
     }
 
+    @Environment(\.isEnabled) private var isEnabled
+
     public var body: some View {
         Icon(icon, size: diameter * 0.42)
-            .foregroundStyle(prominent ? Theme.primaryForeground : Theme.foreground)
+            .foregroundStyle(
+                !isEnabled ? Theme.disabledForeground : prominent ? Theme.primaryForeground : Theme.foreground
+            )
             .frame(width: diameter, height: diameter)
             .glassEffect(prominent ? .regular.tint(Theme.primary).interactive() : .regular.interactive(), in: Circle())
             .contentShape(Circle())

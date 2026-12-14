@@ -16,11 +16,6 @@ public struct GeneralSettings: View {
             set: { value in model.library?.updateSettings { $0[keyPath: keyPath] = value } })
     }
 
-    private func optional<Value: Equatable>(_ keyPath: WritableKeyPath<AppSettings, Value>) -> Binding<Value?> {
-        let wrapped = setting(keyPath)
-        return Binding(get: { wrapped.wrappedValue }, set: { if let value = $0 { wrapped.wrappedValue = value } })
-    }
-
     public var body: some View {
         VStack(spacing: 20) {
             SettingsSection("Appearance") {
@@ -40,26 +35,24 @@ public struct GeneralSettings: View {
             SettingsSection("List") {
                 SettingsRow("Show read items") { KitSwitch(isOn: setting(\.showRead)) }
                 SettingsRow("Group by") {
-                    Select(
-                        selection: optional(\.groupBy),
-                        items: [
-                            SelectItem(value: AppSettings.GroupBy.day, label: "Date"),
-                            SelectItem(value: .none, label: "Nothing"),
-                        ]
-                    )
-                    .frame(width: 180)
+                    Picker("Group by", selection: setting(\.groupBy)) {
+                        Text("Date").tag(AppSettings.GroupBy.day)
+                        Text("Nothing").tag(AppSettings.GroupBy.none)
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
                 }
                 SettingsRow("Sort by") {
-                    Select(
-                        selection: optional(\.sortBy),
-                        items: [
-                            SelectItem(value: AppSettings.SortBy.createdDescending, label: "Newest first"),
-                            SelectItem(value: .createdAscending, label: "Oldest first"),
-                            SelectItem(value: .updatedDescending, label: "Recently updated"),
-                            SelectItem(value: .updatedAscending, label: "Least recently updated"),
-                        ]
-                    )
-                    .frame(width: 180)
+                    Picker("Sort by", selection: setting(\.sortBy)) {
+                        Text("Newest first").tag(AppSettings.SortBy.createdDescending)
+                        Text("Oldest first").tag(AppSettings.SortBy.createdAscending)
+                        Text("Recently updated").tag(AppSettings.SortBy.updatedDescending)
+                        Text("Least recently updated").tag(AppSettings.SortBy.updatedAscending)
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    .fixedSize()
                 }
                 SettingsRow("Density") {
                     SegmentedControl(

@@ -22,11 +22,21 @@
         }
 
         public var body: some View {
-            Group {
-                if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
+            VStack(spacing: 0) {
+                Group {
+                    if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
+                }
+                // The list fades out above the search bar instead of being cut by it.
+                .mask(
+                    VStack(spacing: 0) {
+                        Rectangle()
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 20)
+                    }
+                )
+                bottomBar
             }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
-            .safeAreaInset(edge: .bottom) { bottomBar }
         }
 
         // MARK: Browsing
@@ -59,7 +69,7 @@
                 .padding(.top, 6)
                 .plainRow()
             if starredExpanded {
-                ForEach(showsAllStarred ? starred : Array(starred.prefix(8))) { itemRow($0) }
+                ForEach(showsAllStarred ? starred : Array(starred.prefix(8))) { itemRow($0, showsStar: false) }
                 if !showsAllStarred, starred.count > 8 {
                     Button("Show all \(starred.count)") { showsAllStarred = true }
                         .buttonStyle(.kit(.ghost, .sm))
@@ -108,12 +118,12 @@
             .sidebarListStyle()
         }
 
-        private func itemRow(_ item: Item, snippet: String? = nil) -> some View {
+        private func itemRow(_ item: Item, snippet: String? = nil, showsStar: Bool = true) -> some View {
             Button {
                 model.openItem(item.id)
             } label: {
                 ItemListRow(
-                    item: item, selected: model.destination == .item(item.id), snippet: snippet,
+                    item: item, selected: model.destination == .item(item.id), snippet: snippet, showsStar: showsStar,
                     cardCount: model.cardCount(for: item.id), density: density)
             }
             .buttonStyle(.plain)
@@ -152,7 +162,6 @@
                 .tooltip("New item")
             }
             .padding(8)
-            .background(.ultraThinMaterial)
         }
 
         private func paste(_ providers: [NSItemProvider]) {

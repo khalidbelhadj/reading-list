@@ -14,6 +14,7 @@
         @State private var notes: String
         @State private var saveTask: Task<Void, Never>?
         @Environment(\.scenePhase) private var scenePhase
+        @Environment(\.dismiss) private var dismiss
 
         init(model: AppModel, itemId: String, cardId: String) {
             self.model = model
@@ -26,16 +27,23 @@
 
         var body: some View {
             VStack(alignment: .leading, spacing: 0) {
-                Text(item?.displayTitle ?? "")
-                    .textStyle(.heading, .semibold)
-                    .tracking(-0.3)
-                    .foregroundStyle(Theme.foreground)
-                    .lineLimit(2)
-                    .padding(.horizontal, Theme.pageMargin)
-                    .padding(.top, 28)
+                HStack(alignment: .top, spacing: 12) {
+                    Text(item?.displayTitle ?? "")
+                        .textStyle(.heading, .semibold)
+                        .tracking(-0.3)
+                        .foregroundStyle(Theme.foreground)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Done") { dismiss() }
+                        .buttonStyle(.kit(.secondary, .md))
+                        .accessibilityIdentifier("card-notes-done")
+                }
+                .padding(.horizontal, Theme.pageMargin)
+                .padding(.top, 28)
+                .padding(.bottom, 14)
+                Rectangle().fill(Theme.hairline).frame(height: 1)
                 NoteEditorView(text: $notes, placeholder: "Write notes", focusCardId: cardId)
-                    .padding(.horizontal, 4)
-                    .padding(.top, 8)
+                    .padding(.top, 4)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.background)

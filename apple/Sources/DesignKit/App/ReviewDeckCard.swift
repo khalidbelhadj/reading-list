@@ -78,18 +78,23 @@ public struct ReviewDeckCard: View {
         .offset(dragOffset)
     }
 
+    /// A soft wash of the rating's colour over the card, and its label on a
+    /// solid pill straddling the top edge, so it never covers the text.
     @ViewBuilder
     private var tint: some View {
         if let preview = ratingPreview {
             ZStack(alignment: pillAlignment(for: preview.rating)) {
-                Theme.surfaceShape.fill(preview.rating.tint.opacity(0.06 + 0.16 * strength))
+                Theme.surfaceShape.fill(preview.rating.tint.opacity(0.05 + 0.13 * strength))
                 Text(preview.text)
                     .textStyle(.body, .semibold)
                     .foregroundStyle(preview.rating.tint)
                     .padding(.horizontal, 14)
                     .frame(height: 36)
-                    .background(Theme.surface.opacity(0.9), in: Capsule())
-                    .padding(20)
+                    .background(Theme.surface, in: Capsule())
+                    .overlay(Capsule().strokeBorder(preview.rating.tint.opacity(0.35), lineWidth: 1))
+                    .shadow(color: Theme.shadowSoft, radius: 3, y: 1)
+                    .padding(.horizontal, 20)
+                    .offset(y: -18)
                     .opacity(min(1, strength * 1.6))
                     .scaleEffect(0.9 + 0.1 * strength)
             }
@@ -116,33 +121,38 @@ public struct ReviewDeckCard: View {
                 .textStyle(frontStyle, .medium)
                 .foregroundStyle(Theme.foreground)
                 .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
         }
     }
 
     /// After the flip: the question small and quiet above a hairline, the
-    /// answer below it.
+    /// answer below it. The card takes the height it is given and the answer
+    /// scrolls inside it when it is longer.
     private var backFace: some View {
-        face {
-            MarkdownView(text: front, showsCards: false)
-                .textStyle(.small, .medium)
-                .foregroundStyle(Theme.mutedForeground)
-                .lineLimit(3)
-            Rectangle().fill(Theme.fg(0.1)).frame(height: 1)
-            MarkdownView(text: back, showsCards: false)
-                .textStyle(.body)
-                .foregroundStyle(Theme.foreground)
+        face(centered: false) {
+            VStack(alignment: .leading, spacing: 16) {
+                MarkdownView(text: front, showsCards: false)
+                    .textStyle(.small, .medium)
+                    .foregroundStyle(Theme.mutedForeground)
+                    .lineLimit(3)
+                Rectangle().fill(Theme.fg(0.1)).frame(height: 1)
+                MarkdownView(text: back, showsCards: false)
+                    .textStyle(.body)
+                    .foregroundStyle(Theme.foreground)
+            }
         }
     }
 
-    private func face<Content: View>(centered: Bool = false, @ViewBuilder _ content: () -> Content) -> some View {
+    private func face<Content: View>(centered: Bool, @ViewBuilder _ content: @escaping () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 16) { content() }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: centered ? .center : .topLeading)
-                .clipped()
-                .mask(
-                    LinearGradient(
-                        stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
-                        startPoint: .top, endPoint: .bottom))
+            FadingScroll {
+                content()
+                    .frame(maxWidth: .infinity, alignment: centered ? .center : .topLeading)
+                    .padding(.vertical, 4)
+            }
+            .frame(maxHeight: .infinity)
+            .defaultScrollAnchor(.top, for: .initialOffset)
+            .defaultScrollAnchor(centered ? .center : .top, for: .alignment)
             Button(action: { onTapTitle?() }) {
                 HStack(spacing: 6) {
                     Icon(.fileText, size: 14)
@@ -163,7 +173,7 @@ public struct ReviewDeckCard: View {
             .accessibilityIdentifier("review-open-notes")
         }
         .padding(.horizontal, 24)
-        .padding(.top, 28)
+        .padding(.top, 24)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.surface, in: Theme.surfaceShape)

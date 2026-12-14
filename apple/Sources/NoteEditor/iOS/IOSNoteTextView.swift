@@ -218,9 +218,11 @@
                     (hit?.isOnCheckbox ?? false) || (!isFirstResponder && hit?.linkURL(in: storage) != nil)
             case .ended:
                 defer { touchWasOnControl = false }
-                guard let start = touchStart, ProcessInfo.processInfo.systemUptime - start.time < 0.35,
-                    let hit = hit(at: location)
-                else { return }
+                guard let start = touchStart, ProcessInfo.processInfo.systemUptime - start.time < 0.35 else { return }
+                guard let hit = hit(at: location) else {
+                    focusAtEnd(ifBelowTextAt: location)
+                    return
+                }
                 if hit.isOnCheckbox {
                     _ = engine.toggleTask(atOffset: hit.offset)
                 } else if !isFirstResponder, let url = hit.linkURL(in: storage) {
@@ -229,6 +231,17 @@
             default:
                 break
             }
+        }
+
+        /// A tap in the empty space under the last line starts editing at the
+        /// end of the note, as it would in any notes app.
+        private func focusAtEnd(ifBelowTextAt location: CGPoint) {
+            guard !isFirstResponder, let manager = textLayoutManager else { return }
+            manager.ensureLayout(for: manager.documentRange)
+            let textBottom = manager.usageBoundsForTextContainer.maxY + textContainerInset.top
+            guard location.y > textBottom else { return }
+            selectedRange = NSRange(location: textStorage.length, length: 0)
+            becomeFirstResponder()
         }
 
         // MARK: Hardware keyboard

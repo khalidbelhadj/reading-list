@@ -54,7 +54,10 @@ private struct Segment: View {
         Button(action: action) {
             Text(label)
                 .textStyle(.body, .medium)
-                .foregroundStyle(selected || hovering ? Theme.foreground : Theme.mutedForeground)
+                .foregroundStyle(
+                    disabled
+                        ? Theme.disabledForeground : selected || hovering ? Theme.foreground : Theme.mutedForeground
+                )
                 .padding(.horizontal, Theme.isPhone ? 10 : 10)
                 .frame(maxHeight: .infinity)
                 .background(selected ? Theme.background : .clear, in: Theme.shape(Theme.radiusControl - 2))
@@ -62,7 +65,6 @@ private struct Segment: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .opacity(disabled ? 0.5 : 1)
         .disabled(disabled)
         .onHover { hovering = $0 }
     }

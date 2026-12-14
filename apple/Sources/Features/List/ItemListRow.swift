@@ -9,15 +9,21 @@ struct ItemListRow: View {
     let item: Item
     var selected = false
     var snippet: String?
+    /// False inside the Starred section, where every row is starred.
+    var showsStar = true
     var cardCount = 0
     /// The Mac's density (the iPhone's rows are always `single`).
     var density: ItemRowDensity = .compact
+    var snippetSource: String?
+    var highlight: String?
 
     var body: some View {
         ItemRow(
             title: item.title, domain: item.domain ?? "", url: item.url, storedFaviconURL: item.faviconUrl,
-            starred: item.starred && !Theme.isPhone, read: item.read, cardCount: Theme.isPhone ? 0 : cardCount,
-            density: Theme.isPhone ? .single : density, selected: selected, snippet: snippet)
+            starred: item.starred && showsStar && !Theme.isPhone, read: item.read,
+            cardCount: Theme.isPhone ? 0 : cardCount,
+            density: Theme.isPhone ? .single : density, selected: selected, snippet: snippet,
+            snippetSource: snippetSource, highlight: highlight)
     }
 }
 

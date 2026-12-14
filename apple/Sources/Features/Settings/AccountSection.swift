@@ -12,14 +12,17 @@ struct AccountSection: View {
     var body: some View {
         SettingsSection(title) {
             SettingsRow(model.accountEmail.map { "Signed in as \($0)" } ?? "Signed out") { EmptyView() }
+                .padding(.vertical, 4)
             SettingsRow("This device", hint: "Removes the local copy from this Mac") {
                 Button("Sign out") { confirmsSignOut = true }
                     .buttonStyle(.kit(.secondary, .md))
             }
+            .padding(.vertical, 6)
             SettingsRow("Every device", hint: "Ends every session, on your Mac, iPhone and the web") {
                 Button("Sign out everywhere") { confirmsSignOutEverywhere = true }
-                    .buttonStyle(.kit(.secondary, .md))
+                    .buttonStyle(.kit(.destructive, .md))
             }
+            .padding(.vertical, 6)
         }
         .confirmDestructive(
             "Sign out of this device?",

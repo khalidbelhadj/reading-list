@@ -21,7 +21,7 @@ public struct ShortcutsSettings: View {
         (
             "In the command palette",
             [
-                ("Show commands", ">"), ("Search in notes", "/"), ("Open the link", "⌘↩"), ("Close", "Esc"),
+                ("Show commands", ">"), ("Search notes and cards", "/"), ("Open the link", "⌘↩"), ("Close", "Esc"),
             ]
         ),
     ]
@@ -41,7 +41,7 @@ public struct ShortcutsSettings: View {
     public var body: some View {
         VStack(spacing: 16) {
             SearchField(text: $query, placeholder: "Search shortcuts")
-            ScrollView {
+            FadingScroll {
                 VStack(spacing: 20) {
                     let shown = groups
                     if shown.isEmpty {
@@ -53,14 +53,14 @@ public struct ShortcutsSettings: View {
                     ForEach(shown, id: \.title) { group in
                         SettingsSection(group.title) {
                             ForEach(group.rows, id: \.0) { row in
-                                ShortcutRow(title: row.0, shortcut: row.1)
+                                // No shortcut shows nothing rather than "None".
+                                ShortcutRow(title: row.0, shortcut: row.1 ?? "")
                             }
                         }
                     }
                 }
                 .padding(.bottom, 4)
             }
-            .scrollIndicators(.never)
         }
         .padding(20)
     }

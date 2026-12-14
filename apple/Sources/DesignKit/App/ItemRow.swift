@@ -23,13 +23,19 @@ public struct ItemRow: View {
     var density: ItemRowDensity = .compact
     var selected = false
     var snippet: String?
+    /// "Card" or "Notes": where the snippet came from, in muted text before it.
+    var snippetSource: String?
+    /// The search query, so matches in the title and snippet are emphasised.
+    var highlight: String?
     @State private var hovering = false
 
     public init(
         title: String, domain: String, url: String, storedFaviconURL: String? = nil, starred: Bool = false,
         read: Bool = false, cardCount: Int = 0, meta: String? = nil, density: ItemRowDensity = .compact,
-        selected: Bool = false, snippet: String? = nil
+        selected: Bool = false, snippet: String? = nil, snippetSource: String? = nil, highlight: String? = nil
     ) {
+        self.snippetSource = snippetSource
+        self.highlight = highlight
         self.title = title
         self.domain = domain
         self.url = url
@@ -49,14 +55,15 @@ public struct ItemRow: View {
         HStack(alignment: .center, spacing: Theme.isPhone ? 12 : 8) {
             leading
             VStack(alignment: .leading, spacing: 2) {
-                Text(displayTitle)
+                Text(titleText)
                     .textStyle(.body)
-                    .foregroundStyle(read && Theme.isPhone ? Theme.mutedForeground : Theme.foreground)
+                    .foregroundStyle(read ? Theme.mutedForeground : Theme.foreground)
                     .modifier(TitleLines(density: density))
                 if let snippet, density == .single || density == .compact {
-                    Text(snippet).textStyle(Theme.isPhone ? .small : .micro).foregroundStyle(Theme.mutedForeground)
+                    Text(snippetText(snippet))
+                        .textStyle(Theme.isPhone ? .small : .micro).foregroundStyle(Theme.mutedForeground)
                         .lineLimit(1)
-                } else if density != .compact, density != .single {
+                } else if density != .compact, density != .single, !domain.isEmpty {
                     detail
                 }
             }
@@ -68,10 +75,23 @@ public struct ItemRow: View {
         .padding(.vertical, verticalPadding)
         .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 52 : nil)
         .background(selected ? Theme.fg(0.07) : hovering ? Theme.fg(0.05) : .clear, in: Theme.controlShape)
-        // On the phone a read item only has a quieter title; the Mac fades the row.
-        .opacity(read && !Theme.isPhone ? 0.5 : 1)
+        // A read item only has a quieter title (still AA): the favicon and the row keep full strength.
         .contentShape(Theme.controlShape)
         .onHover { hovering = $0 }
+    }
+
+    private var titleText: AttributedString {
+        guard let highlight, !highlight.isEmpty else { return AttributedString(displayTitle) }
+        return .highlighting(displayTitle, matching: highlight)
+    }
+
+    private func snippetText(_ snippet: String) -> AttributedString {
+        var text = AttributedString(snippet)
+        if let highlight, !highlight.isEmpty { text = .highlighting(snippet, matching: highlight) }
+        guard let snippetSource else { return text }
+        var label = AttributedString(snippetSource + "  ")
+        label.font = nil
+        return label + text
     }
 
     private var verticalPadding: CGFloat {

@@ -84,6 +84,27 @@ public final class ReviewModel {
         return String(format: "%.1fy", Double(days) / 365)
     }
 
+    /// What the summary says about what comes next: "12 more due later today",
+    /// else when the nearest card is due. Nil when nothing is scheduled.
+    public var nextDueLine: String? {
+        Self.nextDueLine(dueDates: library.cards.map(\.due), now: Date(), calendar: .current)
+    }
+
+    static func nextDueLine(dueDates: [Date], now: Date, calendar: Calendar) -> String? {
+        let upcoming = dueDates.filter { $0 > now }.sorted()
+        guard let nearest = upcoming.first else { return nil }
+        let today = upcoming.filter { calendar.isDate($0, inSameDayAs: now) }.count
+        if today > 0 { return today == 1 ? "1 more due later today" : "\(today) more due later today" }
+        let days =
+            calendar.dateComponents(
+                [.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: nearest)
+            ).day ?? 1
+        let tomorrow = upcoming.filter { calendar.isDate($0, inSameDayAs: nearest) }.count
+        let cards = tomorrow == 1 ? "Next card" : "Next cards"
+        if days <= 1 { return "\(cards) due tomorrow" }
+        return "\(cards) due in \(days) days"
+    }
+
     // MARK: Actions
 
     public func reveal() {

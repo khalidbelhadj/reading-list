@@ -48,25 +48,32 @@ struct WelcomeView: View {
                     .padding(.top, 12)
             }
             Spacer(minLength: 0)
-            if model.session?.allowsPasswordSignIn == true { developerSignIn }
+            #if DEBUG
+                if model.session?.allowsPasswordSignIn == true { developerSignIn }
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(Theme.pageMargin)
         .background(Theme.background)
     }
 
-    private var developerSignIn: some View {
-        VStack(spacing: 8) {
-            Text("Developer sign-in").textStyle(.small).foregroundStyle(Theme.mutedForeground)
-            Input(text: $email, placeholder: "Email", leading: .icon(.world))
-            Input(text: $password, placeholder: "Password", onSubmit: signInAsDeveloper)
-            Button("Sign in", action: signInAsDeveloper)
-                .buttonStyle(.kit(.ghost, Theme.isPhone ? .lg : .md))
-                .disabled(isWorking)
+    #if DEBUG
+        /// Debug builds pointed at the local stack only: the dev user, prefilled.
+        private var developerSignIn: some View {
+            VStack(spacing: 8) {
+                Text("Developer sign-in").textStyle(.small).foregroundStyle(Theme.mutedForeground)
+                SetupField(text: $email, placeholder: "Email", symbol: "envelope")
+                SetupField(
+                    text: $password, placeholder: "Password", symbol: "lock", isSecure: true,
+                    onSubmit: signInAsDeveloper)
+                Button(action: signInAsDeveloper) { Text("Sign in").frame(maxWidth: .infinity) }
+                    .buttonStyle(.kit(.secondary, Theme.isPhone ? .lg : .md))
+                    .disabled(isWorking)
+            }
+            .frame(maxWidth: 280)
+            .padding(.bottom, 12)
         }
-        .frame(maxWidth: 280)
-        .padding(.bottom, 12)
-    }
+    #endif
 
     private func continueWithGoogle() {
         guard let session = model.session, let scheme = model.config?.urlScheme else { return }
@@ -86,14 +93,16 @@ struct WelcomeView: View {
         }
     }
 
-    private func signInAsDeveloper() {
-        isWorking = true
-        errorText = nil
-        Task {
-            errorText = await model.signIn(email: email, password: password)
-            isWorking = false
+    #if DEBUG
+        private func signInAsDeveloper() {
+            isWorking = true
+            errorText = nil
+            Task {
+                errorText = await model.signIn(email: email, password: password)
+                isWorking = false
+            }
         }
-    }
+    #endif
 }
 
 /// The one moment there is nothing local to show: the first pull after

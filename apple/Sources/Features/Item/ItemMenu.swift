@@ -16,12 +16,14 @@ public struct ItemMenu: View {
                 #if os(iOS)
                     RoundGlassLabel(.dots)
                 #else
-                    Image(systemName: "ellipsis").foregroundStyle(Theme.mutedForeground)
+                    Icon(.dots).foregroundStyle(Theme.mutedForeground)
                 #endif
             }
             #if os(iOS)
                 .buttonStyle(.plain)
             #else
+                .menuStyle(.button)
+                .buttonStyle(.plain)
                 .menuIndicator(.hidden)
             #endif
             .accessibilityLabel("Item menu")

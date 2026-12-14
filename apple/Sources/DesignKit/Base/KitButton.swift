@@ -94,8 +94,7 @@ private struct KitButtonBody: View {
             .frame(minWidth: size.isIconOnly ? size.height : nil)
             .background(background, in: shape)
             .glassEffect(glass, in: shape, when: isGlass)
-            .shadow(color: .black.opacity(shadowOpacity), radius: 1, y: 1)
-            .opacity(isEnabled ? 1 : 0.5)
+            .shadow(color: .black.opacity(isEnabled ? shadowOpacity : 0), radius: 1, y: 1)
             .contentShape(shape)
             .onHover { hovering = $0 }
             .environment(\.iconSize, size.iconSize)
@@ -107,7 +106,7 @@ private struct KitButtonBody: View {
     private var isGlass: Bool { (variant == .glass || variant == .glassProminent) && !groupGlass }
 
     private var glass: Glass {
-        variant == .glassProminent ? .regular.tint(Theme.primary).interactive() : .regular.interactive()
+        variant == .glassProminent && isEnabled ? .regular.tint(Theme.primary).interactive() : .regular.interactive()
     }
 
     private var shape: UnevenRoundedRectangle {
@@ -118,24 +117,38 @@ private struct KitButtonBody: View {
             style: .continuous)
     }
 
+    /// Disabled is a different surface, not a faded one: a neutral field fill
+    /// with secondary text (icons and quiet buttons just dim to 40%).
     private var foreground: Color {
+        if !isEnabled {
+            switch variant {
+            case .primary, .secondary, .destructive: return Theme.mutedForeground
+            case .ghost, .glass, .glassProminent: return Theme.disabledForeground
+            }
+        }
         switch variant {
-        case .primary: Theme.primaryForeground
-        case .secondary: Theme.foreground
-        case .ghost: hovering && isEnabled ? Theme.foreground : Theme.mutedForeground
-        case .destructive: Theme.destructiveForeground
-        case .glass: Theme.foreground
-        case .glassProminent: Theme.primaryForeground
+        case .primary: return Theme.primaryForeground
+        case .secondary: return Theme.foreground
+        case .ghost: return hovering ? Theme.foreground : Theme.mutedForeground
+        case .destructive: return Theme.destructiveForeground
+        case .glass: return Theme.foreground
+        case .glassProminent: return Theme.primaryForeground
         }
     }
 
     private var background: Color {
+        if !isEnabled {
+            switch variant {
+            case .primary, .secondary, .destructive: return Theme.fg(0.06)
+            case .ghost, .glass, .glassProminent: return .clear
+            }
+        }
         switch variant {
-        case .primary: Theme.primary.opacity(pressed ? 0.85 : hovering ? 0.9 : 1)
-        case .secondary: Theme.fg(pressed ? 0.11 : hovering ? 0.09 : 0.06)
-        case .ghost: pressed ? Theme.fg(0.08) : hovering ? Theme.fg(0.05) : .clear
-        case .destructive: Theme.destructive.opacity(hovering ? 0.9 : 1)
-        case .glass, .glassProminent: groupGlass ? Theme.fg(pressed ? 0.12 : hovering ? 0.07 : 0) : .clear
+        case .primary: return Theme.primary.opacity(pressed ? 0.85 : hovering ? 0.9 : 1)
+        case .secondary: return Theme.fg(pressed ? 0.11 : hovering ? 0.09 : 0.06)
+        case .ghost: return pressed ? Theme.fg(0.08) : hovering ? Theme.fg(0.05) : .clear
+        case .destructive: return Theme.destructive.opacity(hovering ? 0.9 : 1)
+        case .glass, .glassProminent: return groupGlass ? Theme.fg(pressed ? 0.12 : hovering ? 0.07 : 0) : .clear
         }
     }
 

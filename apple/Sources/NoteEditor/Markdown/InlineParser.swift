@@ -19,7 +19,10 @@ struct InlineParser {
         while index < end {
             let unit = chars[index]
             switch unit {
-            case Ch.backslash: index += 2
+            case Ch.backslash:
+                // A backslash that ends the line is a hard break: hidden off the line.
+                if index == end - 1 { markers.append(Marker(range: range(index, index + 1), mode: .hideOffLine)) }
+                index += 2
             case Ch.backtick: index = codeSpan(at: index, end: end)
             case Ch.bang where index + 1 < end && chars[index + 1] == Ch.openBracket:
                 index = link(at: index, end: end, isImage: true)

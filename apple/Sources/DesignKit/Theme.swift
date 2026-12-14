@@ -82,6 +82,16 @@ public enum Theme {
     /// The page behind review cards: a step off the white cards in light, the page colour in dark.
     public static let reviewPage = dynamic(oklch(0.97, 0.0025, 80), oklch(0.18, 0.0035, 70))
 
+    /// The four review ratings: warm red, amber-olive, the accent blue and a
+    /// green-teal. Calm, and dark enough in light mode to read as text.
+    public static let ratingAgain = destructive
+    public static let ratingHard = dynamic(oklch(0.52, 0.1, 75), oklch(0.8, 0.12, 85))
+    public static let ratingGood = primary
+    public static let ratingEasy = dynamic(oklch(0.5, 0.095, 172), oklch(0.78, 0.11, 172))
+
+    /// A disabled icon or label: the foreground at about 40%, still visible.
+    public static let disabledForeground = fg(0.4)
+
     // Surface edge (`shadow-surface`): a 1px inset hairline and two shadows.
     public static let hairline = dynamic(oklch(0.22, 0.004, 70, alpha: 0.06), oklch(0.96, 0.003, 80, alpha: 0.09))
     public static let shadowSoft = dynamic(oklch(0, 0, 0, alpha: 0.04), oklch(0, 0, 0, alpha: 0.2))
@@ -103,6 +113,9 @@ public enum Theme {
     public static let listRowHeight: CGFloat = isPhone ? 52 : rowHeight
     /// The round icon buttons on iPhone (menu, compose, settings).
     public static let roundButtonSize: CGFloat = 48
+    /// Where a list's text column starts, inside its row: every row, section
+    /// header, title and "Show all" in a list shares it.
+    public static let listInset: CGFloat = 12
     /// Horizontal page margin.
     public static let pageMargin: CGFloat = isPhone ? 20 : 16
 

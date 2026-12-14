@@ -155,7 +155,7 @@ The centre of the Mac app, modelled on VS Code's.
 | --- | --- | --- |
 | ⌘K or ⌘P | Go to item | Items by fuzzy title and domain, recent first when empty |
 | `>` prefix, or ⌘⇧P | Commands | Every available command, with its shortcut |
-| `/` prefix, or ⌘⇧F | Search in notes | Full-text matches in notes and cards, with a snippet; opens the item at the match |
+| `/` prefix, or ⌘⇧F | Search notes and cards | Full-text matches in notes and cards, with a snippet; opens the item at the match |
 
 Typing switches mode by prefix, arrow keys move, Return runs, ⌘Return opens
 an item's link, Escape closes. Matched characters are highlighted. The

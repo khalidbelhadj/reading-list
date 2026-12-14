@@ -30,7 +30,14 @@ struct ItemView: View {
         if let item {
             content(item)
         } else {
-            EmptyState(title: "This item is gone", description: "It was deleted on another device.")
+            // A real deletion (no selection never reaches this view): the full-page state.
+            NonIdealState(
+                title: "This item is gone", description: "It was deleted on another device.", alignment: .center
+            ) {
+                Button("Go to flashcards") { model.showDeck() }.buttonStyle(.kit(.secondary, Theme.isPhone ? .lg : .md))
+                Button("Open latest item") { model.openLatest() }.buttonStyle(.kit(.primary, Theme.isPhone ? .lg : .md))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -43,7 +50,6 @@ struct ItemView: View {
                 text: $notes, placeholder: "Write notes", onUploadImage: nil,
                 reveal: isEmbedded ? nil : model.reveal, contentInset: ReadingColumn.gutter
             )
-            .padding(.horizontal, Theme.isPhone ? 4 : 0)
             .padding(.top, 8)
             BacklinksFooter(model: model, itemId: item.id)
                 .readingColumn()
@@ -63,7 +69,7 @@ struct ItemView: View {
     }
 
     /// Room for the glass buttons the iPhone shell floats over the top corners.
-    private var topInset: CGFloat { Theme.isPhone && !isEmbedded ? 72 : (isEmbedded ? 20 : 12) }
+    private var topInset: CGFloat { Theme.isPhone && !isEmbedded ? 72 : (isEmbedded ? 20 : 32) }
 
     private func header(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -75,11 +81,18 @@ struct ItemView: View {
             .tracking(-0.3)
             .foregroundStyle(Theme.foreground)
             .lineLimit(1...4)
-            if let domain = item.domain {
-                LinkChip(url: item.url, domain: domain, storedFaviconURL: item.faviconUrl)
-                    .onTapGesture { model.openLink(item) }
-                    .onLongPressGesture { model.copyLink(item) }
-                    .accessibilityAddTraits(.isButton)
+            HStack(spacing: 8) {
+                if let domain = item.domain {
+                    LinkChip(url: item.url, domain: domain, storedFaviconURL: item.faviconUrl)
+                        .onTapGesture { model.openLink(item) }
+                        .onLongPressGesture { model.copyLink(item) }
+                        .accessibilityAddTraits(.isButton)
+                }
+                if Theme.isPhone, !isEmbedded, model.cardCount(for: itemId) > 0 {
+                    CardsChip(count: model.cardCount(for: itemId)) {
+                        model.startReview(scope: .item(itemId), cram: true)
+                    }
+                }
             }
         }
     }

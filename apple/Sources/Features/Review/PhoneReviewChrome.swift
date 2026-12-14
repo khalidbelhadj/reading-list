@@ -26,7 +26,6 @@ struct PhoneReviewTopBar: View {
                 Spacer(minLength: 0)
                 Button(action: onUndo) { RoundGlassLabel(.arrowBackUp, diameter: 44) }
                     .buttonStyle(.plain)
-                    .opacity(canUndo ? 1 : 0.4)
                     .disabled(!canUndo)
                     .accessibilityLabel("Undo last rating")
                     .accessibilityIdentifier("review-undo")

@@ -38,8 +38,9 @@ public struct Checkbox: View {
     }
 }
 
-/// The native switch in the app's accent. On/off for a setting that takes
-/// effect immediately.
+/// The app's switch, drawn here so the on track always carries the accent
+/// (the native one greys out in a window that is not key). On/off for a
+/// setting that takes effect immediately.
 public struct KitSwitch: View {
     @Binding var isOn: Bool
     var disabled = false
@@ -49,11 +50,28 @@ public struct KitSwitch: View {
         self.disabled = disabled
     }
 
+    private var width: CGFloat { Theme.isPhone ? 51 : 38 }
+    private var height: CGFloat { Theme.isPhone ? 31 : 22 }
+
     public var body: some View {
-        Toggle("", isOn: $isOn)
-            .toggleStyle(.switch)
-            .labelsHidden()
-            .tint(Theme.primary)
-            .disabled(disabled)
+        Button {
+            withAnimation(Theme.stateMotion) { isOn.toggle() }
+        } label: {
+            Capsule()
+                .fill(isOn ? Theme.primary : Theme.fg(0.2))
+                .frame(width: width, height: height)
+                .overlay(alignment: isOn ? .trailing : .leading) {
+                    Circle()
+                        .fill(isOn ? Theme.primaryForeground : Color.white)
+                        .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1)
+                        .padding(2)
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .opacity(disabled ? 0.4 : 1)
+        .disabled(disabled)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityValue(isOn ? "On" : "Off")
     }
 }

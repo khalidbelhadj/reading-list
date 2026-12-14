@@ -8,6 +8,8 @@ import SwiftUI
 /// block from the notes, with Undo.
 struct DeckView: View {
     let model: AppModel
+    /// Set while the list is scrolled under the toolbar (the Mac draws a hairline then).
+    @Binding var isScrolled: Bool
 
     private var sections: [(title: String, cards: [Card])] {
         guard let cards = model.library?.cards, !cards.isEmpty else { return [] }
@@ -50,7 +52,12 @@ struct DeckView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .contentMargins(.top, Theme.isPhone ? 64 : 12, for: .scrollContent)
+        .contentMargins(.top, Theme.isPhone ? 52 : 32, for: .scrollContent)
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top > 8
+        } action: { _, scrolled in
+            isScrolled = scrolled
+        }
         .contentMargins(.horizontal, Theme.pageMargin - 8, for: .scrollContent)
         .frame(maxWidth: 680)
         .frame(maxWidth: .infinity)
@@ -86,7 +93,7 @@ struct DeckView: View {
                 MarkdownInline(text: card.front)
                     .textStyle(.body)
                     .foregroundStyle(Theme.foreground)
-                    .lineLimit(1)
+                    .lineLimit(Theme.isPhone ? 2 : 1)
                 Text(itemTitle(card))
                     .textStyle(.small)
                     .foregroundStyle(Theme.mutedForeground)
@@ -101,7 +108,9 @@ struct DeckView: View {
             }
         }
         .padding(.horizontal, 8)
-        .frame(minHeight: Theme.isPhone ? 56 : 40)
+        // Question and source read as a pair: 2pt between them, 12pt between pairs.
+        .padding(.vertical, Theme.isPhone ? 0 : 6)
+        .frame(minHeight: Theme.isPhone ? 56 : 0)
         .contentShape(Rectangle())
         .onTapGesture { if let id = card.itemId { model.openItem(id) } }
         .plainDeckRow()

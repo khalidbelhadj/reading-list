@@ -17,11 +17,17 @@ struct MacShell: View {
     var body: some View {
         NavigationSplitView(columnVisibility: columns) {
             SidebarView(model: model)
+                .toolbar(removing: .sidebarToggle)
                 .navigationSplitViewColumnWidth(min: 220, ideal: 270, max: 400)
         } detail: {
             DetailView(model: model)
+                // The toolbar is the page colour: no band, only the hairline DetailView draws once content scrolls.
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                 .toolbar {
                     ToolbarItemGroup(placement: .navigation) {
+                        historyButton(.layoutSidebar, "Toggle sidebar", enabled: true) {
+                            model.isSidebarVisible.toggle()
+                        }
                         historyButton(.chevronLeft, "Back", enabled: model.canGoBack) { model.goBack() }
                         historyButton(.chevronRight, "Forward", enabled: model.canGoForward) { model.goForward() }
                     }
@@ -31,10 +37,12 @@ struct MacShell: View {
                 }
         }
         .navigationTitle("")
+        .toolbar(removing: .sidebarToggle)
         .overlay {
             if let request = model.palette {
                 PaletteView(model: model, request: request).id(request)
             }
+            if model.isCapturing { CaptureOverlay(model: model) }
         }
         // ⌘P is the other way into the palette; a menu item would repeat ⌘K.
         .background {

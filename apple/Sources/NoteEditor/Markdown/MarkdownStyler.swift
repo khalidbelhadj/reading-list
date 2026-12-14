@@ -55,6 +55,7 @@ enum MarkdownStyler {
             styling.markers.append(Marker(range: prefix, mode: .hideOffLine))
         case .ordered:
             styling.markers.append(Marker(range: prefix, mode: .fadeAlways))
+            if prefix.length >= 2 { styling.numberGutter = prefix }
         case .task:
             styling.markers.append(Marker(range: prefix, mode: .hideAlways))
         default:

@@ -46,9 +46,21 @@ public struct ConnectionsSettings: View {
                 }
             }
             SettingsSection("Chrome extension") {
-                note(
-                    "Save the page you are on with one click or ⌘⇧S. Load the extension folder from the project at chrome://extensions (Developer mode, Load unpacked), then set Open links in to Mac app."
-                )
+                note("Save the page you are on with one click or ⌘⇧S.")
+                DisclosureGroup("How to install") {
+                    Text(
+                        "Load the extension folder from the project at chrome://extensions (Developer mode, Load unpacked), then set Open links in to Mac app."
+                    )
+                    .textStyle(.small)
+                    .foregroundStyle(Theme.mutedForeground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 6)
+                }
+                .textStyle(.body)
+                .foregroundStyle(Theme.foreground)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
             }
             AccountSection(model: model, title: "Devices")
         }

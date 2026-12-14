@@ -34,8 +34,8 @@ public struct RootView<Shell: View>: View {
                     model.review?.flushPending()
                 }
             }
-            .sheet(isPresented: $model.isCapturing) { CaptureSheet(model: model) }
             #if os(iOS)
+                .sheet(isPresented: $model.isCapturing) { CaptureSheet(model: model) }
                 .sheet(isPresented: $model.isShowingSettings) { SettingsSheet(model: model) }
                 .sheet(item: $model.browserLink) { SafariSheet(url: $0).ignoresSafeArea() }
             #endif

@@ -42,6 +42,18 @@ enum StyleApplier {
         storage.setAttributes(base, range: line.fullRange)
         applyRuns(styling.runs, base: LineAppearance.spec(for: line), to: storage)
         applyMarkers(styling.markers, revealed: revealed, to: storage)
+        if let gutter = styling.numberGutter { alignNumber(gutter, storage: storage) }
+    }
+
+    /// Pads the space after "1." with kern so the number and its space fill
+    /// exactly `Metrics.orderedHang`: "1." and "12." then start their text at the same x.
+    private static func alignNumber(_ prefix: NSRange, storage: NSTextStorage) {
+        guard NSMaxRange(prefix) <= storage.length else { return }
+        let space = NSRange(location: NSMaxRange(prefix) - 1, length: 1)
+        let number = NSRange(location: prefix.location, length: prefix.length - 1)
+        let numberWidth = storage.attributedSubstring(from: number).size().width
+        let spaceWidth = storage.attributedSubstring(from: space).size().width
+        storage.addAttribute(.kern, value: max(0, Metrics.orderedHang - numberWidth - spaceWidth), range: space)
     }
 
     // MARK: Inline runs

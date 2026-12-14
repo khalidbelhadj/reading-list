@@ -217,6 +217,11 @@ public final class AppModel {
 
     public func showDeck() { navigate(to: .deck) }
 
+    /// The most recent item, or nothing when the list is empty.
+    public func openLatest() {
+        if case .item(let id) = mostRecentDestination { openItem(id) } else { destination = .none }
+    }
+
     public func goBack() {
         guard let previous = backStack.popLast() else { return }
         reveal = nil

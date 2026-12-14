@@ -120,27 +120,20 @@ public struct Textarea: View {
     }
 
     public var body: some View {
-        TextEditor(text: $text)
-            .textStyle(.body)
-            .foregroundStyle(Theme.foreground)
-            .scrollContentBackground(.hidden)
-            .scrollDisabled(true)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 8)
-            .frame(height: CGFloat(rows) * TextStyle.body.lineHeight + 16)
-            .overlay(alignment: .topLeading) {
-                if text.isEmpty {
-                    Text(placeholder)
-                        .textStyle(.body)
-                        .foregroundStyle(Theme.mutedForeground)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 8)
-                        .allowsHitTesting(false)
-                }
-            }
-            .background(Theme.fg(hovering ? 0.07 : 0.05), in: Theme.controlShape)
-            .opacity(disabled ? 0.5 : 1)
-            .disabled(disabled)
-            .onHover { hovering = $0 }
+        TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Theme.mutedForeground), axis: .vertical) {
+            Text(placeholder)
+        }
+        .textFieldStyle(.plain)
+        .textStyle(.body)
+        .foregroundStyle(Theme.foreground)
+        // At least `rows` lines tall, growing with the text up to a generous cap, then scrolling.
+        .lineLimit(rows...max(rows, 12))
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(Theme.fg(hovering ? 0.07 : 0.05), in: Theme.controlShape)
+        .opacity(disabled ? 0.5 : 1)
+        .disabled(disabled)
+        .onHover { hovering = $0 }
     }
 }

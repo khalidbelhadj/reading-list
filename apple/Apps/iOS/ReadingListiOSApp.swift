@@ -1,6 +1,7 @@
 import DesignKit
 import Features
 import NoteEditor
+import ReadingWidgets
 import SwiftUI
 
 @main
@@ -15,6 +16,8 @@ struct ReadingListiOSApp: App {
                     DesignBoard(selection: screen.split(separator: ":").dropFirst().first.map(String.init))
                 } else if let screen = route.screen, screen.hasPrefix("editor") {
                     NoteEditorPlayground(variant: screen.split(separator: ":").dropFirst().first.map(String.init))
+                } else if let screen = route.screen, screen.hasPrefix("widgets") {
+                    WidgetGallery(variant: screen.split(separator: ":").dropFirst().first.map(String.init))
                 } else {
                     RootView(model: model) { PhoneShell(model: model) }
                 }
