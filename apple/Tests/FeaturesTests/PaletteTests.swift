@@ -18,11 +18,11 @@ struct PaletteResultsTests {
         item("3", "A systematic review of fuzzing", url: "https://arxiv.org/abs/3", updated: 2),
     ]
 
-    @Test func prefixesSwitchModeOnlyFromItems() {
-        #expect(PaletteResults.switchMode(typed: ">new", from: .items) == (.commands, "new"))
-        #expect(PaletteResults.switchMode(typed: "/vtable", from: .items) == (.search, "vtable"))
-        #expect(PaletteResults.switchMode(typed: "plain", from: .items) == (.items, "plain"))
-        #expect(PaletteResults.switchMode(typed: ">x", from: .commands) == (.commands, ">x"))
+    @Test func aLeadingPrefixPicksTheMode() {
+        #expect(PaletteResults.parse(">new") == (.commands, "new"))
+        #expect(PaletteResults.parse("/vtable") == (.search, "vtable"))
+        #expect(PaletteResults.parse("plain") == (.items, "plain"))
+        #expect(PaletteResults.parse(">") == (.commands, ""))
     }
 
     @Test func emptyQueryListsRecentItemsNewestFirst() {

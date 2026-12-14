@@ -8,13 +8,13 @@ enum PaletteResults {
     static let recentLimit = 12
     static let itemLimit = 40
 
-    /// The mode a typed query asks for: a leading `>` or `/` in the item
-    /// mode switches to commands or notes search, and the prefix is dropped.
-    static func switchMode(typed: String, from mode: PaletteMode) -> (mode: PaletteMode, text: String) {
-        guard mode == .items else { return (mode, typed) }
-        if typed.hasPrefix(">") { return (.commands, String(typed.dropFirst())) }
-        if typed.hasPrefix("/") { return (.search, String(typed.dropFirst())) }
-        return (mode, typed)
+    /// The mode a query asks for, from its first character, and the rest of
+    /// it. The prefix stays in the field as typed text, so Backspace takes it
+    /// away and the palette goes back to items.
+    static func parse(_ text: String) -> (mode: PaletteMode, term: String) {
+        if text.hasPrefix(">") { return (.commands, String(text.dropFirst())) }
+        if text.hasPrefix("/") { return (.search, String(text.dropFirst())) }
+        return (.items, text)
     }
 
     // MARK: Go to item

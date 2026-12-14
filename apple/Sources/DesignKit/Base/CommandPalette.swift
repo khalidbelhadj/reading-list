@@ -10,7 +10,7 @@ import SwiftUI
 public enum PaletteMode: Sendable {
     case items, commands, search
 
-    var prefix: String? {
+    public var prefix: String? {
         switch self {
         case .items: nil
         case .commands: ">"
@@ -135,18 +135,31 @@ public struct PalettePanel: View {
         }
     }
 
+    /// On the next run of the loop: asked for while the panel is still being
+    /// added, the focus loses to whatever had it (the notes, usually).
+    private func focusField() {
+        Task { @MainActor in
+            queryFocused = true
+            #if os(macOS)
+                // Focusing selects the field's text; a typed query should read as typed.
+                try? await Task.sleep(for: .milliseconds(80))
+                Self.moveCaretToEnd()
+            #endif
+        }
+    }
+
+    #if os(macOS)
+        /// Only inside a text field's editor, never the notes behind the palette.
+        private static func moveCaretToEnd() {
+            guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor else { return }
+            editor.moveToEndOfDocument(nil)
+        }
+    #endif
+
     private func queryField(rows: [PaletteRow], current: Int) -> some View {
         HStack(spacing: 8) {
-            if let prefix = mode.prefix {
-                Text(prefix)
-                    .textStyle(.small, .medium)
-                    .foregroundStyle(Theme.primary)
-                    .frame(width: 20, height: 20)
-                    .background(Theme.primary.opacity(0.15), in: Theme.shape(6))
-                    .accessibilityLabel(mode.name)
-            } else {
-                Icon(.search, size: Theme.isPhone ? 18 : 14).foregroundStyle(Theme.mutedForeground)
-            }
+            // The mode's prefix is typed text in the field, so the icon never changes.
+            Icon(.search, size: Theme.isPhone ? 18 : 16).foregroundStyle(Theme.mutedForeground)
             TextField(text: $query, prompt: Text(placeholder).foregroundStyle(Theme.mutedForeground)) {
                 Text(placeholder)
             }
@@ -154,22 +167,13 @@ public struct PalettePanel: View {
             .textStyle(.body)
             .focusEffectDisabled()
             .focused($queryFocused)
-            .onAppear {
-                queryFocused = true
-                #if os(macOS)
-                    // Focusing selects the field's text; a typed query should read as typed.
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(80))
-                        NSApp.sendAction(#selector(NSResponder.moveToEndOfDocument(_:)), to: nil, from: nil)
-                    }
-                #endif
-            }
+            .onAppear { focusField() }
             #if os(macOS)
                 // Coming back to the app re-selects the field's text; keep the caret at the end.
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(80))
-                        NSApp.sendAction(#selector(NSResponder.moveToEndOfDocument(_:)), to: nil, from: nil)
+                        Self.moveCaretToEnd()
                     }
                 }
             #endif

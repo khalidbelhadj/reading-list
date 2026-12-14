@@ -9,6 +9,21 @@ import SwiftUI
 /// The few places the two platforms differ for the shared screens.
 @MainActor
 enum Platform {
+    #if os(macOS)
+        /// The main window's undo stack, which Edit, Undo (⌘Z) works on.
+        static var undoManager: UndoManager? { NSApp.mainWindow?.undoManager }
+
+        /// A key press while typing in text belongs to the text: ⌘⌫ there
+        /// deletes to the start of the line, not the item.
+        static func handOverDeleteToText() -> Bool {
+            guard NSApp.currentEvent?.type == .keyDown,
+                let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable
+            else { return false }
+            text.deleteToBeginningOfLine(nil)
+            return true
+        }
+    #endif
+
     static func copy(_ text: String) {
         #if os(macOS)
             NSPasteboard.general.clearContents()

@@ -82,7 +82,9 @@ struct MacShell: View {
             backButton
             forwardButton
             Spacer(minLength: 0)
-            barButton(.search, "Search", enabled: true) { model.focusSearch() }
+            barButton(.search, "Search notes and cards", enabled: true) {
+                model.palette = PaletteRequest(mode: .search)
+            }
         }
     }
 

@@ -42,7 +42,9 @@ extension AppModel {
     public func copyLink(_ item: Item) {
         guard !item.url.isEmpty else { return }
         Platform.copy(item.url)
-        Notifier.shared.notify(NotifyOptions(title: "Link copied", duration: 2))
+        #if os(iOS)
+            Notifier.shared.notify(NotifyOptions(title: "Link copied", duration: 2))
+        #endif
     }
 
     /// The Claude app first; the browser when nothing takes the app's url.
@@ -66,7 +68,8 @@ extension AppModel {
         return id
     }
 
-    /// Deletes at once with an Undo notice; nothing is asked first.
+    /// Deletes at once; nothing is asked first. Undo is ⌘Z on the Mac and a
+    /// notice's button on iPhone.
     public func delete(_ id: String) {
         guard let library, let item = item(id) else { return }
         let cards = library.cards.filter { $0.itemId == id }
@@ -75,15 +78,32 @@ extension AppModel {
         Sounds.shared.itemDeleted()
         review?.drop(itemId: id)
         settleDestination()
-        Notifier.shared.notify(
-            NotifyOptions(
-                title: "Deleted \(item.displayTitle)",
-                actions: [
-                    NotifyAction(label: "Undo", primary: true) { [weak self] in
-                        library.restore(item, cards: cards)
-                        self?.navigate(to: .item(id))
-                    }
-                ], duration: 6))
+        #if os(macOS)
+            Platform.undoManager?.registerUndo(withTarget: self) { model in
+                model.restore(item, cards: cards)
+            }
+            Platform.undoManager?.setActionName("Delete Item")
+        #else
+            Notifier.shared.notify(
+                NotifyOptions(
+                    title: "Deleted \(item.displayTitle)",
+                    actions: [
+                        NotifyAction(label: "Undo", primary: true) { [weak self] in
+                            self?.restore(item, cards: cards)
+                        }
+                    ], duration: 6))
+        #endif
+    }
+
+    /// Puts a deleted item back and opens it; on the Mac, ⌘⇧Z deletes it again.
+    func restore(_ item: Item, cards: [Card]) {
+        guard let library else { return }
+        library.restore(item, cards: cards)
+        navigate(to: .item(item.id))
+        #if os(macOS)
+            Platform.undoManager?.registerUndo(withTarget: self) { model in model.delete(item.id) }
+            Platform.undoManager?.setActionName("Delete Item")
+        #endif
     }
 
     /// Starts a review. A queue with nothing in it still opens, on the

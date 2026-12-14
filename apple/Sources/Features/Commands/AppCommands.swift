@@ -44,7 +44,15 @@ public enum AppCommands {
             run: { model in model.currentItem.map { model.chatWithClaude($0) } }),
         Command(
             id: "delete-item", title: "Delete item", shortcut: .init(.delete, .command, display: "⌘⌫"), group: .item,
-            icon: .trash, isAvailable: hasItem, run: { model in model.deleteRequest = model.currentItem?.id }),
+            icon: .trash, isAvailable: hasItem,
+            run: { model in
+                #if os(macOS)
+                    if Platform.handOverDeleteToText() { return }
+                    if let id = model.currentItem?.id { model.delete(id) }
+                #else
+                    model.deleteRequest = model.currentItem?.id
+                #endif
+            }),
     ]
 
     private static let navigation: [Command] = [

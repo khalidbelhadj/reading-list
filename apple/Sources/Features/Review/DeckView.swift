@@ -168,9 +168,25 @@ extension AppModel {
         else { return }
         library.setNotes(itemId, updated)
         Haptics.destructive()
-        Notifier.shared.notify(
-            NotifyOptions(
-                title: "Card deleted",
-                actions: [NotifyAction(label: "Undo", primary: true) { library.setNotes(itemId, notes) }], duration: 6))
+        #if os(macOS)
+            registerNotesUndo(itemId: itemId, restoring: notes, current: updated)
+        #else
+            Notifier.shared.notify(
+                NotifyOptions(
+                    title: "Card deleted",
+                    actions: [NotifyAction(label: "Undo", primary: true) { library.setNotes(itemId, notes) }],
+                    duration: 6))
+        #endif
     }
+
+    #if os(macOS)
+        /// ⌘Z puts the notes back as they were; ⌘⇧Z takes the card out again.
+        private func registerNotesUndo(itemId: String, restoring previous: String, current: String) {
+            Platform.undoManager?.registerUndo(withTarget: self) { model in
+                model.library?.setNotes(itemId, previous)
+                model.registerNotesUndo(itemId: itemId, restoring: current, current: previous)
+            }
+            Platform.undoManager?.setActionName("Delete Card")
+        }
+    #endif
 }

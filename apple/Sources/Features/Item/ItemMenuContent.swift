@@ -7,8 +7,9 @@ import SwiftUI
 struct ItemMenuContent: View {
     let model: AppModel
     let item: Item
-    /// The item view asks before deleting; rows delete at once and offer Undo.
-    var confirmsDelete = true
+    /// On iPhone the item view asks before deleting; rows, and everything on
+    /// the Mac (where ⌘Z undoes), delete at once.
+    var confirmsDelete = Theme.isPhone
 
     var body: some View {
         Button {

@@ -7,18 +7,22 @@ import SwiftUI
 /// results come back as you type.
 public struct PaletteView: View {
     let model: AppModel
+    /// What is in the field, prefix included: `>` for commands, `/` for search.
     @State private var query: String
-    @State private var mode: PaletteMode
     @State private var selection = 0
 
     public init(model: AppModel, request: PaletteRequest) {
         self.model = model
-        _query = State(initialValue: request.query)
-        _mode = State(initialValue: request.mode)
+        _query = State(initialValue: (request.mode.prefix ?? "") + request.query)
     }
+
+    private var mode: PaletteMode { PaletteResults.parse(query).mode }
+    /// The query without its prefix.
+    private var term: String { PaletteResults.parse(query).term }
 
     private var sections: [PaletteSection] {
         guard let library = model.library else { return [] }
+        let query = term
         switch mode {
         case .items: return PaletteResults.itemSections(library.items, query: query)
         case .commands:
@@ -37,7 +41,7 @@ public struct PaletteView: View {
         ZStack(alignment: .top) {
             Scrim { close() }
             PalettePanel(
-                query: Binding(get: { query }, set: { typed($0) }), mode: mode, placeholder: placeholder,
+                query: $query, mode: mode, placeholder: placeholder,
                 sections: sections,
                 selection: $selection, emptyText: emptyText, onPick: { pick($0) }, onDismiss: { close() }
             )
@@ -56,11 +60,6 @@ public struct PaletteView: View {
                     .frame(width: 0, height: 0)
                     .accessibilityHidden(true)
             }
-            .onKeyPress(.delete) {
-                guard query.isEmpty, mode != .items else { return .ignored }
-                mode = .items
-                return .handled
-            }
         }
         .onAppear { withAnimation(.snappy(duration: 0.18)) { hasAppeared = true } }
         .onChange(of: query) { selection = 0 }
@@ -73,16 +72,10 @@ public struct PaletteView: View {
 
     private var emptyText: String {
         switch mode {
-        case .search where query.trimmingCharacters(in: .whitespaces).isEmpty:
+        case .search where term.trimmingCharacters(in: .whitespaces).isEmpty:
             "Type to search notes and cards"
         default: "No matches"
         }
-    }
-
-    private func typed(_ text: String) {
-        let next = PaletteResults.switchMode(typed: text, from: mode)
-        mode = next.mode
-        query = next.text
     }
 
     private func close() { model.palette = nil }
@@ -97,8 +90,8 @@ public struct PaletteView: View {
             close()
             command.run(model)
         case .search:
-            guard let itemId = model.library?.search(query).first(where: { $0.id == id })?.itemId else { return }
-            let searched = query
+            guard let itemId = model.library?.search(term).first(where: { $0.id == id })?.itemId else { return }
+            let searched = term
             close()
             model.openItem(itemId, revealing: searched)
         }
@@ -116,7 +109,7 @@ public struct PaletteView: View {
                 model.openLink(item)
             }
         case .search:
-            let itemId = model.library?.search(query).first { $0.id == id }?.itemId
+            let itemId = model.library?.search(term).first { $0.id == id }?.itemId
             if let item = model.library?.items.first(where: { $0.id == itemId }) {
                 close()
                 model.openLink(item)

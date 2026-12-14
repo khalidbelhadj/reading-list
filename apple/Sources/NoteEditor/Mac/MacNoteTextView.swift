@@ -11,6 +11,35 @@
         /// The least room beside the text column; the column is centred above this.
         var minimumSideInset: CGFloat = 24
 
+        /// The note's own history. Loading another note clears it, without
+        /// touching the window's stack, where deleting an item is undone.
+        private let noteUndo = UndoManager()
+        override var undoManager: UndoManager? { noteUndo }
+
+        /// ⌘Z undoes typing first; once the note has nothing left, the
+        /// window's last action (a deleted item, say).
+        @objc func undo(_ sender: Any?) {
+            if noteUndo.canUndo { noteUndo.undo() } else { window?.undoManager?.undo() }
+        }
+
+        @objc func redo(_ sender: Any?) {
+            if noteUndo.canRedo { noteUndo.redo() } else { window?.undoManager?.redo() }
+        }
+
+        override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+            switch item.action {
+            case #selector(undo(_:)):
+                let manager = noteUndo.canUndo ? noteUndo : window?.undoManager
+                (item as? NSMenuItem)?.title = manager?.undoMenuItemTitle ?? "Undo"
+                return manager?.canUndo == true
+            case #selector(redo(_:)):
+                let manager = noteUndo.canRedo ? noteUndo : window?.undoManager
+                (item as? NSMenuItem)?.title = manager?.redoMenuItemTitle ?? "Redo"
+                return manager?.canRedo == true
+            default: return super.validateUserInterfaceItem(item)
+            }
+        }
+
         static func make() -> NoteTextView {
             let contentStorage = NSTextContentStorage()
             let layoutManager = NSTextLayoutManager()
