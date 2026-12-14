@@ -183,8 +183,12 @@ you:
   row; rows close up over a deleted item; a star pops in; counts roll.
 - All items: every item with its preview, grouped as the sidebar is; title,
   view menu and search in the title bar. Flashcards: title, due and total
-  counts and Review in the title bar; cards grouped by item, drawn as the
-  notes draw them, each group with its own Review.
+  counts, card search, a Due / All switch and Review in the title bar; cards
+  grouped by item, each its question and answer on a quiet fill, each group
+  with its own Review. Search looks through every card (question, answer,
+  item title); on iPhone it sits in the bottom bar.
+- Items without a preview image show their favicon on a plain tile.
+- Settings groups are filled, borderless cards, as in System Settings.
 - The sidebar toggle sits beside the traffic lights. With the sidebar
   hidden it moves to the detail toolbar, before back and forward.
 - The item view: title, link, Review n cards (when it has cards), notes; the

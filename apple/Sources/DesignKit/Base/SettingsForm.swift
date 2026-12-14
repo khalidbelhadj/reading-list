@@ -41,9 +41,12 @@ public struct SettingsSection<Content: View>: View {
                     }
                 }
             }
+            // A filled group, as System Settings draws one: set apart by fill, no border.
             #if os(iOS)
                 .background(Theme.card, in: Theme.controlShape)
-                .overlay(Theme.controlShape.strokeBorder(Theme.hairline, lineWidth: 1))
+            #else
+                .padding(.vertical, 2)
+                .background(Theme.fg(0.045), in: Theme.surfaceShape)
             #endif
             if let footer {
                 Text(footer)

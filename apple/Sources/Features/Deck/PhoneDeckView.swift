@@ -5,12 +5,13 @@
 
     /// The iPhone's Flashcards screen: a title, one wide Review button with
     /// the due count, a Due / All filter, then the cards grouped by the item
-    /// they came from. A card row is its question and a quiet due label; a
-    /// tap opens it in place to show the answer.
+    /// they came from. A card row is its question, a quiet due label, and the
+    /// answer beneath. Search sits in the bottom bar, in reach of a thumb, and
+    /// looks through every card.
     struct PhoneDeckView: View {
         let model: AppModel
         @State private var filter: Filter
-        @State private var expandedCardId: String?
+        @State private var query = ""
         /// Groups whose long list of cards is fully shown.
         @State private var openedGroupIds: Set<String> = []
 
@@ -36,8 +37,14 @@
             let now = Date()
             let dueIds = Set(
                 ReviewQueue(scope: .due, cards: library.cards, items: library.items, now: now).cards.map(\.id))
-            let shown = library.cards.filter { filter == .all || dueIds.contains($0.id) }
-            let items = Dictionary(uniqueKeysWithValues: library.items.map { ($0.id, $0) })
+            let items = Dictionary(library.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let words = CardSearch.words(query)
+            let shown =
+                !words.isEmpty
+                ? library.cards.filter {
+                    CardSearch.matches($0, words: words, itemTitle: items[$0.itemId ?? ""]?.displayTitle)
+                }
+                : library.cards.filter { filter == .all || dueIds.contains($0.id) }
             return Dictionary(grouping: shown, by: { $0.itemId ?? "" })
                 .map { id, cards in
                     Group(id: id, item: items[id], cards: cards.sorted { $0.due < $1.due })
@@ -58,6 +65,13 @@
                         description: "Select text in your notes and choose Make flashcard.", alignment: .start
                     )
                     .deckRow()
+                } else if visible.isEmpty, !CardSearch.words(query).isEmpty {
+                    EmptyState(
+                        title: "No cards match", description: "Questions, answers and item titles are searched.",
+                        alignment: .start
+                    )
+                    .padding(.top, 24)
+                    .deckRow()
                 } else if visible.isEmpty {
                     EmptyState(
                         title: "Nothing due", description: "Switch to All to browse every card.", alignment: .start
@@ -67,7 +81,8 @@
                 }
                 ForEach(Array(visible.enumerated()), id: \.element.id) { index, group in
                     groupHeader(group).padding(.top, index == 0 ? 20 : 28).deckRow()
-                    let isOpen = openedGroupIds.contains(group.id)
+                    // A search shows every match; browsing keeps one big item from burying the rest.
+                    let isOpen = openedGroupIds.contains(group.id) || !CardSearch.words(query).isEmpty
                     let shownCards = isOpen ? group.cards : Array(group.cards.prefix(Self.cardLimit))
                     let hiddenCount = group.cards.count - shownCards.count
                     ForEach(Array(shownCards.enumerated()), id: \.element.id) { position, card in
@@ -83,6 +98,17 @@
             .contentMargins(.horizontal, Theme.pageMargin, for: .scrollContent)
             .background(Theme.background)
             .accessibilityIdentifier("deck")
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if total > 0 {
+                    BottomBar {
+                        EmptyView()
+                    } center: {
+                        SearchField(text: $query, placeholder: "Search cards")
+                    } trailing: {
+                        EmptyView()
+                    }
+                }
+            }
         }
 
         // MARK: Header
@@ -124,7 +150,9 @@
                 if let item = group.item { model.openItem(item.id) }
             } label: {
                 HStack(spacing: 12) {
-                    Favicon(url: group.item?.url ?? "", storedFaviconURL: group.item?.faviconUrl, size: 28)
+                    // Drawn at 22 in a 28 box: big favicons read as logos, not marks.
+                    Favicon(url: group.item?.url ?? "", storedFaviconURL: group.item?.faviconUrl, size: 22)
+                        .frame(width: 28, height: 28)
                     Text(group.item?.displayTitle ?? "Other cards")
                         .textStyle(.body, .semibold)
                         .foregroundStyle(Theme.foreground)
@@ -155,25 +183,18 @@
         }
 
         private func cardRow(_ card: Card, in group: Group, isLast: Bool) -> some View {
-            let isExpanded = expandedCardId == card.id
-            let label = dueLabel(card)
-            return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     MarkdownInline(text: card.front)
-                        .textStyle(.body)
+                        .textStyle(.body, .medium)
                         .foregroundStyle(Theme.foreground)
-                        .lineLimit(isExpanded ? nil : 2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(label).textStyle(.small).monospacedDigit().foregroundStyle(Theme.mutedForeground)
+                    Text(dueLabel(card)).textStyle(.small).monospacedDigit().foregroundStyle(Theme.mutedForeground)
                 }
-                if isExpanded {
+                if !card.back.isEmpty {
                     MarkdownView(text: card.back, showsCards: false)
+                        .textStyle(.small)
                         .foregroundStyle(Theme.mutedForeground)
-                    if let itemId = card.itemId {
-                        TextLink("Open in notes", variant: .accent) { model.openItem(itemId) }
-                            .textStyle(.small, .medium)
-                            .frame(minHeight: 32)
-                    }
                 }
             }
             // The text column starts under the group's title, after its 28pt icon and 12pt gap.
@@ -181,10 +202,6 @@
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(Theme.layoutMotion) { expandedCardId = isExpanded ? nil : card.id }
-            }
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("deck-card")
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)

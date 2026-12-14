@@ -24,7 +24,7 @@ struct ItemsPage: View {
             .frame(maxWidth: Self.columnWidth)
             // Rows close up over a deleted item.
             .animation(Theme.layoutMotion, value: model.library?.items.map(\.id))
-            .padding(.horizontal, Theme.isPhone ? 8 : 32)
+            .padding(.horizontal, Theme.isPhone ? 8 : 12)
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }

@@ -2,13 +2,23 @@ import DesignKit
 import ReadingCore
 import SwiftUI
 
-/// Every card, grouped by the item whose notes hold it and drawn as the
-/// notes draw it. Items with cards due come first, soonest due first; each
-/// group's header opens the item and reviews just its cards. The title, the
-/// counts and Review sit in the window's title bar, as on All items.
-/// Swiping a card left removes its block from the notes, with Undo.
+/// The cards due (or all of them), grouped by the item whose notes hold
+/// them. Items with cards due come first, soonest due first; each group's
+/// header opens the item and reviews just its cards. A card shows its
+/// question and answer. The title, the counts, search, the Due / All switch
+/// and Review sit in the window's title bar, as on All items. A search looks
+/// through every card, due or not.
 struct DeckView: View {
     let model: AppModel
+    @State private var filter: Filter
+    @State private var query = ""
+
+    enum Filter: Hashable { case due, all }
+
+    init(model: AppModel) {
+        self.model = model
+        _filter = State(initialValue: model.dueCount > 0 ? .due : .all)
+    }
 
     private struct ItemCards: Identifiable {
         let id: String
@@ -23,7 +33,14 @@ struct DeckView: View {
         let dueIds = Set(
             ReviewQueue(scope: .due, cards: library.cards, items: library.items, now: Date()).cards.map(\.id))
         let items = Dictionary(library.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return Dictionary(grouping: library.cards) { $0.itemId ?? "" }
+        let words = CardSearch.words(query)
+        let shown =
+            !words.isEmpty
+            ? library.cards.filter {
+                CardSearch.matches($0, words: words, itemTitle: items[$0.itemId ?? ""]?.displayTitle)
+            }
+            : filter == .all ? library.cards : library.cards.filter { dueIds.contains($0.id) }
+        return Dictionary(grouping: shown) { $0.itemId ?? "" }
             .map { id, cards in
                 ItemCards(
                     id: id, item: items[id], cards: cards.sorted { $0.due < $1.due },
@@ -48,6 +65,14 @@ struct DeckView: View {
                     )
                     .frame(maxWidth: .infinity)
                     .padding(.top, 40)
+                } else if !query.trimmingCharacters(in: .whitespaces).isEmpty, groups.isEmpty {
+                    EmptyState(title: "No cards match", description: "Questions, answers and item titles are searched.")
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 40)
+                } else if filter == .due, due == 0, query.isEmpty {
+                    EmptyState(title: "Nothing due", description: "Switch to All to browse every card.")
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 40)
                 }
                 ForEach(groups) { group in
                     groupHeader(group)
@@ -57,7 +82,8 @@ struct DeckView: View {
             .frame(maxWidth: Self.columnWidth)
             // Cards close up over a deleted one.
             .animation(Theme.layoutMotion, value: model.library?.cards.map(\.id))
-            .padding(.horizontal, 32)
+            // The questions' text lines up with the title in the bar; their fill hangs outside it.
+            .padding(.horizontal, 6)
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
@@ -69,6 +95,22 @@ struct DeckView: View {
                 total == 0 ? "" : due == 0 ? "Nothing due, \(total) in all" : "\(due) due, \(total) in all"
             )
             .toolbar {
+                if total > 0 {
+                    ToolbarItem(placement: .primaryAction) {
+                        SearchField(text: $query, placeholder: "Search cards").frame(width: 200)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(placement: .primaryAction) {
+                        SegmentedControl(
+                            selection: $filter.animation(Theme.layoutMotion),
+                            options: [
+                                SegmentedOption(value: .due, label: "Due"), SegmentedOption(value: .all, label: "All"),
+                            ]
+                        )
+                        .fixedSize()
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
                 if due > 0 {
                     ToolbarItem(placement: .primaryAction) { reviewButton.padding(.trailing, 8) }
                     .sharedBackgroundVisibility(.hidden)
@@ -84,12 +126,10 @@ struct DeckView: View {
             model.startReview(scope: .due)
         } label: {
             Text("Review")
-            #if os(macOS)
-                Kbd("⌘R", variant: .onPrimary)
-            #endif
         }
         .buttonStyle(.kit(.primary, .sm))
         .fixedSize()
+        .help("Review due cards (⌘R)")
         .accessibilityIdentifier("deck-review")
     }
 
@@ -116,28 +156,55 @@ struct DeckView: View {
             Spacer(minLength: 8)
             if let item = group.item {
                 Button("Review") { model.startReview(scope: .item(item.id), cram: group.due == 0) }
-                    .buttonStyle(.kit(.ghost, .sm))
+                    .buttonStyle(.kit(.secondary, .sm))
                     .help(group.due > 0 ? "Review this item's due cards" : "Practise this item's cards")
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 28)
+        // In line with the questions' text, the button with their right edge.
+        .padding(.leading, 14)
+        .padding(.top, 20)
         .padding(.bottom, 6)
     }
 
+    /// The question, and beneath a hairline the answer, on a quiet fill.
     private func cardRow(_ card: Card) -> some View {
-        CardBlock(front: card.front, back: card.back, caption: dueText(card), captionIsDue: card.due <= Date())
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .contentShape(Rectangle())
-            .onTapGesture { if let id = card.itemId { model.openItem(id) } }
-            .contextMenu {
-                Button(role: .destructive) {
-                    model.deleteCard(card)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                MarkdownInline(text: card.front)
+                    .textStyle(.body, .medium)
+                    .foregroundStyle(Theme.foreground)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(dueText(card))
+                    .textStyle(.small)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.mutedForeground)
+            }
+            if !card.back.isEmpty {
+                Rectangle().fill(Theme.hairline).frame(height: 1)
+                MarkdownView(text: card.back, showsCards: false)
+                    .textStyle(.body)
+                    .foregroundStyle(Theme.mutedForeground)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Theme.fg(0.04), in: Theme.controlShape)
+        .contentShape(Theme.controlShape)
+        .padding(.vertical, 3)
+        .contextMenu {
+            if let id = card.itemId {
+                Button {
+                    model.openItem(id)
                 } label: {
-                    MenuLabel("Delete card", .trash, destructive: true)
+                    MenuLabel("Open item", .arrowRight)
                 }
             }
+            Button(role: .destructive) {
+                model.deleteCard(card)
+            } label: {
+                MenuLabel("Delete card", .trash, destructive: true)
+            }
+        }
     }
 
     /// Relative to now: "Due 3d ago" for what is overdue, "Due in 4d" for what is

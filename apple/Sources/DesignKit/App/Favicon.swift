@@ -45,9 +45,6 @@ public struct Favicon: View {
     }
 }
 
-private let paperTitle = Theme.dynamic(oklch(0.21, 0.006, 285), oklch(0.21, 0.006, 285))
-private let paperLine = Theme.dynamic(oklch(0.87, 0.006, 286), oklch(0.87, 0.006, 286))
-
 /// The id of a YouTube video URL, or nil.
 func youtubeVideoID(_ url: String) -> String? {
     guard let parsed = URL(string: url), var host = parsed.host?.lowercased() else { return nil }
@@ -66,10 +63,11 @@ func youtubeVideoID(_ url: String) -> String? {
     return id.flatMap { isID(Substring($0)) ? $0 : nil }
 }
 
-/// The preview thumbnail for the roomiest row density: a YouTube thumbnail
-/// when the URL is a video, otherwise a "page" peeking up from a tinted tray
-/// (a stored first-page render, or a stylised title and lines), with a
-/// favicon badge in the corner.
+/// The preview thumbnail for the roomiest row density: a YouTube video's
+/// thumbnail, a stored preview image, or else the site's favicon on a quiet
+/// tile. A drawn page with the title on it repeated the title beside it and
+/// glared white in dark mode. No border and no badge: the domain is already
+/// under the title.
 public struct ItemThumbnail: View {
     let url: String
     let title: String
@@ -85,58 +83,28 @@ public struct ItemThumbnail: View {
         self.height = height
     }
 
+    private var imageURL: URL? {
+        if let id = youtubeVideoID(url) { return URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg") }
+        return previewImageURL
+    }
+
     public var body: some View {
         ZStack {
             Theme.fg(0.05)
-            if let id = youtubeVideoID(url), let thumb = URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg") {
-                CachedImage(url: thumb) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() } else { page }
+            if let imageURL {
+                CachedImage(url: imageURL) { phase in
+                    if let image = phase.image { image.resizable().scaledToFill() } else { favicon }
                 }
             } else {
-                page
+                favicon
             }
         }
         .frame(width: width, height: height)
-        .clipShape(Theme.shape(3))
-        .overlay(Theme.shape(3).strokeBorder(Theme.fg(0.05), lineWidth: 1))
-        .overlay(alignment: .bottomTrailing) {
-            Favicon(url: url, size: 12)
-                .clipShape(Theme.shape(2))
-                .frame(width: 16, height: 16)
-                .background(Theme.background.opacity(0.9), in: Theme.shape(3))
-                .overlay(Theme.shape(3).strokeBorder(Theme.fg(0.1), lineWidth: 1))
-                .padding(4)
-        }
+        .clipShape(Theme.shape(4))
+        .accessibilityHidden(true)
     }
 
-    /// The sheet of paper emerging from the tray.
-    private var page: some View {
-        GeometryReader { geometry in
-            let sheet = UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3)
-            ZStack(alignment: .topLeading) {
-                sheet.fill(Theme.paper)
-                    .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
-                if let previewImageURL {
-                    CachedImage(url: previewImageURL) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
-                    }
-                    .clipShape(sheet)
-                } else {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title.trimmingCharacters(in: .whitespaces).isEmpty ? "Untitled" : title)
-                            .font(Typography.sans(6, .semibold))
-                            .foregroundStyle(paperTitle)
-                            .lineLimit(2)
-                        Capsule().fill(paperLine).frame(height: 2).padding(.top, 2)
-                        Capsule().fill(paperLine).frame(width: geometry.size.width * 0.88 - 12, height: 2)
-                        Capsule().fill(paperLine).frame(width: geometry.size.width * 0.7 - 12, height: 2)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.top, 6)
-                }
-            }
-            .frame(width: geometry.size.width - 24, height: geometry.size.height * 1.3 - 8)
-            .offset(x: 12, y: 8)
-        }
+    private var favicon: some View {
+        Favicon(url: url, size: min(width, height) * 0.4)
     }
 }

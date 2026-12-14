@@ -76,9 +76,6 @@ public enum Theme {
 
     // MARK: Colours
 
-    /// The page as a plain white / near-black, for a thumbnail's paper.
-    public static let paper = dynamic(oklch(1, 0, 0), oklch(0.96, 0.002, 80))
-
     /// `foreground/[0.05]` and friends: the foreground at an alpha.
     public static func fg(_ opacity: Double) -> Color { foreground.opacity(opacity) }
 

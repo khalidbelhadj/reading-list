@@ -199,11 +199,11 @@ literal characters into syntax (`\*a\*` becoming italic).
 
 With a mouse attached, macOS's Automatic setting gives every scroll view the
 legacy bars: a permanent grey track that takes a gutter out of each list.
-The app answers NSScroller's preferred style with overlay
-(`Apps/Mac/OverlayScrollers.swift`), so bars are thin and appear only while
-scrolling or hovering. There is no per-window switch, and SwiftUI's scroll
-views give no handle on their NSScrollView, so it is the one class-method
-replacement in the app.
+The app sets its own `AppleShowScrollBars` preference to `WhenScrolling` at
+launch (`Apps/Mac/OverlayScrollers.swift`); the app's domain outranks the
+global one, so bars are thin and appear only while scrolling or hovering.
+Replacing `NSScroller.preferredScrollerStyle` was tried first and did not
+reach every SwiftUI scroll view: Settings kept a legacy gutter.
 
 ## Images are cached decoded, not loaded by AsyncImage
 

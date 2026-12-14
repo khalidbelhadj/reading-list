@@ -52,30 +52,17 @@ public struct Flashcard: View {
 public struct CardBlock: View {
     let front: String
     let back: String
-    /// On the label's right: when the card is next due, on the deck.
-    var caption: String?
-    /// The caption in the accent, for a card that is due.
-    var captionIsDue = false
 
-    public init(front: String, back: String, caption: String? = nil, captionIsDue: Bool = false) {
+    public init(front: String, back: String) {
         self.front = front
         self.back = back
-        self.caption = caption
-        self.captionIsDue = captionIsDue
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 4) {
-                // On the deck the caption replaces the label: every block there is a card.
-                if let caption {
-                    Text(caption)
-                        .monospacedDigit()
-                        .foregroundStyle(captionIsDue ? Theme.foreground : Theme.mutedForeground)
-                } else {
-                    Icon(.cards, size: 12)
-                    Text("Card")
-                }
+                Icon(.cards, size: 12)
+                Text("Card")
             }
             .textStyle(.micro, .medium)
             .foregroundStyle(Theme.mutedForeground)

@@ -40,8 +40,6 @@
         public var body: some View {
             VStack(spacing: 12) {
                 SearchField(text: $query, placeholder: "Search by name or keys")
-                    // On the rows' edges rather than the sections'.
-                    .padding(.horizontal, 12)
                 FadingScroll { list.padding(.bottom, 20) }
             }
             .padding(.horizontal, 20)
