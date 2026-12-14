@@ -26,6 +26,8 @@ public struct MenuLabel: View {
         } icon: {
             IconStore.menuImage(icon, tint: tint, tintName: destructive ? "destructive" : "tint", scheme: scheme)
         }
+        // macOS 27.2 shows a menu label's icon only when asked to.
+        .labelStyle(.titleAndIcon)
     }
 
     private var tint: Color? { destructive ? Theme.destructive : iconTint }
