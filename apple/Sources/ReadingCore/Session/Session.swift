@@ -64,16 +64,21 @@ public final class Session {
         switch event {
         case .initialSession, .signedIn, .tokenRefreshed, .userUpdated:
             guard let session else {
-                state = .signedOut
+                signedOut()
                 return
             }
             if case .signedIn(let account) = state, account.userId == session.user.id.uuidString.lowercased() { return }
             state = .signedIn(account(for: session))
         case .signedOut:
-            state = .signedOut
+            signedOut()
         default:
             break
         }
+    }
+
+    private func signedOut() {
+        state = .signedOut
+        SharedState.app.currentUserId = nil
     }
 
     private func account(for session: Supabase.Session) -> Account {
@@ -115,6 +120,6 @@ public final class Session {
         } catch {
             Self.logger.error("sign out failed: \(String(describing: error), privacy: .public)")
         }
-        state = .signedOut
+        signedOut()
     }
 }

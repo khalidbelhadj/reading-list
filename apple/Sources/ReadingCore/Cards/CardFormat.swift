@@ -104,6 +104,17 @@ public enum CardFormat {
         return lines.joined(separator: "\n")
     }
 
+    /// The notes without one card's block, by id (the deck's delete); nil when
+    /// no card has that id. A blank line left doubled by the removal is closed.
+    public static func removeCard(id: String, from notes: String) -> String? {
+        var lines = CardScanner.lines(of: notes)
+        guard let block = CardScanner.scan(lines).first(where: { $0.id == id }) else { return nil }
+        lines.removeSubrange(block.lines)
+        let index = block.lines.lowerBound
+        if index > 0, index < lines.count, lines[index - 1].isEmpty, lines[index].isEmpty { lines.remove(at: index) }
+        return lines.joined(separator: "\n")
+    }
+
     // MARK: Helpers
 
     /// The opening line with its id replaced (or added first), other

@@ -1,21 +1,26 @@
 import DesignKit
 import Features
+import NoteEditor
 import SwiftUI
 
 @main
 struct ReadingListiOSApp: App {
     private let route = DebugRoute.current
+    @State private var model = AppModel()
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if route.screen == "design" {
-                    DesignBoard()
+                if let screen = route.screen, screen.hasPrefix("design") {
+                    DesignBoard(selection: screen.split(separator: ":").dropFirst().first.map(String.init))
+                } else if let screen = route.screen, screen.hasPrefix("editor") {
+                    NoteEditorPlayground(variant: screen.split(separator: ":").dropFirst().first.map(String.init))
                 } else {
-                    Text("Reading List")
+                    RootView(model: model) { PhoneShell(model: model) }
                 }
             }
             .preferredColorScheme(route.appearance)
+            .onAppear { Haptics.prepare() }
         }
     }
 }

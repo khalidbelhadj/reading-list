@@ -17,6 +17,8 @@ let package = Package(
         .library(name: "DesignKit", targets: ["DesignKit"]),
         .library(name: "NoteEditor", targets: ["NoteEditor"]),
         .library(name: "Features", targets: ["Features"]),
+        .library(name: "ReadingIntents", targets: ["ReadingIntents"]),
+        .library(name: "ReadingWidgets", targets: ["ReadingWidgets"]),
     ],
     dependencies: [
         // Local database and full-text search.
@@ -69,6 +71,19 @@ let package = Package(
         .target(
             name: "Features",
             dependencies: ["ReadingCore", "DesignKit", "NoteEditor"]
+        ),
+        // App Intents (Shortcuts, Siri, Spotlight, widget buttons). Runs in the
+        // app and in the widget extension, so it reads and writes through
+        // ReadingCore only.
+        .target(
+            name: "ReadingIntents",
+            dependencies: ["ReadingCore"]
+        ),
+        // The widgets and the Control Center controls, as views over local data.
+        // The widget extension in Apps/Widgets is a thin bundle around this.
+        .target(
+            name: "ReadingWidgets",
+            dependencies: ["ReadingCore", "DesignKit", "ReadingIntents"]
         ),
         .testTarget(
             name: "ReadingCoreTests",

@@ -39,7 +39,42 @@ count and search update from the database observation. 600 ms after typing
 stops, `SyncEngine` sends the patch; the server saves it and reconciles its
 own card rows; Realtime tells the other devices, which pull.
 
+## Features: how the screens are laid out
+
+`Sources/Features` holds everything both apps share; `Apps/Mac` and
+`Apps/iOS` only supply the window, the navigation shell and the menu bar.
+
+- `App/`: `AppModel` (session, library, destination and back/forward history,
+  item actions), `RootView` (setup, first sync, or the shell the app passes
+  in, plus app-wide sheets, delete confirmation, notifications),
+  `DetailView` (item, deck or review), `Platform` (clipboard, open url).
+- `Commands/`: `AppCommands.all`, the one list of `Command`s (id, title,
+  shortcut, group, availability, run). The Mac menu bar is built from it
+  (`Apps/Mac/AppMenu.swift`); the palette and shortcuts page will be too.
+- `List/`: `PanelView` (iPhone side panel, a `List` with swipe actions and
+  long-press previews), `SidebarView` (Mac), shared `ItemListRow` and the
+  list and search queries on `AppModel`.
+- `Item/`: `ItemView` (editable title, link chip, `NoteEditorView` saved to
+  the library 300 ms after typing stops and on disappear, backlinks),
+  `ItemMenu`/`ItemMenuContent`, the iPhone in-app browser sheet.
+- `Review/`: `ReviewModel` (one run: fixed queue, skip, single-step Undo),
+  `ReviewStage` (flip, drag to rate, flying cards, keys), `ReviewScreen`
+  (notes beside the card on the Mac, in a sheet on iPhone), `DeckView`.
+- `Capture/`, `Settings/`, `Setup/`: the New sheet, the settings sheet,
+  welcome and first sync (`ASWebAuthenticationSession` for Google).
+
+A rating is written to `Library` one card late (when the next card is rated,
+the run ends, or the app leaves the foreground), so Undo can take the last
+one back before the server has seen it. The iPhone shell (`PhoneShell`) keeps
+the panel under the item view and pushes it aside with an edge swipe.
+
 ## Debugging and verification
+
+`-screen home|item:<id>|review[:revealed]|deck|capture|setup|first-sync|panel|search:<q>|settings`
+(and `flow`, a debug write-path run) with `-signin-dev` to sign in as the
+local dev user; `SHOT_ARGS=-signin-dev scripts/shot.sh ...` passes launch
+arguments through.
+
 
 Both apps accept `-screen <name>` to open straight onto a screen and
 `-appearance light|dark`, so `scripts/shot.sh` can capture any screen

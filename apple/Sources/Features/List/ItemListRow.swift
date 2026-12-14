@@ -1,0 +1,31 @@
+import DesignKit
+import ReadingCore
+import SwiftUI
+
+/// An item in the panel or the sidebar. iPhone: a big favicon and the title
+/// on one line with a trailing ellipsis, nothing else (a search match may
+/// show one quiet line). Mac: the dense one-line row.
+struct ItemListRow: View {
+    let item: Item
+    var selected = false
+    var snippet: String?
+    var cardCount = 0
+
+    var body: some View {
+        ItemRow(
+            title: item.title, domain: item.domain ?? "", url: item.url, storedFaviconURL: item.faviconUrl,
+            starred: item.starred && !Theme.isPhone, read: item.read, cardCount: Theme.isPhone ? 0 : cardCount,
+            density: Theme.isPhone ? .single : .compact, selected: selected, snippet: snippet)
+    }
+}
+
+extension View {
+    /// The context menu with the long-press preview, on rows.
+    func itemContextMenu(model: AppModel, item: Item) -> some View {
+        contextMenu {
+            ItemMenuContent(model: model, item: item, confirmsDelete: false)
+        } preview: {
+            ItemPreview(item: item, cardCount: model.cardCount(for: item.id))
+        }
+    }
+}

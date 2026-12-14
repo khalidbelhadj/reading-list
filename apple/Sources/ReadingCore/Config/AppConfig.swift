@@ -43,4 +43,20 @@ public struct AppConfig: Sendable, Equatable {
         let host = supabaseURL.host ?? ""
         return host == "localhost" || host == "127.0.0.1"
     }
+
+    /// Just the URL scheme, for processes that only build deep links
+    /// (widgets): the plist key or environment, else the build's default.
+    public static func urlScheme(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        info: [String: Any] = Bundle.main.infoDictionary ?? [:]
+    ) -> String {
+        if let scheme = environment["RL_URL_SCHEME"] ?? (info["RLURLScheme"] as? String), !scheme.isEmpty {
+            return scheme
+        }
+        #if DEBUG
+            return "readinglist-app-dev"
+        #else
+            return "readinglist-app"
+        #endif
+    }
 }

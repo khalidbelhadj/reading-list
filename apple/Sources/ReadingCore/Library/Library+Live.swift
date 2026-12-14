@@ -25,7 +25,19 @@ extension Library {
             remoteChanges: RealtimeFeed.changes(client: client, userId: account.userId, ownOrigin: account.syncOrigin),
             reporter: reporter)
         library.attach(engine)
+        library.reloadsWidgets = true
+        SharedState.app.currentUserId = account.userId
+        WidgetReload.request()
         Task { await engine.start() }
         return library
+    }
+
+    /// The signed-in user's library with no sync, for intents that run
+    /// outside the app (widget buttons, Shortcuts). Writes land in the
+    /// database and the outbox; the app sends them the next time it syncs.
+    /// Nil when nobody has signed in on this device.
+    public static func openLocal(state: SharedState = .app) -> Library? {
+        guard let userId = state.currentUserId, let store = try? LocalStore(userId: userId) else { return nil }
+        return Library(store: store)
     }
 }

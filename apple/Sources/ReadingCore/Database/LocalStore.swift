@@ -13,13 +13,41 @@ public final class LocalStore: Sendable {
     /// share extension read the same data; Application Support when there is
     /// no container (tests, unsigned builds). One file per user id.
     public convenience init(userId: String) throws {
+        let base = Self.directory()
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        try self.init(path: Self.fileURL(userId: userId).path)
+    }
+
+    /// Opens a user's existing file for reading only (widgets, intents that
+    /// only look): never creates, migrates or writes, and returns nil when
+    /// the app has not made the file yet or it cannot be read.
+    public convenience init?(readingUserId userId: String) {
+        self.init(readingPath: Self.fileURL(userId: userId).path)
+    }
+
+    public convenience init?(readingPath path: String) {
+        guard FileManager.default.fileExists(atPath: path) else { return nil }
+        var configuration = Configuration()
+        configuration.readonly = true
+        configuration.busyMode = .timeout(2)
+        guard let pool = try? DatabasePool(path: path, configuration: configuration) else { return nil }
+        self.init(readOnlyWriter: pool)
+    }
+
+    static func directory() -> URL {
         let fileManager = FileManager.default
-        let base =
-            fileManager.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroup)
-            ?? fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        // An unsigned build is handed a container url it cannot write to.
+        if let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroup),
+            (try? fileManager.createDirectory(at: container, withIntermediateDirectories: true)) != nil
+        {
+            return container
+        }
+        return fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: Bundle.main.bundleIdentifier ?? "ReadingList")
-        try fileManager.createDirectory(at: base, withIntermediateDirectories: true)
-        try self.init(path: base.appending(path: "library-\(userId).sqlite").path)
+    }
+
+    static func fileURL(userId: String) -> URL {
+        directory().appending(path: "library-\(userId).sqlite")
     }
 
     public convenience init(path: String) throws {
@@ -36,6 +64,10 @@ public final class LocalStore: Sendable {
     private init(writer: any DatabaseWriter) throws {
         self.writer = writer
         try Schema.migrator().migrate(writer)
+    }
+
+    private init(readOnlyWriter: any DatabaseWriter) {
+        writer = readOnlyWriter
     }
 
     /// One write transaction. Synchronous so the sync engine can call it from

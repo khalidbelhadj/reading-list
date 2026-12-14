@@ -62,6 +62,17 @@ targets:
     templates: [App]
     platform: iOS
     sources: [Apps/iOS]
+    dependencies:
+      - target: ReadingListWidgets
+        embed: true
+      - package: ReadingList
+        product: ReadingIntents
+      - package: ReadingList
+        product: ReadingWidgets
+    entitlements:
+      path: build/generated/iOS.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.khalidbelhadj.readinglist]
     info:
       path: build/generated/iOS-Info.plist
       properties:
@@ -74,3 +85,36 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.ios
         PRODUCT_NAME: Reading List
         TARGETED_DEVICE_FAMILY: "1"
+  # The widgets, Lock Screen widgets and Control Center controls. A thin
+  # bundle around the ReadingWidgets package target; it reads the app's
+  # database through the App Group.
+  ReadingListWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Apps/Widgets]
+    dependencies:
+      - package: ReadingList
+        product: ReadingWidgets
+      - package: ReadingList
+        product: ReadingIntents
+      - package: ReadingList
+        product: ReadingCore
+      - package: ReadingList
+        product: DesignKit
+    entitlements:
+      path: build/generated/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.khalidbelhadj.readinglist]
+    info:
+      path: build/generated/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: Reading List
+        RLURLScheme: $(RL_URL_SCHEME)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.ios.widgets
+        PRODUCT_NAME: ReadingListWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES

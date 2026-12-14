@@ -70,3 +70,19 @@ Generated from `openapi/openapi.json`. The apps use: list items, create item,
 update item, delete item, set read, list flashcards, rate card, get and patch
 settings, page title, storage upload, version. The AI endpoints
 (semantic search, re-index) are not used.
+
+## What the widgets and intents read
+
+The app writes the signed-in user's id to the App Group's `UserDefaults`
+(`SharedState.currentUserId`, set in `Library.open`, cleared on sign-out).
+Widgets and intents find the database file with it and open it through
+`LibraryReader` (read-only, never creates or migrates) or, to write,
+`Library.openLocal()` (no sync: writes land in the outbox and the app sends
+them the next time it syncs). The review widget's "answer shown" flag is in
+the same defaults (`revealedCardId`). `Library.syncNow()` re-reads the file
+first, since other processes' writes are invisible to the observation.
+The app asks for widget and control rebuilds (`WidgetReload`, debounced)
+whenever its items or cards change.
+
+Deep links: `<scheme>://review`, `<scheme>://capture`, `<scheme>://item/<id>`
+(`DeepLink` parses and builds them).

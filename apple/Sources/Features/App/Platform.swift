@@ -1,0 +1,55 @@
+import SwiftUI
+
+#if os(macOS)
+    import AppKit
+#else
+    import UIKit
+#endif
+
+/// The few places the two platforms differ for the shared screens.
+@MainActor
+enum Platform {
+    static func copy(_ text: String) {
+        #if os(macOS)
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+        #else
+            UIPasteboard.general.string = text
+        #endif
+    }
+
+    /// A link on the clipboard, if there is one.
+    static func clipboardLink() -> URL? {
+        #if os(macOS)
+            let text = NSPasteboard.general.string(forType: .string)
+        #else
+            guard UIPasteboard.general.hasURLs || UIPasteboard.general.hasStrings else { return nil }
+            let text = UIPasteboard.general.string
+        #endif
+        return text.flatMap(LinkText.url(from:))
+    }
+
+    /// Opens a url outside the app; `completion` says whether anything took it.
+    static func open(_ url: URL, completion: @escaping @MainActor (Bool) -> Void = { _ in }) {
+        #if os(macOS)
+            completion(NSWorkspace.shared.urlForApplication(toOpen: url) != nil && NSWorkspace.shared.open(url))
+        #else
+            UIApplication.shared.open(url, options: [:]) { success in Task { @MainActor in completion(success) } }
+        #endif
+    }
+}
+
+/// Turns what was typed or pasted into a link to save.
+enum LinkText {
+    static func url(from text: String) -> URL? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.contains(where: \.isWhitespace) else { return nil }
+        if let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+            url.host?.isEmpty == false
+        {
+            return url
+        }
+        guard trimmed.contains("."), !trimmed.contains("://") else { return nil }
+        return URL(string: "https://" + trimmed).flatMap { $0.host?.contains(".") == true ? $0 : nil }
+    }
+}

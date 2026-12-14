@@ -25,7 +25,9 @@ for now.
 | `DesignKit` | Tokens, type, icons, sounds, base and app components, demos | SwiftUI only. Never `ReadingCore`: components take plain values. |
 | `NoteEditor` | The TextKit 2 notes editor and its card blocks | `ReadingCore`, `DesignKit` |
 | `Features` | Screens both apps share | `ReadingCore`, `DesignKit`, `NoteEditor` |
-| `Apps/Mac`, `Apps/iOS` | Window, navigation shell, app lifecycle | everything above |
+| `ReadingIntents` | App Intents, entities and shortcuts (run in the app and the widget extension) | `ReadingCore`. Never SwiftUI. |
+| `ReadingWidgets` | Widgets, Lock Screen widgets, Control Center controls, the widget gallery | `ReadingCore`, `DesignKit`, `ReadingIntents` |
+| `Apps/Mac`, `Apps/iOS`, `Apps/Widgets` | Window, navigation shell, app lifecycle | everything above |
 
 `scripts/lint.sh` fails when an import breaks this table.
 

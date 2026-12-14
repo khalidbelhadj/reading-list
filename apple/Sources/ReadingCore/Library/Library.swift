@@ -23,6 +23,9 @@ public final class Library {
     @ObservationIgnored public let notices: AsyncStream<Notice>
     @ObservationIgnored private let noticeContinuation: AsyncStream<Notice>.Continuation
     @ObservationIgnored let store: LocalStore
+    /// Set for the app's own library: changes ask the system to rebuild the
+    /// widgets (debounced). Off for previews, tests and intents.
+    @ObservationIgnored var reloadsWidgets = false
     @ObservationIgnored var engine: SyncEngine?
     @ObservationIgnored let now: @Sendable () -> Date
     @ObservationIgnored private var cardCounts: [String: Int] = [:]
@@ -63,6 +66,9 @@ public final class Library {
 
     /// Pull and push now (the app came to the foreground, pull to refresh).
     public func syncNow() async {
+        // Widgets and intents write to the same file from other processes,
+        // which the observation cannot see.
+        reload()
         await engine?.syncNow()
     }
 
@@ -104,7 +110,10 @@ public final class Library {
                 do {
                     for try await value in values {
                         guard let self else { return }
-                        if value != items { items = value }
+                        if value != items {
+                            items = value
+                            if reloadsWidgets { WidgetReload.request() }
+                        }
                     }
                 } catch { Self.logger.error("items observation ended: \(String(describing: error), privacy: .public)") }
             })
@@ -115,6 +124,7 @@ public final class Library {
                     for try await value in values {
                         guard let self else { return }
                         assign(cards: value)
+                        if reloadsWidgets { WidgetReload.request() }
                     }
                 } catch { Self.logger.error("cards observation ended: \(String(describing: error), privacy: .public)") }
             })

@@ -7,9 +7,14 @@ public struct SearchField: View {
     @Binding var text: String
     var placeholder = "Search"
     var onSubmit: () -> Void = {}
+    /// Changes to ask the field to take focus (the Find command).
+    var focusToken = 0
     @FocusState private var focused: Bool
 
-    public init(text: Binding<String>, placeholder: String = "Search", onSubmit: @escaping () -> Void = {}) {
+    public init(
+        text: Binding<String>, placeholder: String = "Search", focusToken: Int = 0, onSubmit: @escaping () -> Void = {}
+    ) {
+        self.focusToken = focusToken
         _text = text
         self.placeholder = placeholder
         self.onSubmit = onSubmit
@@ -28,6 +33,7 @@ public struct SearchField: View {
             .focusEffectDisabled()
             .focused($focused)
             .onSubmit(onSubmit)
+            .onChange(of: focusToken) { focused = true }
             if !text.isEmpty {
                 Button {
                     text = ""

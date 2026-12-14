@@ -159,4 +159,10 @@ struct CardFormatTests {
         let notes = "# Title\n\n```card id=a1\nq\n---\na\n```\n\nText"
         #expect(CardFormat.normalizeIds(notes) == notes)
     }
+
+    @Test func removingACardKeepsTheRestOfTheNotes() {
+        let notes = "Intro\n\n```card id=aaaa1111\nQ\n---\nA\n```\n\nOutro"
+        #expect(CardFormat.removeCard(id: "aaaa1111", from: notes) == "Intro\n\nOutro")
+        #expect(CardFormat.removeCard(id: "missing", from: notes) == nil)
+    }
 }

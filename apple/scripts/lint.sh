@@ -23,6 +23,8 @@ for forbidden in SwiftUI AppKit UIKit DesignKit NoteEditor Features; do check_im
 for forbidden in ReadingCore ReadingAPI NoteEditor Features Supabase GRDB; do check_import DesignKit $forbidden; done
 for forbidden in Features; do check_import NoteEditor $forbidden; done
 for forbidden in ReadingAPI Supabase GRDB; do check_import Features $forbidden; done
+for forbidden in SwiftUI DesignKit NoteEditor Features ReadingAPI Supabase GRDB; do check_import ReadingIntents $forbidden; done
+for forbidden in NoteEditor Features ReadingAPI Supabase GRDB; do check_import ReadingWidgets $forbidden; done
 
 # Size budget: 400 lines per file (generated files exempt).
 for file in $swift_files; do

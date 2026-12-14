@@ -2,14 +2,17 @@ import SwiftUI
 
 /// Launch arguments for opening an app straight onto a screen, so
 /// `scripts/shot.sh` can capture any screen repeatably:
-/// `-screen design`, `-screen item:<id>`, `-appearance dark`.
+/// `-screen home|item:<id or first>|review|review:revealed|deck|capture|setup|first-sync|panel|search:<query>|settings`,
+/// `-appearance dark`, and `-signin-dev` (debug builds: sign in as the local
+/// dev user when signed out, so shots run unattended).
 public struct DebugRoute: Sendable, Equatable {
     public let screen: String?
     public let appearance: ColorScheme?
+    public let signInDev: Bool
 
     public static let current = DebugRoute(arguments: ProcessInfo.processInfo.arguments)
 
-    init(arguments: [String]) {
+    public init(arguments: [String]) {
         func value(after flag: String) -> String? {
             guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else {
                 return nil
@@ -22,5 +25,19 @@ public struct DebugRoute: Sendable, Equatable {
         case "light": appearance = .light
         default: appearance = nil
         }
+        #if DEBUG
+            signInDev = arguments.contains("-signin-dev")
+        #else
+            signInDev = false
+        #endif
+    }
+
+    /// The screen's name before any `:`.
+    public var name: String? { screen?.split(separator: ":", maxSplits: 1).first.map(String.init) }
+
+    /// What follows the first `:`.
+    public var argument: String? {
+        guard let screen, let colon = screen.firstIndex(of: ":") else { return nil }
+        return String(screen[screen.index(after: colon)...])
     }
 }

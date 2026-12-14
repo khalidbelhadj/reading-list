@@ -2,8 +2,10 @@ import SwiftUI
 
 /// How much an item row shows: `compact` is one line (the Mac's dense list),
 /// `comfortable` adds the domain beneath (the iPhone default), `preview`
-/// adds a thumbnail.
-public enum ItemRowDensity: String, CaseIterable, Sendable { case compact, comfortable, preview }
+/// adds a thumbnail. `single` is the iPhone panel's row: a big favicon and
+/// the title on one line with a trailing ellipsis, nothing beneath it except
+/// an optional one-line `snippet` (a search match).
+public enum ItemRowDensity: String, CaseIterable, Sendable { case compact, comfortable, preview, single }
 
 /// An item in a list: favicon, title, domain, and the little state it
 /// carries (starred gold star, a muted read row, how many flashcards it
@@ -20,12 +22,13 @@ public struct ItemRow: View {
     var meta: String?
     var density: ItemRowDensity = .compact
     var selected = false
+    var snippet: String?
     @State private var hovering = false
 
     public init(
         title: String, domain: String, url: String, storedFaviconURL: String? = nil, starred: Bool = false,
         read: Bool = false, cardCount: Int = 0, meta: String? = nil, density: ItemRowDensity = .compact,
-        selected: Bool = false
+        selected: Bool = false, snippet: String? = nil
     ) {
         self.title = title
         self.domain = domain
@@ -37,6 +40,7 @@ public struct ItemRow: View {
         self.meta = meta
         self.density = density
         self.selected = selected
+        self.snippet = snippet
     }
 
     private var displayTitle: String { title.isEmpty ? "Untitled" : title }
@@ -48,7 +52,12 @@ public struct ItemRow: View {
                 Text(displayTitle)
                     .textStyle(.body)
                     .modifier(TitleLines(density: density))
-                if density != .compact { detail }
+                if let snippet, density == .single || density == .compact {
+                    Text(snippet).textStyle(Theme.isPhone ? .small : .micro).foregroundStyle(Theme.mutedForeground)
+                        .lineLimit(1)
+                } else if density != .compact, density != .single {
+                    detail
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing
@@ -56,7 +65,7 @@ public struct ItemRow: View {
         .foregroundStyle(Theme.foreground)
         .padding(.horizontal, Theme.isPhone ? 12 : 8)
         .padding(.vertical, verticalPadding)
-        .frame(minHeight: density == .compact ? Theme.listRowHeight : nil)
+        .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 52 : nil)
         .background(selected ? Theme.fg(0.07) : hovering ? Theme.fg(0.05) : .clear, in: Theme.controlShape)
         .opacity(read ? 0.5 : 1)
         .contentShape(Theme.controlShape)
@@ -65,8 +74,9 @@ public struct ItemRow: View {
 
     private var verticalPadding: CGFloat {
         switch density {
-        case .compact: 0
+        case .compact: snippet == nil ? 0 : 4
         case .comfortable: Theme.isPhone ? 10 : 6
+        case .single: 6
         case .preview: 6
         }
     }
@@ -78,6 +88,8 @@ public struct ItemRow: View {
             Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 20 : 14)
         case .comfortable:
             Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 24 : 18)
+        case .single:
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: 24)
         case .preview:
             ItemThumbnail(url: url, title: title)
         }
@@ -128,6 +140,8 @@ private struct TitleLines: ViewModifier {
     func body(content: Content) -> some View {
         if density == .compact {
             content.fadeRight()
+        } else if density == .single {
+            content.lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
         } else {
             content.lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
         }

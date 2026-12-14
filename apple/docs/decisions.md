@@ -149,3 +149,27 @@ lines and the blocks whose extent changed (`DirtyRegions`).
   Markers reveal only while the editor has focus. After restyling, the dirty
   lines' layout is invalidated explicitly: without it iOS kept stale fragments
   (no card surface, no bullets) after programmatic edits.
+
+## Widgets: ReadingCore imports WidgetKit (for the reload call only)
+
+`WidgetReload` calls `WidgetCenter` under `canImport(WidgetKit)` so the app's
+own `Library` can ask for rebuilds with no hook in the shells. WidgetKit is not
+used for any view; ReadingCore still draws nothing.
+
+## Widget buttons rate cards from the extension
+
+Review's Show answer and Again/Good run as App Intents in the widget
+extension, writing through `Library.openLocal()` into the shared database.
+No sync runs there; the outbox drains when the app next opens. A rating is
+skipped if the card is no longer due (rated elsewhere meanwhile).
+
+## 12. Review ratings are written one card late
+
+Undo must not leave the server with a rating the person took back, and the
+API has no way to set a card's schedule. So `ReviewModel` holds the last
+rating and writes it to `Library` when the next card is rated, the run ends
+or the app goes to the background. **Cost:** Undo goes back one step only; a
+rating is lost if the app is killed on the last card before the summary is
+left. Restoring a deleted item (the Undo on delete) re-creates it on the
+server with new cards, so the card schedules are kept locally only until the
+next pull.

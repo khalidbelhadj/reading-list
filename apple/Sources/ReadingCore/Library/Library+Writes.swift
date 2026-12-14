@@ -76,6 +76,27 @@ extension Library {
         }
     }
 
+    /// Brings back an item just deleted (the Undo on a delete): the same id,
+    /// notes and flags, and the cards' schedules as they were. The server
+    /// gets a fresh create, so its copy of the cards starts new.
+    public func restore(_ item: Item, cards: [Card] = []) {
+        commit { db, now in
+            var restored = item
+            restored.baseNotes = nil
+            restored.baseUpdatedAt = nil
+            try restored.insert(db)
+            if let notes = restored.notes { try CardSync.reconcile(db, itemId: item.id, notes: notes, now: now) }
+            for card in cards { try card.save(db) }
+            try LocalStore.append(
+                db, .createItem, item.id,
+                CreateItemPayload(id: item.id, url: item.url, title: item.title, notes: item.notes), now: now)
+            let flags = ItemPatch(
+                starred: item.starred ? true : nil, read: item.read ? true : nil,
+                hiddenFromReview: item.hiddenFromReview ? true : nil)
+            if !flags.isEmpty { try LocalStore.append(db, .updateItem, item.id, flags, now: now) }
+        }
+    }
+
     /// Adds a card block to the end of an item's notes and returns its id.
     @discardableResult
     public func makeCard(in itemId: String, front: String, back: String) -> String {
