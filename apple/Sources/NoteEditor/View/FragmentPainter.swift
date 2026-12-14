@@ -31,7 +31,9 @@ struct FragmentPainter {
             }
         case .code:
             fillSurface(EditorColors.codeSurface, edge: nil)
-            if decoration.part == .top, !decoration.revealed, let label = decoration.label {
+            if decoration.part == .top || decoration.part == .single, !decoration.revealed,
+                let label = decoration.label
+            {
                 drawLabel(label, rightAligned: true)
             }
         case nil:
@@ -41,11 +43,18 @@ struct FragmentPainter {
 
     private func fillSurface(_ fill: PlatformColor, edge: PlatformColor?) {
         context.saveGState()
-        context.clip(to: bounds)
+        // Each row of a block reaches a point down under the next one: drawn
+        // edge to edge, fractional row heights left hairline seams. Only down,
+        // since the next row draws above it; reaching up would cover the
+        // selection the row above painted.
+        var clip = bounds
+        if decoration.part != .bottom, decoration.part != .single { clip.size.height += 1 }
+        context.clip(to: clip)
         // A rounded rectangle taller than the fragment, clipped, rounds only
         // the outer corners of the block's first and last paragraphs.
         var shape = bounds
         switch decoration.part {
+        case .single: break
         case .top: shape.size.height += radius * 2
         case .bottom:
             shape.origin.y -= radius * 2

@@ -147,11 +147,35 @@
         override func draw(_ dirtyRect: NSRect) {
             super.draw(dirtyRect)
             guard string.isEmpty, !placeholder.isEmpty else { return }
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: EditorFonts.font(FontSpec(size: EditorScale.body)),
-                .foregroundColor: EditorColors.marker,
-            ]
-            placeholder.draw(at: textContainerOrigin, withAttributes: attributes)
+            let font = EditorFonts.font(FontSpec(size: EditorScale.body))
+            let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: EditorColors.marker]
+            // On the empty line's baseline, where the caret and the first typed letter sit.
+            let baseline = textContainerOrigin.y + EditorScale.bodyLineHeight + font.descender
+            placeholder.draw(
+                at: NSPoint(x: textContainerOrigin.x, y: baseline - font.ascender), withAttributes: attributes)
+        }
+
+        override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
+            super.drawInsertionPoint(in: caretRect(around: rect), color: color, turnedOn: flag)
+        }
+
+        override func updateInsertionPointStateAndRestartTimer(_ restartFlag: Bool) {
+            super.updateInsertionPointStateAndRestartTimer(restartFlag)
+            fitInsertionIndicator()
+        }
+
+        override func layout() {
+            super.layout()
+            fitInsertionIndicator()
+        }
+
+        override func handleTextCheckingResults(
+            _ results: [NSTextCheckingResult], forRange range: NSRange, types checkingTypes: NSTextCheckingTypes,
+            options: [NSSpellChecker.OptionKey: Any] = [:], orthography: NSOrthography, wordCount: Int
+        ) {
+            super.handleTextCheckingResults(
+                results.filter { !isSyntax($0.range) }, forRange: range, types: checkingTypes, options: options,
+                orthography: orthography, wordCount: wordCount)
         }
 
         /// Scrolls to the first match of a search and selects it, with the

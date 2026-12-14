@@ -149,6 +149,23 @@ lines and the blocks whose extent changed (`DirtyRegions`).
   Markers reveal only while the editor has focus. After restyling, the dirty
   lines' layout is invalidated explicitly: without it iOS kept stale fragments
   (no card surface, no bullets) after programmatic edits.
+- **Card and code rows paint the selection themselves (Mac).** NSTextView
+  draws its selection behind the layout fragments, so an opaque surface hid
+  it. Each block row paints the selected part of its text over its surface,
+  pre-blended to an opaque colour so neighbouring rows meet without a seam,
+  and the engine invalidates the block rows an old or new selection touches.
+  Surfaces reach a point down under the next row for the same reason.
+- **The caret is fitted to its text**, 1.2em around the baseline, from the
+  font beside it that is not a hidden marker. Lines are set taller than
+  their text, and the system sizes the caret to the line (and to a marker's
+  0.01pt font beside one). On the Mac this resizes the system's
+  `NSTextInsertionIndicator` each time it is placed; `drawInsertionPoint` is
+  no longer called.
+- **Rows never change height when their syntax shows**: fences, card rows
+  and rules keep one height, and a shown "- " is kerned to the dot's hang, so
+  moving the caret never moves the text. Return after an opening fence with
+  no closing one closes it; an unclosed block's surface still closes at its
+  last line.
 
 ## Widgets: ReadingCore imports WidgetKit (for the reload call only)
 

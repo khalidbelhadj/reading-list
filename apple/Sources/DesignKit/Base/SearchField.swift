@@ -11,12 +11,15 @@ public struct SearchField: View {
     var focusToken = 0
     var focusesOnAppear = false
     var onFocusLost: () -> Void = {}
+    var onFocusChange: (Bool) -> Void = { _ in }
     @FocusState private var focused: Bool
 
     public init(
         text: Binding<String>, placeholder: String = "Search", focusToken: Int = 0, focusesOnAppear: Bool = false,
-        onSubmit: @escaping () -> Void = {}, onFocusLost: @escaping () -> Void = {}
+        onSubmit: @escaping () -> Void = {}, onFocusLost: @escaping () -> Void = {},
+        onFocusChange: @escaping (Bool) -> Void = { _ in }
     ) {
+        self.onFocusChange = onFocusChange
         self.focusToken = focusToken
         self.focusesOnAppear = focusesOnAppear
         self.onFocusLost = onFocusLost
@@ -39,7 +42,10 @@ public struct SearchField: View {
             .focused($focused)
             .onSubmit(onSubmit)
             .onChange(of: focusToken) { focused = true }
-            .onChange(of: focused) { if !focused { onFocusLost() } }
+            .onChange(of: focused) {
+                onFocusChange(focused)
+                if !focused { onFocusLost() }
+            }
             .onAppear { if focusesOnAppear { focused = true } }
             if !text.isEmpty {
                 Button {

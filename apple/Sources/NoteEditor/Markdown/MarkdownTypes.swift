@@ -80,7 +80,8 @@ struct Marker: Equatable {
 /// What a layout fragment draws behind or beside a paragraph's text.
 struct BlockDecoration: Hashable {
     enum Container: Hashable { case card, code }
-    enum Part: Hashable { case top, middle, divider, bottom }
+    /// `single`: a block of one line (an unclosed fence just typed), rounded all round.
+    enum Part: Hashable { case top, middle, divider, bottom, single }
     enum Glyph: Hashable {
         case bullet
         case task(checked: Bool)
@@ -112,6 +113,9 @@ struct LineStyling: Equatable {
 enum Metrics {
     static let cardInset: CGFloat = 14
     static let codeInset: CGFloat = 12
+    /// A fence row outside a card (a code block's first and last row, and a
+    /// card's closing row): its padding when hidden, room for the faded fence when shown.
+    static let fenceRowHeight: CGFloat = 20
     static let listIndent: CGFloat = 20
     static let listHang: CGFloat = 20
     static let taskHang: CGFloat = 26

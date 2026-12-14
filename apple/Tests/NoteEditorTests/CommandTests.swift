@@ -96,6 +96,16 @@ struct ListCommandTests {
         return show(run(text, selection, body))
     }
 
+    @Test func returnClosesAJustTypedFence() {
+        let close: (EditorContext) -> EditorEdit? = { FenceCommands.closeOnReturn(in: $0) }
+        #expect(command("text\n```java|", close) == "text\n```java\n|\n```")
+        #expect(command("~~~~|\nafter", close) == "~~~~\n|\n~~~~\nafter")
+        // Already closed, not at the line's end, or a card: Return is left to the rest.
+        #expect(command("```|\ncode\n```", close) == "nil")
+        #expect(command("``|`java", close) == "nil")
+        #expect(command("```card|", close) == "nil")
+    }
+
     @Test func returnContinuesBullets() {
         #expect(command("- one|") { ListCommands.returnKey(in: $0) } == "- one\n- |")
     }

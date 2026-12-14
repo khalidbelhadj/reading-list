@@ -13,6 +13,8 @@ final class EditorEngine {
     private var document = MarkdownParser.parse("")
     private var pendingEdit: (range: NSRange, replacementLength: Int)?
     private var revealedRange: NSRange?
+    /// The selection the block rows were last drawn with (they paint it themselves).
+    private var paintedSelection = NSRange(location: 0, length: 0)
     private var isStyling = false
     /// True while a command's own edit is going through the text view, so the
     /// key handlers do not intercept it again.
@@ -65,6 +67,8 @@ final class EditorEngine {
         if reveal.map(revealRange(for:)) != revealedRange {
             restyle(revealedRange.map { [$0] } ?? [], reveal: reveal, text: text)
         }
+        repaintBlocks(touching: [paintedSelection, host.selection], text: text)
+        paintedSelection = host.selection
         host.setTypingAttributes(
             StyleApplier.typingAttributes(
                 forLine: document.lineIndex(at: host.selection.location), document: document, revealed: true))
@@ -101,6 +105,22 @@ final class EditorEngine {
             let start = document.lines[first].fullRange.location
             host.invalidateLayout(NSRange(location: start, length: NSMaxRange(document.lines[last].fullRange) - start))
         }
+    }
+
+    /// Card and code rows draw the selection over their own surface, so a
+    /// selection change must redraw the rows it leaves and the ones it reaches.
+    private func repaintBlocks(touching selections: [NSRange], text: NSString) {
+        guard let host else { return }
+        var low = Int.max
+        var high = Int.min
+        for selection in selections where selection.length > 0 && NSMaxRange(selection) <= text.length {
+            for index in document.lineIndices(touching: selection) where document.lines[index].block != nil {
+                low = min(low, document.lines[index].fullRange.location)
+                high = max(high, NSMaxRange(document.lines[index].fullRange))
+            }
+        }
+        guard low < high else { return }
+        host.invalidateLayout(NSRange(location: low, length: high - low))
     }
 
     // MARK: Reveal
@@ -194,7 +214,9 @@ final class EditorEngine {
     func deleteCard() { run { CardCommands.delete(in: $0) } }
     func unwrapCard() { run { CardCommands.unwrap(in: $0) } }
 
-    func handleReturn() -> Bool { run { ListCommands.returnKey(in: $0) } }
+    func handleReturn() -> Bool {
+        run { FenceCommands.closeOnReturn(in: $0) ?? ListCommands.returnKey(in: $0) }
+    }
     func handleTab(backward: Bool) -> Bool { run { ListCommands.tab(backward: backward, in: $0) } }
     func handleBackspace() -> Bool { run { ListCommands.backspace(in: $0) } }
     func pasteURL(_ url: String) -> Bool { run { InlineCommands.linkSelection(to: url, in: $0) } }

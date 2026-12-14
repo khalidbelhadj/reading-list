@@ -56,6 +56,8 @@ public final class AppModel {
     /// iPhone: the side panel is open.
     public var isPanelOpen = false
     public var searchQuery = ""
+    /// iPhone: search has the whole screen (the field sits on the keyboard).
+    public var isSearchActive = false
     /// Bumped to ask the search field to take focus.
     public private(set) var searchFocusToken = 0
     /// Mac: bumped to move the keyboard into the sidebar's list, or into the open page's list.
@@ -203,6 +205,12 @@ public final class AppModel {
         isPanelOpen = true
         isSidebarVisible = true
         searchFocusToken += 1
+    }
+
+    /// iPhone: leaves full-screen search for the panel's lists.
+    public func endSearch() {
+        searchQuery = ""
+        isSearchActive = false
     }
 
     /// Mac: the keyboard goes to the sidebar's list (Escape from a page or the

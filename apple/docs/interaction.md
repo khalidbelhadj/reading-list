@@ -60,6 +60,11 @@ Modelled on the Claude iPhone app.
 - The notes editor fills the rest and runs to the bottom edge of the screen;
   only its last line stops above the home indicator. Its keyboard toolbar has bold, italic,
   list, task, make card and dismiss.
+- Typing in the notes never moves the text around the caret: syntax that
+  shows on the caret's line (a bullet's "- ", a block's fences) takes the room
+  its drawn form had. Return after a just-typed opening fence (```` ```java ````)
+  adds the closing fence and puts the caret inside. Selections show over cards
+  and code blocks like anywhere else.
 - **Make card** (also right-click, edit menu and ⌘⇧K): a selection that
   covers whole lines becomes the card's front in place; a selection inside a
   paragraph leaves the paragraph alone and puts the card right after it. The

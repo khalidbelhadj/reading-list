@@ -156,4 +156,16 @@ struct StylerTests {
         #expect(styling(text, line: 1).numberGutter.map { covered(text, $0) } == "12. ")
         #expect(styling("- bullet").numberGutter == nil)
     }
+
+    @Test func unclosedCodeBlockClosesItsSurface() {
+        func parts(_ text: String) -> [BlockDecoration.Part?] {
+            let document = MarkdownParser.parse(text as NSString)
+            return document.lines.indices.map {
+                MarkdownStyler.styling(forLine: $0, in: document, text: text as NSString).decoration?.part
+            }
+        }
+        #expect(parts("```java") == [.single])
+        #expect(parts("```\nlet a = 1") == [.top, .bottom])
+        #expect(parts("```\nlet a = 1\n```") == [.top, .middle, .bottom])
+    }
 }

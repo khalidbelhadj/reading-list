@@ -20,6 +20,10 @@ enum MarkdownStyler {
             styling.markers = [Marker(range: line.range, mode: .hideOffLine)]
         }
         styling.decoration = decoration(for: line, leading: leading, document: document)
+        if var block = styling.decoration, block.container == .code, unclosedEnd(of: line, in: document) == index {
+            block.part = block.part == .top ? .single : .bottom
+            styling.decoration = block
+        }
         return styling
     }
 
@@ -28,6 +32,7 @@ enum MarkdownStyler {
     static func leadingInset(of line: MarkdownLine) -> CGFloat {
         if line.inCard { return Metrics.cardInset }
         if line.kind == .codeBody { return Metrics.codeInset }
+        if case .codeFence = line.kind { return Metrics.codeInset }
         return 0
     }
 
@@ -99,6 +104,17 @@ enum MarkdownStyler {
             break
         }
         return decoration == BlockDecoration() ? nil : decoration
+    }
+
+    /// The last line of the code block `line` is in, when that block has no
+    /// closing fence (it runs to the end of the text): its surface must still
+    /// close there.
+    private static func unclosedEnd(of line: MarkdownLine, in document: MarkdownDocument) -> Int? {
+        guard !line.inCard, let blockIndex = line.block, blockIndex < document.blocks.count else { return nil }
+        let last = document.blocks[blockIndex].lines.upperBound - 1
+        guard last >= 0, last < document.lines.count else { return nil }
+        if case .codeFence(opening: false, _) = document.lines[last].kind { return nil }
+        return last
     }
 
     private static func isCode(_ kind: LineKind) -> Bool {

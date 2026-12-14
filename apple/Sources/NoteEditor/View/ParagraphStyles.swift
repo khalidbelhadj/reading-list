@@ -73,20 +73,22 @@ enum LineAppearance {
             style.headIndent = leading + Metrics.quoteInset
         case .bullet, .task, .ordered:
             listIndents(for: line, leading: leading, revealed: revealed, into: style)
+        // Rows keep one height whether their syntax shows or not: moving the
+        // caret into a block must not move the text around it.
         case .rule:
-            fixed(revealed ? EditorScale.bodyLineHeight : 26, into: style)
+            fixed(26, into: style)
         case .codeBody:
             style.minimumLineHeight = EditorScale.codeLineHeight
             style.maximumLineHeight = EditorScale.codeLineHeight
         case .codeFence:
-            fixed(line.inCard ? EditorScale.codeLineHeight : (revealed ? 22 : 12), into: style)
+            fixed(line.inCard ? EditorScale.codeLineHeight : Metrics.fenceRowHeight, into: style)
             if !revealed { style.lineBreakMode = .byClipping }
         case .cardOpen:
-            fixed(revealed ? 30 : 32, into: style)
+            fixed(32, into: style)
         case .cardSeparator:
-            fixed(revealed ? 28 : 30, into: style)
+            fixed(30, into: style)
         case .cardClose:
-            fixed(revealed ? 28 : 12, into: style)
+            fixed(Metrics.fenceRowHeight, into: style)
         case .paragraph:
             break
         }
@@ -100,6 +102,7 @@ enum LineAppearance {
         switch line.kind {
         case .bullet:
             style.headIndent = base + Metrics.listHang
+            // Shown, the "- " fills the hang itself (StyleApplier kerns it to fit).
             style.firstLineHeadIndent = revealed ? base : base + Metrics.listHang
         case .task:
             style.headIndent = base + Metrics.taskHang

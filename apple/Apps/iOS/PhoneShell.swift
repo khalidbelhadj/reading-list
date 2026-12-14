@@ -2,20 +2,19 @@ import DesignKit
 import Features
 import SwiftUI
 
-/// The iPhone shell, modelled on the Claude app: the panel is a page that
-/// already lives to the left of the item view, and opening it pans across
-/// one wide canvas. The item view keeps its size and slides right by the
-/// panel's width; the panel moves with it, starting a little to the left and
-/// settling. An edge swipe opens it, tracking the finger one to one; a swipe
-/// left or a tap on the visible strip of the item view closes it.
+/// The iPhone shell, modelled on the Claude app: the panel and the page are
+/// one wide canvas, and opening the panel pans across it, both moving
+/// together on one spring. The page is shaped like the screen (its corners
+/// follow the display's), so sliding it looks like the screen itself moving
+/// aside. An edge swipe opens the panel, tracking the finger one to one; a
+/// swipe left or a tap on the visible strip of the page closes it. Search
+/// widens the panel to the whole screen, its field riding the keyboard.
 struct PhoneShell: View {
     @Bindable var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var dragX: CGFloat = 0
 
     private static let peek: CGFloat = 64
-    /// How far left of its resting place the closed panel waits, as a share of its width.
-    private static let parallax: CGFloat = 0.3
 
     private var spring: Animation {
         #if DEBUG
@@ -23,61 +22,90 @@ struct PhoneShell: View {
                 return .spring(duration: 2.4, bounce: 0)
             }
         #endif
-        return reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.38, bounce: 0)
+        return reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3)
     }
 
     var body: some View {
         GeometryReader { geometry in
-            let panelWidth = geometry.size.width - Self.peek
+            let width = geometry.size.width
+            // Searching, the panel takes the whole screen and the page goes off the edge.
+            let panelWidth = model.isSearchActive ? width : width - Self.peek
             let progress = min(max(((model.isPanelOpen ? panelWidth : 0) + dragX) / panelWidth, 0), 1)
+            let shift = (reduceMotion ? (progress > 0.5 ? 1 : 0) : progress) * panelWidth
             ZStack(alignment: .leading) {
                 PanelView(model: model)
                     .padding(.top, Self.windowInsets.top)
                     .padding(.bottom, Self.windowInsets.bottom)
                     .frame(width: panelWidth)
                     .frame(maxHeight: .infinity)
-                    .offset(x: reduceMotion ? 0 : -Self.parallax * panelWidth * (1 - progress))
+                    // One canvas: the panel moves exactly as far as the page.
+                    .offset(x: reduceMotion ? 0 : shift - panelWidth)
                     .opacity(reduceMotion ? progress : 1)
                 main(progress: progress)
                     .padding(.top, Self.windowInsets.top)
                     // A safe area, not padding: scrolling content runs to the bottom edge.
                     .safeAreaPadding(.bottom, Self.windowInsets.bottom)
-                    .frame(width: geometry.size.width)
+                    .frame(width: width)
                     .frame(maxHeight: .infinity)
                     .background(pageColor)
-                    // The seam is a single hairline, no shadow.
-                    .overlay(alignment: .leading) {
-                        Theme.fg(0.08).frame(width: 1).opacity(progress)
+                    .overlay { edgeGlass }
+                    .overlay(alignment: .top) { topButtons.padding(.top, Self.windowInsets.top + 4) }
+                    // The page keeps the screen's shape, so it reads as the screen sliding aside.
+                    .clipShape(ConcentricRectangle())
+                    .overlay {
+                        ConcentricRectangle().stroke(Theme.fg(0.1), lineWidth: 1).opacity(progress)
+                            .allowsHitTesting(false)
                     }
                     .overlay { if progress > 0.01 { closeLayer(progress: progress, panelWidth: panelWidth) } }
-                    // Reduce Motion: the panel fades in beneath instead of the page sliding.
-                    .offset(x: (reduceMotion ? (progress > 0.5 ? 1 : 0) : progress) * panelWidth)
+                    .offset(x: shift)
                 if !model.isPanelOpen { edgeStrip(panelWidth: panelWidth) }
             }
             .animation(spring, value: model.isPanelOpen)
+            .animation(spring, value: model.isSearchActive)
             .animation(spring, value: dragX == 0)
         }
         .ignoresSafeArea(.container)
-        .background(pageColor)
-        .onChange(of: model.isPanelOpen) { _, open in if !open { dismissKeyboard() } }
+        .background(Theme.background)
+        .onChange(of: model.isPanelOpen) { _, open in
+            if !open {
+                dismissKeyboard()
+                model.endSearch()
+            }
+        }
     }
 
     /// The review sits on the card colour so its white cards stand off the page.
     private var pageColor: Color { model.destination == .review ? Theme.reviewPage : Theme.background }
 
     private func main(progress: CGFloat) -> some View {
-        ZStack(alignment: .top) {
-            DetailView(model: model)
-            if model.destination != .review {
-                HStack {
-                    GlassIconButton(.layoutSidebar, label: "Open the list") { model.isPanelOpen = true }
-                    Spacer()
-                    ItemMenu(model: model)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
+        DetailView(model: model)
+    }
+
+    @ViewBuilder private var topButtons: some View {
+        if model.destination != .review {
+            HStack {
+                GlassIconButton(.layoutSidebar, label: "Open the list") { model.isPanelOpen = true }
+                Spacer()
+                ItemMenu(model: model)
             }
+            .padding(.horizontal, 16)
         }
+    }
+
+    /// Soft glass at the page's top and bottom edges: content scrolls under
+    /// a blur that fades out, and the edges stay put with the buttons.
+    private var edgeGlass: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(.ultraThinMaterial)
+                .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+                .frame(height: Self.windowInsets.top + 64)
+            Spacer(minLength: 0)
+            Rectangle().fill(.ultraThinMaterial)
+                .mask(LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom))
+                .frame(height: Self.windowInsets.bottom + 28)
+        }
+        .allowsHitTesting(false)
+        .opacity(model.destination == .review ? 0 : 1)
     }
 
     /// While the panel is open the item view is unchanged but inert: a tap

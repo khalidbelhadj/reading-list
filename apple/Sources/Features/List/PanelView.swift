@@ -58,21 +58,10 @@
             let recent = model.recentItems
             let shown = showsAllRecent ? recent : Array(recent.prefix(Self.recentLimit))
             return List {
-                LargeTitle("Reading List")
+                header
                     .padding(.horizontal, Theme.listInset)
-                    .padding(.top, 8)
-                    .plainRow(height: 64)
-                SidebarRow(icon: .list, label: "All items", active: model.destination == .items) {
-                    model.showAllItems()
-                }
-                .accessibilityIdentifier("panel-all-items")
-                .plainRow(height: 56)
-                SidebarRow(
-                    icon: .cards, label: "Flashcards", count: model.dueCount > 0 ? model.dueCount : nil,
-                    active: model.destination == .deck || model.destination == .review
-                ) { model.showDeck() }
-                .accessibilityIdentifier("panel-flashcards")
-                .plainRow(height: 56)
+                    .padding(.top, 4)
+                    .plainRow(height: 56)
                 if !starred.isEmpty {
                     CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
                         .padding(.horizontal, Theme.listInset)
@@ -95,6 +84,34 @@
                 }
             }
             .panelListStyle()
+        }
+
+        /// The title, small, with All items and Flashcards as round buttons beside it.
+        private var header: some View {
+            HStack(spacing: 10) {
+                Text("Reading List")
+                    .textStyle(.heading, .semibold)
+                    .foregroundStyle(Theme.foreground)
+                Spacer(minLength: 8)
+                GlassIconButton(.list, label: "All items") { model.showAllItems() }
+                    .accessibilityIdentifier("panel-all-items")
+                GlassIconButton(.cards, label: model.dueCount > 0 ? "Flashcards, \(model.dueCount) due" : "Flashcards") {
+                    model.showDeck()
+                }
+                .overlay(alignment: .topTrailing) {
+                    if model.dueCount > 0 {
+                        Text("\(model.dueCount)")
+                            .textStyle(.micro, .semibold)
+                            .foregroundStyle(Theme.primaryForeground)
+                            .padding(.horizontal, 5)
+                            .frame(minWidth: 18, minHeight: 18)
+                            .background(Theme.primary, in: Capsule())
+                            .offset(x: 4, y: -4)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .accessibilityIdentifier("panel-flashcards")
+            }
         }
 
         private var results: some View {
@@ -159,10 +176,34 @@
         // MARK: Bottom bar
 
         private var bottomBar: some View {
+            Group {
+                if model.isSearchActive { searchBar } else { browseBar }
+            }
+        }
+
+        /// While searching the bar is just the field and a way out, riding the keyboard.
+        private var searchBar: some View {
+            HStack(spacing: 10) {
+                SearchField(
+                    text: $model.searchQuery, focusToken: model.searchFocusToken, focusesOnAppear: true,
+                    onFocusChange: searchFocusChanged)
+                GlassIconButton(.x, label: "Close search") { model.endSearch() }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+
+        private func searchFocusChanged(_ focused: Bool) {
+            if focused { model.isSearchActive = true }
+        }
+
+        private var browseBar: some View {
             BottomBar {
                 GlassIconButton(.settings, label: "Settings") { model.isShowingSettings = true }
             } center: {
-                SearchField(text: $model.searchQuery, focusToken: model.searchFocusToken)
+                SearchField(
+                    text: $model.searchQuery, focusToken: model.searchFocusToken,
+                    onFocusChange: searchFocusChanged)
             } trailing: {
                 GlassIconButton(.plus, label: "New item", prominent: true) { model.isShowingNewMenu = true }
                     .accessibilityIdentifier("panel-new")

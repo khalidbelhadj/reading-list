@@ -25,8 +25,10 @@ enum StyleApplier {
     static func typingAttributes(
         forLine index: Int, document: MarkdownDocument, revealed: Bool
     ) -> [NSAttributedString.Key: Any] {
-        var attributes = LineAppearance.attributes(
-            for: document.lines[index], index: index, revealed: revealed, decoration: nil)
+        var line = document.lines[index]
+        // What is typed on a blank line starts a paragraph (an empty note too).
+        if line.kind == .blank, !line.inCard { line.kind = .paragraph }
+        var attributes = LineAppearance.attributes(for: line, index: index, revealed: revealed, decoration: nil)
         attributes[.decoration] = nil
         return attributes
     }
@@ -42,18 +44,28 @@ enum StyleApplier {
         storage.setAttributes(base, range: line.fullRange)
         applyRuns(styling.runs, base: LineAppearance.spec(for: line), to: storage)
         applyMarkers(styling.markers, revealed: revealed, to: storage)
-        if let gutter = styling.numberGutter { alignNumber(gutter, storage: storage) }
+        if let gutter = styling.numberGutter { align(gutter, width: Metrics.orderedHang, storage: storage) }
+        if revealed, line.kind == .bullet { alignBullet(line, text: text, storage: storage) }
     }
 
-    /// Pads the space after "1." with kern so the number and its space fill
-    /// exactly `Metrics.orderedHang`: "1." and "12." then start their text at the same x.
-    private static func alignNumber(_ prefix: NSRange, storage: NSTextStorage) {
+    /// A shown "- " takes exactly the bullet dot's hang, so the item's text
+    /// stays where it was when the caret arrives.
+    private static func alignBullet(_ line: MarkdownLine, text: NSString, storage: NSTextStorage) {
+        var start = line.range.location
+        while start < line.contentStart, text.character(at: start) == 0x20 { start += 1 }
+        let prefix = NSRange(location: start, length: line.contentStart - start)
+        if prefix.length >= 2 { align(prefix, width: Metrics.listHang, storage: storage) }
+    }
+
+    /// Pads the space after a marker ("1.", "-") with kern so the marker and
+    /// its space fill exactly `width`: "1." and "12." then start their text at the same x.
+    private static func align(_ prefix: NSRange, width: CGFloat, storage: NSTextStorage) {
         guard NSMaxRange(prefix) <= storage.length else { return }
         let space = NSRange(location: NSMaxRange(prefix) - 1, length: 1)
         let number = NSRange(location: prefix.location, length: prefix.length - 1)
         let numberWidth = storage.attributedSubstring(from: number).size().width
         let spaceWidth = storage.attributedSubstring(from: space).size().width
-        storage.addAttribute(.kern, value: max(0, Metrics.orderedHang - numberWidth - spaceWidth), range: space)
+        storage.addAttribute(.kern, value: max(0, width - numberWidth - spaceWidth), range: space)
     }
 
     // MARK: Inline runs

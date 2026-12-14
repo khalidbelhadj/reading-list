@@ -4,13 +4,20 @@ import SwiftUI
 /// The editor on a sample note, for `-screen editor` and its variants:
 /// `editor:caret` (caret in a styled line), `editor:select` (a selection),
 /// `editor:card-made` (runs Make flashcard on a selection),
-/// `editor:card-empty` (inserts an empty card), `editor:task` (toggles a task).
+/// `editor:card-empty` (inserts an empty card), `editor:task` (toggles a task),
+/// `editor:select-card` (a selection across a card), `editor:caret-bullet`
+/// (caret just after a hidden bullet marker), `editor:fence` (a fence just typed),
+/// `editor:empty` (an empty note, focused).
 public struct NoteEditorPlayground: View {
     @State private var text: String
     private let script: EditorScript?
 
     public init(variant: String? = nil) {
-        let sample = (variant ?? "").hasPrefix("card") ? Self.shortSample : Self.sample
+        let sample =
+            variant == "empty"
+            ? ""
+            : variant == "fence"
+                ? Self.shortSample + "\n\n```java" : (variant ?? "").hasPrefix("card") ? Self.shortSample : Self.sample
         let source = sample as NSString
         _text = State(initialValue: sample)
         switch variant {
@@ -29,6 +36,14 @@ public struct NoteEditorPlayground: View {
         case "task":
             script = EditorScript(
                 selection: Self.range(of: "Write the layout fragment", in: source, offset: 3), command: nil)
+        case "select-card":
+            script = EditorScript(selection: Self.range(of: "FTS5 stand for?\n---\nFull-text search", in: source))
+        case "caret-bullet":
+            script = EditorScript(selection: Self.range(of: "Bullets keep", in: source, offset: 0))
+        case "empty":
+            script = EditorScript(selection: NSRange(location: 0, length: 0))
+        case "fence":
+            script = EditorScript(selection: NSRange(location: source.length, length: 0))
         default:
             script = nil
         }

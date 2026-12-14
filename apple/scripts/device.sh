@@ -21,10 +21,17 @@ xcrun devicectl list devices --json-output $devices >/dev/null 2>&1
 read -r device udid < <(python3 -I -c '
 import json, sys
 for d in json.load(open(sys.argv[1]))["result"]["devices"]:
-    if d["hardwareProperties"].get("platform") == "iOS" and d["connectionProperties"].get("tunnelState") != "unavailable":
+    hardware = d["hardwareProperties"]
+    if hardware.get("platform") == "iOS" and hardware.get("reality") != "simulated":
         print(d["identifier"], d["hardwareProperties"]["udid"]); break
 ' $devices)
 [[ -n ${device:-} ]] || { print -u2 "device: no iPhone reachable. Unlock it, plug it in or join the Mac's Wi-Fi, and turn on Developer Mode."; exit 1; }
+
+# A free (personal) team can't register the App Group: build without it. The
+# app then keeps its database in its own container; widgets show no data.
+entitlements=()
+defaults read com.apple.dt.Xcode IDEProvisioningTeamByIdentifier 2>/dev/null | grep -q "isFreeProvisioningTeam = 1" \
+  && entitlements=(CODE_SIGN_ENTITLEMENTS=)
 
 host="$(scutil --get LocalHostName).local"
 xcodegen generate --quiet || exit 1
@@ -33,7 +40,7 @@ if ! xcodebuild -project ReadingList.xcodeproj -scheme ReadingListiOS -configura
     -destination "platform=iOS,id=$udid" -derivedDataPath build/DeviceData \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
     -skipPackagePluginValidation -skipMacroValidation \
-    CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM=$team \
+    CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM=$team $entitlements \
     RL_SUPABASE_URL="http://$host:54321" RL_API_BASE="http://$host:3000" \
     build >"$log" 2>&1; then
   grep -E 'error:|failed with|BUILD FAILED' "$log" | sort -u | head -20 >&2
