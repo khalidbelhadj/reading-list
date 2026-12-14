@@ -108,6 +108,8 @@ struct DeckView: View {
                             ]
                         )
                         .fixedSize()
+                        // Toolbar items sit flush; a gap either side keeps search, switch and Review apart.
+                        .padding(.horizontal, 8)
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }
