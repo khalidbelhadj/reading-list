@@ -15,11 +15,11 @@ build() { # label, scheme, destination
       -skipPackagePluginValidation -skipMacroValidation build >"$log" 2>&1; then
     print "build: $1 ok"
   else
-    grep -E 'error:|warning: .*\.swift' "$log" | sort -u | head -40 >&2
+    grep -E 'error:|warning: .*\.swift|failed with|BUILD FAILED' "$log" | sort -u | head -40 >&2
     print -u2 "build: $1 FAILED (full log: $log)"
     exit 1
   fi
 }
 [[ $which == all || $which == mac ]] && build mac ReadingListMac 'platform=macOS,arch=arm64'
-[[ $which == all || $which == ios ]] && build ios ReadingListiOS "platform=iOS Simulator,name=$(scripts/sim.sh name),OS=26.3"
+[[ $which == all || $which == ios ]] && build ios ReadingListiOS "platform=iOS Simulator,id=$(scripts/sim.sh udid)"
 exit 0

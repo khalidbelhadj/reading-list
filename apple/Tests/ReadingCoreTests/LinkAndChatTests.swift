@@ -1,0 +1,112 @@
+import Foundation
+import Testing
+
+@testable import ReadingCore
+
+struct ChatWithClaudeTests {
+    private func item(title: String = "A title", url: String = "https://example.com/a", notes: String? = "Some notes")
+        -> Item
+    {
+        Item(id: "id-1", title: title, url: url, notes: notes, createdAt: .now, updatedAt: .now)
+    }
+
+    private func decoded(_ url: URL) throws -> String {
+        let query = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedQuery)
+        return try #require(String(query.dropFirst(2)).removingPercentEncoding)
+    }
+
+    @Test func fullItem() throws {
+        let url = ChatWithClaude.url(for: item())
+        #expect(url.absoluteString.hasPrefix("claude://claude.ai/new?q="))
+        #expect(
+            try decoded(url)
+                == "From my reading list:\n\n- Title: A title\n- Link: https://example.com/a\n- Item id: id-1\n\nNotes:\n\nSome notes"
+        )
+        #expect(ChatWithClaude.webURL(for: item()).absoluteString.hasPrefix("https://claude.ai/new?q="))
+    }
+
+    @Test func linesWithoutAValueAreLeftOut() throws {
+        let text = try decoded(ChatWithClaude.url(for: item(title: "", url: "", notes: nil)))
+        #expect(text == "From my reading list:\n\n- Item id: id-1")
+        let noLink = try decoded(ChatWithClaude.url(for: item(url: "")))
+        #expect(!noLink.contains("Link:"))
+        #expect(noLink.contains("Notes:"))
+    }
+
+    @Test func longNotesAreCutAtAParagraphBreak() throws {
+        let paragraph = String(repeating: "word ", count: 600).trimmingCharacters(in: .whitespaces)  // 2,999 characters
+        let notes = [paragraph, paragraph, paragraph].joined(separator: "\n\n")
+        let text = try decoded(ChatWithClaude.url(for: item(notes: notes)))
+        let tail = "\(paragraph)\n\n\(paragraph)\n\n\(ChatWithClaude.shortenedLine)"
+        #expect(text.hasSuffix(tail))
+        #expect(!text.contains("\(paragraph)\n\n\(paragraph)\n\n\(paragraph)"))
+    }
+
+    @Test func shortNotesAreLeftWhole() {
+        let notes = String(repeating: "a", count: 6_000)
+        #expect(ChatWithClaude.shortened(notes) == notes)
+    }
+
+    @Test func aHugeFirstParagraphIsCutHard() {
+        let result = ChatWithClaude.shortened(String(repeating: "a", count: 9_000))
+        #expect(result == String(repeating: "a", count: 6_000) + "\n\n" + ChatWithClaude.shortenedLine)
+    }
+
+    @Test func everythingOutsideUnreservedCharactersIsEncoded() throws {
+        let url = ChatWithClaude.url(for: item(title: "A&B=C#D+E é\nF", url: ""))
+        let query = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedQuery)
+        for character in ["&", "=", "#", "+", " ", "\n", "é", ":"] {
+            #expect(!query.dropFirst(2).contains(character), "\(character)")
+        }
+        #expect(query.contains("A%26B%3DC%23D%2BE%20%C3%A9%0AF"))
+        #expect(try decoded(url).contains("- Title: A&B=C#D+E é\nF"))
+    }
+}
+
+struct ItemLinkTests {
+    @Test func readsDeepLinksAndWebLinks() throws {
+        func id(_ text: String) -> String? { URL(string: text).flatMap(ItemLink.itemID(from:)) }
+        #expect(id("readinglist://item/abc-123") == "abc-123")
+        #expect(id("readinglist-app://item/abc") == "abc")
+        #expect(id("readinglist-app-dev://item/abc") == "abc")
+        #expect(id("https://reading.example.com/?item=xyz") == "xyz")
+        #expect(id("readinglist://auth/callback") == nil)
+        #expect(id("readinglist://item/") == nil)
+        #expect(id("https://example.com/?other=1") == nil)
+        #expect(id("other://item/abc") == nil)
+    }
+
+    @MainActor @Test func backlinksFindItemsLinkingHere() throws {
+        let store = try LocalStore.inMemory()
+        try store.writer.write { db in
+            try Item(id: "target", title: "T", createdAt: .now, updatedAt: .now).insert(db)
+            try Item(id: "a", notes: "See [T](readinglist://item/target).", createdAt: .now, updatedAt: .now).insert(db)
+            try Item(id: "b", notes: "[Other](readinglist://item/target-2)", createdAt: .now, updatedAt: .now).insert(
+                db)
+            try Item(id: "c", notes: "[Self](readinglist://item/target) end", createdAt: .now, updatedAt: .now).insert(
+                db)
+        }
+        let library = Library(store: store)
+        #expect(Set(library.backlinks(to: "target").map(\.id)) == ["a", "c"])
+        #expect(library.backlinks(to: "target-2").map(\.id) == ["b"])
+        #expect(library.backlinks(to: "none").isEmpty)
+    }
+}
+
+struct AppConfigTests {
+    @Test func environmentOverridesInfoPlist() throws {
+        let info: [String: Any] = [
+            "RLSupabaseURL": "https://hosted.example", "RLSupabaseAnonKey": "plist", "RLAPIBase": "https://app.example",
+            "RLURLScheme": "readinglist-app",
+        ]
+        let config = try #require(
+            AppConfig.load(
+                environment: ["RL_SUPABASE_URL": "http://localhost:54321", "RL_API_BASE": "http://localhost:3000"],
+                info: info))
+        #expect(config.supabaseURL.absoluteString == "http://localhost:54321")
+        #expect(config.supabaseAnonKey == "plist")
+        #expect(config.isLocal)
+        #expect(config.authCallbackURL.absoluteString == "readinglist-app://auth/callback")
+        #expect(AppConfig.load(environment: [:], info: [:]) == nil)
+    }
+}

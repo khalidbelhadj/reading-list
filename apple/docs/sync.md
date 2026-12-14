@@ -64,10 +64,38 @@ changes from elsewhere: another device, the web, the extension or Claude.
 
 ## Conflicts
 
-The last write to reach the server wins, field by field for item updates.
-Two devices editing the same notes offline will keep the later one's text;
-the earlier one's edits are lost. This is the main known limitation (see
-`decisions.md`).
+Nothing is overwritten silently.
+
+- **Fields.** An `updateItem` sends only the fields that changed, so a flag
+  or title edit on one device and another field on another device both
+  survive.
+- **Notes.** Each local item keeps a sync base: `baseNotes` (the notes as the
+  server last confirmed them) and `baseUpdatedAt` (the server's `updatedAt`
+  at that point, kept as the exact string the server sent, since the server
+  compares it for equality). Both are set by every pull, by a merge, and by
+  a successful push (the server's 200 returns the new `updatedAt`).
+- **Push.** An `updateItem` that includes notes sends `baseUpdatedAt`. If the
+  item was written since, the server answers 409 with the current item.
+  `SyncEngine` then merges the notes three ways (base = `baseNotes`, mine =
+  local notes, theirs = the server's) with `NotesMerge`, saves the result
+  locally, makes the server's version the new base, re-queues the update and
+  tells the person "Merged changes from another device into <title>".
+- **Pull.** If an item has a pending notes edit and the server's version
+  differs from `baseUpdatedAt`, the same merge runs at once, without
+  waiting for the 409, and the pending edit is rewritten to carry the merged
+  text.
+- **The merge** is a line-based diff3. Changes to different lines merge
+  cleanly. When both sides changed the same lines, both versions are kept,
+  mine first, with a blank line between and nothing else inserted. A card
+  block counts as one line, so a block is never split between the two sides
+  (two edits to one card keep both copies of the block; the duplicate id
+  gets a fresh one on save).
+- **Deleted elsewhere.** An update for an item the server no longer has (404)
+  re-creates it from the local copy with the same id and tells the person
+  "Restored <title>, which was deleted on another device".
+
+What is still last write wins: the same field (a title, say) changed on two
+devices; the later push takes it.
 
 ## First launch
 

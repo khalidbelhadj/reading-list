@@ -24,7 +24,7 @@ widgets and the share extension read the same data as the app.
 
 | Table | Columns | Notes |
 | --- | --- | --- |
-| `item` | the server's item columns in camelCase, dates as ISO 8601 text | Same ids as the server. |
+| `item` | the server's item columns in camelCase, dates as ISO 8601 text, plus `baseNotes` and `baseUpdatedAt` (the sync base, see `sync.md`) | Same ids as the server. No `userId` (one file per user) or preview image. |
 | `card` | the server's flashcard columns in camelCase | Same ids as the server. |
 | `settings` | `id` (always 1), `json` | The server's settings blob, as JSON text. |
 | `outbox` | `seq` autoincrement, `kind`, `entityId`, `payload` JSON, `createdAt`, `attempts`, `lastError` | Local writes waiting to be sent. See `sync.md`. |

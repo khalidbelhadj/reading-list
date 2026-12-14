@@ -55,7 +55,9 @@ let package = Package(
         // their demos for the design board. Presentation only.
         .target(
             name: "DesignKit",
-            resources: [.copy("Resources")]
+            // Not `.copy("Resources")`: a folder named Resources inside an iOS bundle
+            // makes codesign reject the bundle.
+            resources: [.copy("Resources/Fonts"), .copy("Resources/Icons")]
         ),
         // The native notes editor (TextKit 2) with card blocks.
         .target(

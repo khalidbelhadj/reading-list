@@ -25,11 +25,16 @@ apps work offline. **Watch:** pulls fetch everything because the API has no
 "changes since" endpoint. Fine at a few hundred items; past a few thousand,
 add a `since` parameter to the list endpoints.
 
-## 4. Last write wins
+## 4. Field-level updates and a three-way merge for notes
 
-**Watch:** two devices editing the same notes while both are offline: the
-later sync overwrites the earlier one's text. Acceptable for one person's
-reading list; a merge (or per-block versions) would be the fix if it bites.
+Updates send only changed fields. Notes carry the server version they were
+edited from (`baseUpdatedAt`); a stale edit is answered with 409 and merged
+line by line against the common ancestor, keeping both sides where they
+overlap (see `sync.md`, Conflicts). **Cost:** no CRDT, so two edits to the
+same lines come out as both versions, mine first, for the person to tidy;
+a card block is merged whole. **Watch:** the base is the whole notes text per
+item, stored twice locally. Same-field conflicts on title and flags are
+still last write wins.
 
 ## 5. Notes stay markdown; the editor styles markdown live
 
@@ -71,3 +76,42 @@ from the web app separately.
 The rebuild is the `apple/` folder of the main repo, on the `apple-rebuild`
 branch, so the card-format change to the server and the apps land together.
 It can move to its own repository later with `git subtree split`.
+
+## 11. How ReadingCore is shaped
+
+`Library` is the only object screens touch. It reads everything from the
+local database at once (no empty first frame), keeps `items`, `cards` and
+`settings` live with GRDB observation, and reloads after each of its own
+writes. Item rows hold full notes, so a notes keystroke re-publishes the item
+list; fine at a few hundred items. A card count is derived from the cards,
+not stored on the item. The first-sync flag (`hasCompletedFirstSync`) and
+`syncState` live on `Library`, not `Session`, because the sync engine belongs
+to the library. The local database has no foreign keys: deleting an item
+deletes its cards in the same transaction, and full-text search is kept in
+step by triggers. **Cost:** the FTS delete on an item edit scans the index,
+measured well under a millisecond at 1,000 items with 3 KB of notes each.
+
+## 11. DesignKit: how the look carries over to two platforms
+
+The Mac kit's look is kept as is (warm neutrals, DM Sans and DM Mono, Tabler
+icons, quiet density, glass used sparingly). What changed to serve iOS 26:
+
+- **Icons are drawn, not loaded.** iOS cannot load an SVG file as an image,
+  so `IconArtwork` parses the Tabler `<path>` data (including arcs) and
+  `Icon` draws it in a `Canvas`; it follows `foregroundStyle` on both
+  platforms. Places that only take an image (menu items, swipe actions) get
+  the same drawing rendered once through `ImageRenderer`. The `claude` and
+  `google` brand SVGs were dropped from the set; `GoogleMark` draws the
+  four-colour G for the sign-in button.
+- **Type and density step up on iPhone.** One `TextStyle` scale per
+  platform (Mac 11/12/13/15/20/28, iPhone 12/14/16/18/24/34), button heights
+  32/40/48 instead of 24/28/32, list rows 52 instead of 26. Tokens still
+  come from `Theme`; only the metrics differ, in `Theme.isPhone`.
+- **Resources:** `Package.swift` copies `Resources/Fonts` and
+  `Resources/Icons` separately: a folder named `Resources` inside an iOS
+  bundle makes codesign reject the bundle.
+- **Generated token files** (`Theme.generated.swift`, `TablerIcon.generated.swift`)
+  were copied with `public` added; regenerate them from the web tokens with
+  the same edit if the generator is ever run again.
+- **Haptics are a fixed vocabulary** (`Haptics`), prepared generators, no-ops
+  on the Mac.
