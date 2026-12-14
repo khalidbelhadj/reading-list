@@ -1,68 +1,135 @@
-import DesignKit
-import ReadingCore
-import SwiftUI
+#if os(macOS)
+    import AppKit
+    import DesignKit
+    import ReadingCore
+    import SwiftUI
 
-/// Every command and its shortcut, grouped and searchable. Built from the
-/// same list as the menu bar and the palette, so it is never out of date.
-public struct ShortcutsSettings: View {
-    @State private var query = ""
+    /// Every command and its keys, grouped as the menus are. Click a command
+    /// to give it new keys; search by name or by keys ("⌘⇧S", "cmd shift s")
+    /// from the title bar. Built from the same list as the menu bar and the
+    /// palette, so it is never out of date.
+    public struct ShortcutsSettings: View {
+        let model: AppModel
+        @State private var query = ""
+        @State private var recording: String?
+        @State private var message: String?
+        @State private var keyMonitor: Any?
 
-    public init() {}
+        public init(model: AppModel) { self.model = model }
 
-    /// Keys that work inside a screen rather than as commands.
-    private static let fixedGroups: [(title: String, rows: [(String, String)])] = [
-        (
-            "In a review",
-            [
-                ("Flip the card", "Space"), ("Again", "1"), ("Hard", "2"), ("Good", "3"), ("Easy", "4"),
-                ("Skip", "S"), ("Leave review", "Esc"),
-            ]
-        ),
-        (
-            "In the command palette",
-            [
-                ("Show commands", ">"), ("Search notes and cards", "/"), ("Open the link", "⌘↩"), ("Close", "Esc"),
-            ]
-        ),
-    ]
+        /// Keys that work inside a screen rather than as commands.
+        private static let fixedGroups: [(title: String, rows: [(String, String)])] = [
+            (
+                "In a review",
+                [
+                    ("Flip the card", "Space"), ("Again", "1"), ("Hard", "2"), ("Good", "3"), ("Easy", "4"),
+                    ("Skip", "S"), ("Leave review", "Esc"),
+                ]
+            ),
+            (
+                "In the command palette",
+                [
+                    ("Show commands", ">"), ("Search notes and cards", "/"), ("Open the link", "⌘↩"),
+                    ("Close", "Esc"),
+                ]
+            ),
+        ]
 
-    private var groups: [(title: String, rows: [(String, String?)])] {
-        let commandGroups = CommandCategory.allCases.map { category in
-            (category.rawValue, AppCommands.commands(in: category).map { ($0.title, $0.shortcut?.display) })
+        private var search: ShortcutSearch { ShortcutSearch(query) }
+
+        public var body: some View {
+            VStack(spacing: 12) {
+                SearchField(text: $query, placeholder: "Search by name or keys")
+                    // On the rows' edges rather than the sections'.
+                    .padding(.horizontal, 12)
+                FadingScroll { list.padding(.bottom, 20) }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 4)
+            .onChange(of: recording) { listen(recording != nil) }
+            .onDisappear { listen(false) }
         }
-        let fixed = Self.fixedGroups.map { ($0.title, $0.rows.map { ($0.0, Optional($0.1)) }) }
-        let needle = query.trimmingCharacters(in: .whitespaces)
-        return (commandGroups + fixed).compactMap { title, rows in
-            let shown = needle.isEmpty ? rows : rows.filter { Fuzzy.match(needle, in: $0.0) != nil }
-            return shown.isEmpty ? nil : (title: title, rows: shown)
-        }
-    }
 
-    public var body: some View {
-        VStack(spacing: 16) {
-            SearchField(text: $query, placeholder: "Search shortcuts")
-                // On the rows' edges rather than the sections'.
-                .padding(.horizontal, 12)
-            FadingScroll {
-                VStack(spacing: 20) {
-                    let shown = groups
-                    if shown.isEmpty {
-                        Text("No shortcuts match")
-                            .textStyle(.small)
-                            .foregroundStyle(Theme.mutedForeground)
-                            .padding(.top, 24)
-                    }
-                    ForEach(shown, id: \.title) { group in
-                        SettingsSection(group.title) {
-                            ForEach(group.rows, id: \.0) { row in
-                                ShortcutRow(title: row.0, shortcut: row.1)
-                            }
-                        }
+        private var list: some View {
+            VStack(spacing: 20) {
+                let groups = commandGroups
+                let fixed = Self.fixedGroups.compactMap { group in
+                    let rows = group.rows.filter { search.matches(title: $0.0, keys: $0.1) }
+                    return rows.isEmpty ? nil : (title: group.title, rows: rows)
+                }
+                if groups.isEmpty, fixed.isEmpty {
+                    EmptyState(title: "No shortcuts match", description: "Search by name, or by keys like ⌘⇧S.")
+                        .padding(.top, 24)
+                }
+                ForEach(groups, id: \.title) { group in
+                    SettingsSection(group.title) {
+                        ForEach(group.commands) { row($0) }
                     }
                 }
-                .padding(.bottom, 4)
+                ForEach(fixed, id: \.title) { group in
+                    SettingsSection(group.title) {
+                        ForEach(group.rows, id: \.0) { ShortcutRow(title: $0.0, shortcut: $0.1) }
+                    }
+                }
             }
         }
-        .padding(20)
+
+        private var commandGroups: [(title: String, commands: [Command])] {
+            CommandCategory.allCases.compactMap { category in
+                let commands = AppCommands.commands(in: category).filter { command in
+                    search.matches(title: command.title, keys: model.shortcuts.shortcut(for: command)?.display)
+                }
+                return commands.isEmpty ? nil : (category.rawValue, commands)
+            }
+        }
+
+        private func row(_ command: Command) -> some View {
+            let store = model.shortcuts
+            // The editor binds its own formatting keys, so those are shown, not changed.
+            let editable = command.group != .notes
+            return ShortcutEditorRow(
+                icon: command.icon, title: command.title, keys: store.shortcut(for: command)?.display,
+                isEditable: editable, isRecording: recording == command.id,
+                resetTo: store.isCustom(command) ? (command.shortcut?.display ?? "") : nil,
+                message: recording == command.id ? message : nil,
+                onRecord: {
+                    message = nil
+                    recording = recording == command.id ? nil : command.id
+                },
+                onReset: { store.reset(command) })
+        }
+
+        // MARK: Recording
+
+        private func listen(_ on: Bool) {
+            if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+            keyMonitor = nil
+            guard on else { return }
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                record(event) ? nil : event
+            }
+        }
+
+        /// Whether the key press was taken for the recording row.
+        private func record(_ event: NSEvent) -> Bool {
+            guard let id = recording, let command = AppCommands.all.first(where: { $0.id == id }) else { return false }
+            switch ShortcutRecorder.outcome(of: event) {
+            case .cancel:
+                recording = nil
+            case .clear:
+                model.shortcuts.set(nil, for: command)
+                recording = nil
+            case .needsModifier:
+                message = "Use ⌘, ⌥ or ⌃ with a key"
+            case .set(let shortcut):
+                if let owner = model.shortcuts.owner(of: shortcut, except: command.id) {
+                    message = "\(shortcut.display) is already used by \(owner.title)"
+                } else {
+                    model.shortcuts.set(shortcut, for: command)
+                    recording = nil
+                }
+            }
+            return true
+        }
     }
-}
+#endif

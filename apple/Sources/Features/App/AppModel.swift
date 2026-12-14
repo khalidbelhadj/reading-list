@@ -41,6 +41,8 @@ public final class AppModel {
     public var settingsTab: SettingsTab = .general
     /// Mac: the command palette while it is open.
     public var palette: PaletteRequest?
+    /// The keys each command answers to, with this Mac's own changes.
+    public let shortcuts = ShortcutStore()
     /// Mac: the sidebar column is showing.
     public var isSidebarVisible = true
     /// Asks the open item's editor to scroll to a search match.

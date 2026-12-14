@@ -11,11 +11,11 @@ import SwiftUI
         static let notes: [Command] = [
             editor(
                 "make-card", "Make flashcard from selection", "makeFlashcard:",
-                .init("k", [.command, .shift], display: "⌘⇧K"), .cards),
-            editor("bold", "Bold", "toggleBold:", .init("b", display: "⌘B"), .bold),
-            editor("italic", "Italic", "toggleItalic:", .init("i", display: "⌘I"), .italic),
-            editor("code", "Code", "toggleInlineCode:", .init("e", display: "⌘E"), .code),
-            editor("link", "Link", "insertMarkdownLink:", .init("k", [.command, .option], display: "⌘⌥K"), .link),
+                .init("k", [.command, .shift]), .cards),
+            editor("bold", "Bold", "toggleBold:", .init("b"), .bold),
+            editor("italic", "Italic", "toggleItalic:", .init("i"), .italic),
+            editor("code", "Code", "toggleInlineCode:", .init("e"), .code),
+            editor("link", "Link", "insertMarkdownLink:", .init("k", [.command, .option]), .link),
             editor("bulleted-list", "Bulleted list", "toggleBulletList:", nil, .list),
             editor("task-list", "Task list", "toggleTaskList:", nil, .listCheck),
         ]

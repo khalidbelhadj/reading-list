@@ -111,7 +111,8 @@ public struct PalettePanel: View {
         VStack(spacing: 8) {
             queryField(rows: rows, current: current)
             ScrollViewReader { proxy in
-                ScrollView {
+                // The last row fades out at the panel's edge instead of being cut off.
+                FadingScroll(fade: 20) {
                     VStack(alignment: .leading, spacing: 2) {
                         results(rows: rows, current: current)
                     }

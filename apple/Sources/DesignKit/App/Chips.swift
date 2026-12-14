@@ -48,7 +48,7 @@ public struct CardsChip: View {
             HStack(spacing: 6) {
                 Icon(.cards, size: 14)
                     .foregroundStyle(Theme.mutedForeground)
-                Text(count == 1 ? "1 card" : "\(count) cards").textStyle(.small).lineLimit(1)
+                Text(count == 1 ? "Review 1 card" : "Review \(count) cards").textStyle(.small).lineLimit(1)
             }
             .foregroundStyle(Theme.foreground)
             .padding(.horizontal, 10)

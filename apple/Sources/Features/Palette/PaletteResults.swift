@@ -55,23 +55,32 @@ enum PaletteResults {
     // MARK: Commands
 
     /// Every command given, in the app's group order when nothing is typed,
-    /// else ranked by fuzzy match on the title.
-    static func commandSections(_ commands: [Command], query: String) -> [PaletteSection] {
+    /// else ranked by fuzzy match on the title. `shortcut` gives the keys to
+    /// show (the built-in ones unless someone changed them).
+    static func commandSections(
+        _ commands: [Command], query: String, shortcut: (Command) -> String? = { $0.shortcut?.display }
+    ) -> [PaletteSection] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty {
             return CommandCategory.allCases.compactMap { category in
-                let rows = commands.filter { $0.group == category }.map { commandRow($0, matches: []) }
+                let rows = commands.filter { $0.group == category }.map {
+                    commandRow($0, matches: [], shortcut: shortcut($0))
+                }
                 return rows.isEmpty ? nil : PaletteSection(id: category.rawValue, title: category.rawValue, rows: rows)
             }
         }
         let ranked = Fuzzy.rank(commands, query: trimmed, text: \.title)
-        return [PaletteSection(id: "commands", rows: ranked.map { commandRow($0.element, matches: $0.match.ranges) })]
+        return [
+            PaletteSection(
+                id: "commands",
+                rows: ranked.map { commandRow($0.element, matches: $0.match.ranges, shortcut: shortcut($0.element)) })
+        ]
     }
 
-    private static func commandRow(_ command: Command, matches: [Range<Int>]) -> PaletteRow {
+    private static func commandRow(_ command: Command, matches: [Range<Int>], shortcut: String?) -> PaletteRow {
         PaletteRow(
             id: command.id, title: command.title, matches: matches, icon: command.icon,
-            detail: nil, shortcut: command.shortcut?.display)
+            detail: nil, shortcut: shortcut)
     }
 
     // MARK: Search in notes

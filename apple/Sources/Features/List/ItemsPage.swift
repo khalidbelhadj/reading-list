@@ -38,9 +38,15 @@ struct ItemsPage: View {
             }
         #else
             .navigationTitle("All items")
-            .searchable(text: $query, placement: .toolbar, prompt: "Search items")
+            // The app's own field, not the system's, which draws its own blue focus ring.
             .toolbar {
                 ToolbarItem(placement: .primaryAction) { viewMenu }
+                .sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .primaryAction) {
+                    SearchField(text: $query, placeholder: "Search items").frame(width: 240)
+                    // Off the window's edge, as the system's own toolbar items sit.
+                    .padding(.trailing, 8)
+                }
                 .sharedBackgroundVisibility(.hidden)
             }
         #endif
@@ -64,7 +70,8 @@ struct ItemsPage: View {
     private var browse: some View {
         let items = model.recentItems
         if items.isEmpty {
-            EmptyState(title: "No items yet", description: "Press New to save a link.")
+            EmptyState(title: "No items yet", description: "Press New to save a link.", alignment: .center)
+                .frame(maxWidth: .infinity)
                 .padding(.top, 40)
         } else if let settings = model.library?.settings, settings.groupBy == .day {
             ForEach(DateGroup.sections(of: items, key: settings.sortBy.key, now: Date()), id: \.group.key) {
@@ -81,8 +88,11 @@ struct ItemsPage: View {
     private func results(_ trimmed: String) -> some View {
         let hits = model.hits(for: trimmed)
         if hits.isEmpty {
-            EmptyState(title: "No matches", description: "Titles, links, notes and cards are all searched.")
-                .padding(.top, 40)
+            EmptyState(
+                title: "No matches", description: "Titles, links, notes and cards are all searched.", alignment: .center
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.top, 40)
         } else {
             header(hits.count == 1 ? "1 match" : "\(hits.count) matches")
             // A match shows where it was found, so these rows are plain lines, not previews.
@@ -137,18 +147,22 @@ struct ItemsPage: View {
 
     private var viewMenu: some View {
         Menu {
-            Picker("Group by", selection: setting(\.groupBy)) {
-                Text("Date").tag(AppSettings.GroupBy.day)
-                Text("Nothing").tag(AppSettings.GroupBy.none)
+            Picker(selection: setting(\.groupBy)) {
+                MenuLabel("Date", .calendar).tag(AppSettings.GroupBy.day)
+                MenuLabel("Nothing", .list).tag(AppSettings.GroupBy.none)
+            } label: {
+                MenuLabel("Group by", .layoutList)
             }
-            Picker("Sort by", selection: setting(\.sortBy)) {
+            Picker(selection: setting(\.sortBy)) {
                 Text("Newest first").tag(AppSettings.SortBy.createdDescending)
                 Text("Oldest first").tag(AppSettings.SortBy.createdAscending)
                 Text("Recently updated").tag(AppSettings.SortBy.updatedDescending)
                 Text("Least recently updated").tag(AppSettings.SortBy.updatedAscending)
+            } label: {
+                MenuLabel("Sort by", .arrowsSort)
             }
             Divider()
-            Toggle("Show read items", isOn: setting(\.showRead))
+            Toggle(isOn: setting(\.showRead)) { MenuLabel("Show read items", .circleCheck) }
         } label: {
             #if os(iOS)
                 RoundGlassLabel(.arrowsSort)

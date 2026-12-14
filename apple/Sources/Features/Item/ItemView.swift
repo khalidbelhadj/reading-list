@@ -20,6 +20,9 @@ struct ItemView: View {
     @State private var isScrolled = false
     @State private var isTitleInBar = false
     @State private var titleHeight: CGFloat = 0
+    /// Mac: how far the large title has passed under the title bar, 0 to 1.
+    /// The bar's title follows it frame by frame rather than on a timer.
+    @State private var titleProgress: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
 
     init(model: AppModel, itemId: String, isEmbedded: Bool = false) {
@@ -73,17 +76,25 @@ struct ItemView: View {
             .frame(maxWidth: 760)
         #endif
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .top) { if scrollsHeader { topBar(item) } }
+        // The Mac's title bar has its own scroll edge; a second fade under it read as a grey band.
+        .overlay(alignment: .top) { if scrollsHeader, Theme.isPhone { topBar(item) } }
         #if os(macOS)
             .toolbar {
-                // The title settles into the title bar once the large one has scrolled away.
-                ToolbarItem(placement: .principal) {
+                // The title rises into the title bar as the large one passes under it, on the
+                // left where every page's title sits. A centred one overflowed into "»".
+                ToolbarItem(placement: .navigation) {
                     compactTitle(item)
-                    .opacity(isTitleInBar ? 1 : 0)
-                    .offset(y: isTitleInBar ? 0 : 6)
+                    .frame(maxWidth: 420, alignment: .leading)
+                    // Clear of the sidebar's edge, where every page's title starts.
+                    .padding(.leading, 12)
+                    .opacity(titleProgress)
+                    .offset(y: (1 - titleProgress) * 8)
+                    .allowsHitTesting(false)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+            // Notes blur away softly under the title bar rather than behind a hard grey band.
+            .scrollEdgeEffectStyle(.soft, for: .top)
         #endif
         .background(Theme.background)
         .onAppear { if model.pendingFocus?.itemId == itemId { model.pendingFocus = nil } }
@@ -118,6 +129,14 @@ struct ItemView: View {
     private static let barBottom: CGFloat = Theme.isPhone ? 4 + Theme.roundButtonSize : 0
 
     private func scrolled(to offset: CGFloat) {
+        #if os(macOS)
+            // From when the title's lower half reaches the bar to when it has gone under.
+            let start = topInset + titleHeight * 0.4 - Self.barBottom
+            let progress = min(max((offset - start) / max(titleHeight * 0.6, 1), 0), 1)
+            if abs(progress - titleProgress) > 0.01 || (progress != titleProgress && (progress == 0 || progress == 1)) {
+                titleProgress = progress
+            }
+        #endif
         let scrolled = offset > 4
         let titleInBar = offset > topInset + titleHeight - Self.barBottom
         guard scrolled != isScrolled || titleInBar != isTitleInBar else { return }
@@ -193,7 +212,7 @@ struct ItemView: View {
                         .onLongPressGesture { model.copyLink(item) }
                         .accessibilityAddTraits(.isButton)
                 }
-                if Theme.isPhone, !isEmbedded, model.cardCount(for: itemId) > 0 {
+                if !isEmbedded, model.cardCount(for: itemId) > 0 {
                     CardsChip(count: model.cardCount(for: itemId)) {
                         model.startReview(scope: .item(itemId), cram: true)
                     }

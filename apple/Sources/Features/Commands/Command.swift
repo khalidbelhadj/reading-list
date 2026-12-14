@@ -2,18 +2,59 @@ import DesignKit
 import SwiftUI
 
 /// A keyboard shortcut as the menu bar, the palette and the shortcuts page
-/// all show it.
-public struct CommandShortcut: Sendable {
+/// all show it. The text ("⌘⇧K") comes from the keys, so a shortcut someone
+/// records reads exactly like a built-in one.
+public struct CommandShortcut: Sendable, Equatable {
     public let key: KeyEquivalent
     public let modifiers: EventModifiers
-    /// "⌘⇧K"
-    public let display: String
 
-    public init(_ key: KeyEquivalent, _ modifiers: EventModifiers = .command, display: String) {
+    public init(_ key: KeyEquivalent, _ modifiers: EventModifiers = .command) {
         self.key = key
         self.modifiers = modifiers
-        self.display = display
     }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.encoded == rhs.encoded }
+
+    /// Modifiers in the app's order (⌘ first, as the menus here have always
+    /// shown them), then the key.
+    public var display: String {
+        Self.modifierNames.filter { modifiers.contains($0.flag) }.map(\.symbol).joined() + keyName
+    }
+
+    private var keyName: String {
+        switch key.character {
+        case KeyEquivalent.delete.character: "⌫"
+        case KeyEquivalent.return.character: "↩"
+        case KeyEquivalent.tab.character: "⇥"
+        case KeyEquivalent.space.character: "Space"
+        case KeyEquivalent.upArrow.character: "↑"
+        case KeyEquivalent.downArrow.character: "↓"
+        case KeyEquivalent.leftArrow.character: "←"
+        case KeyEquivalent.rightArrow.character: "→"
+        default: String(key.character).uppercased()
+        }
+    }
+
+    /// "cmd+shift+k": how a custom shortcut is saved.
+    public var encoded: String {
+        let names = Self.modifierNames.filter { modifiers.contains($0.flag) }.map(\.name)
+        return (names + [String(key.character)]).joined(separator: "+")
+    }
+
+    public init?(encoded: String) {
+        var rest = Substring(encoded)
+        var modifiers: EventModifiers = []
+        while let modifier = Self.modifierNames.first(where: { rest.hasPrefix($0.name + "+") }) {
+            modifiers.insert(modifier.flag)
+            rest = rest.dropFirst(modifier.name.count + 1)
+        }
+        guard rest.count == 1, let character = rest.first else { return nil }
+        self.init(KeyEquivalent(character), modifiers)
+    }
+
+    private static let modifierNames: [(flag: EventModifiers, name: String, symbol: String)] = [
+        (.command, "cmd", "⌘"), (.shift, "shift", "⇧"), (.option, "opt", "⌥"), (.control, "ctrl", "⌃"),
+    ]
 }
 
 /// The groups commands fall into: menu bar menus, palette sections and the

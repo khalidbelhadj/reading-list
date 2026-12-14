@@ -32,7 +32,8 @@ public struct PaletteView: View {
         case .commands:
             // ⌘⇧P opens this list, so it does not list itself.
             let available = AppCommands.all.filter { $0.id != "command-palette" && $0.isAvailable(model) }
-            return PaletteResults.commandSections(available, query: query)
+            return PaletteResults.commandSections(
+                available, query: query, shortcut: { model.shortcuts.shortcut(for: $0)?.display })
         case .search:
             guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
             return PaletteResults.searchSections(library.search(query), query: query)

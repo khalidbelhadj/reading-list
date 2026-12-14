@@ -19,17 +19,15 @@
         private static let recentLimit = 60
 
         public var body: some View {
-            Group {
-                if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
-            }
-            // Pinned above the scrolling list: a solid bar, rows blurring out just under its edge.
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            .safeAreaBar(edge: .top, spacing: 0) {
+            // Pinned above the list rather than over it, so the pinned rows sit on
+            // the sidebar itself; the list fades out just under their edge.
+            VStack(spacing: 0) {
                 VStack(spacing: 2) {
                     if isSearching || !model.searchQuery.isEmpty { searchBar }
                     pinned
                 }
-                .padding(.bottom, 6)
+                .padding(.bottom, 2)
+                if model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty { browse } else { results }
             }
             .onChange(of: model.searchFocusToken) { isSearching = true }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
@@ -51,17 +49,21 @@
             }
         }
 
-        @ViewBuilder
+        /// Each group is one child of the lazy stack. A starred item is also
+        /// in its date group, and the same item twice among the stack's own
+        /// children left blanks where headers should be.
         private func starredSection(_ starred: [Item]) -> some View {
-            CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
-                .padding(.horizontal, 8)
-                .padding(.top, 4)
-            if starredExpanded {
-                ForEach(showsAllStarred ? starred : Array(starred.prefix(8))) { itemRow($0, showsStar: false) }
-                if !showsAllStarred, starred.count > 8 {
-                    // The header already shows the count.
-                    Button("Show all") { showsAllStarred = true }
-                        .buttonStyle(.kit(.ghost, .sm))
+            VStack(alignment: .leading, spacing: 0) {
+                CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 4)
+                if starredExpanded {
+                    ForEach(showsAllStarred ? starred : Array(starred.prefix(8))) { itemRow($0, showsStar: false) }
+                    if !showsAllStarred, starred.count > 8 {
+                        // The header already shows the count.
+                        Button("Show all") { showsAllStarred = true }
+                            .buttonStyle(.kit(.ghost, .sm))
+                    }
                 }
             }
         }
@@ -71,12 +73,16 @@
         private func recentSections(_ items: [Item]) -> some View {
             if model.library?.settings.groupBy == .day, let sort = model.library?.settings.sortBy {
                 ForEach(DateGroup.sections(of: items, key: sort.key, now: Date()), id: \.group.key) { section in
-                    sectionTitle(section.group.label)
-                    ForEach(section.items) { itemRow($0) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        sectionTitle(section.group.label)
+                        ForEach(section.items) { itemRow($0) }
+                    }
                 }
             } else {
-                sectionTitle("Recent")
-                ForEach(items) { itemRow($0) }
+                VStack(alignment: .leading, spacing: 0) {
+                    sectionTitle("Recent")
+                    ForEach(items) { itemRow($0) }
+                }
             }
         }
 
@@ -165,7 +171,7 @@
         @ViewBuilder let content: Content
 
         var body: some View {
-            ScrollView {
+            FadingScroll(fade: 16) {
                 LazyVStack(alignment: .leading, spacing: 0) { content }
                     .padding(.horizontal, 8)
             }

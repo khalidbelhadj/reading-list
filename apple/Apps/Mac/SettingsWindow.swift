@@ -27,32 +27,19 @@ struct SettingsWindow: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .background(Theme.background)
                 .navigationTitle(model.settingsTab.title)
-                // The title bar takes the page colour, and the page fades out under it.
+                // The title bar takes the page colour; pages blur out softly under it.
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-                .overlay(alignment: .top) {
-                    LinearGradient(
-                        stops: [
-                            .init(color: Theme.background, location: 0),
-                            .init(color: Theme.background, location: 0.6),
-                            .init(color: Theme.background.opacity(0), location: 1),
-                        ], startPoint: .top, endPoint: .bottom
-                    )
-                    .frame(height: Self.titleBarHeight + 20)
-                    .ignoresSafeArea(.container, edges: .top)
-                    .allowsHitTesting(false)
-                }
+                .scrollEdgeEffectStyle(.soft, for: .top)
         }
         .frame(width: 780, height: 560)
         .preferredColorScheme(model.preferredColorScheme)
     }
 
-    private static let titleBarHeight: CGFloat = 52
-
     @ViewBuilder
     private func page(_ tab: SettingsTab) -> some View {
         switch tab {
         case .general: ScrollView { GeneralSettings(model: model) }
-        case .shortcuts: ShortcutsSettings()
+        case .shortcuts: ShortcutsSettings(model: model)
         case .connections: ScrollView { ConnectionsSettings(model: model) }
         case .account: ScrollView { AccountSettings(model: model) }
         }

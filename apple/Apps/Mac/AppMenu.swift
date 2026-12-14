@@ -33,7 +33,9 @@ struct AppMenu: Commands {
 
     private func button(_ command: Command) -> some View {
         Button(command.title) { command.run(model) }
-            .keyboardShortcut(command.shortcut.map { KeyboardShortcut($0.key, modifiers: $0.modifiers) })
+            .keyboardShortcut(
+                model.shortcuts.shortcut(for: command).map { KeyboardShortcut($0.key, modifiers: $0.modifiers) }
+            )
             .disabled(!command.isAvailable(model))
     }
 }
