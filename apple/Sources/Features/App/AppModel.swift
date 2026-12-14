@@ -45,6 +45,10 @@ public final class AppModel {
     public let shortcuts = ShortcutStore()
     /// Pictures of item pages for the link preview.
     let pageSnapshots = PageSnapshots()
+    /// The link preview under an item's title is open: one choice for every item, kept across launches.
+    var isLinkPreviewOpen = UserDefaults.standard.bool(forKey: "linkPreviewOpen") {
+        didSet { UserDefaults.standard.set(isLinkPreviewOpen, forKey: "linkPreviewOpen") }
+    }
     /// Mac: the sidebar column is showing.
     public var isSidebarVisible = true
     /// Asks the open item's editor to scroll to a search match.

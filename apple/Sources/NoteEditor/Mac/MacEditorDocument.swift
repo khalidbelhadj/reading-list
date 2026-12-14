@@ -41,8 +41,12 @@
 
         func setHeader(_ rootView: AnyView) {
             header.rootView = rootView
-            relayout()
+            relayout(animated: true)
         }
+
+        /// The header animates its own height change (the link preview opening); the notes
+        /// under it follow over the same time instead of jumping to where they end up.
+        private static let headerMotion: TimeInterval = 0.42
 
         private var isRelayoutScheduled = false
 
@@ -59,7 +63,7 @@
         }
 
         /// Called when the visible width changes, the header changes or the text grows.
-        func relayout() {
+        func relayout(animated: Bool = false) {
             guard let clip = enclosingScrollView?.contentView else { return }
             let width = clip.bounds.width
             let headerHeight = header.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
@@ -71,7 +75,19 @@
             if textView.frame.height != textHeight {
                 textView.setFrameSize(NSSize(width: width, height: textHeight))
             }
-            if textView.frame.origin.y != headerHeight { textView.setFrameOrigin(NSPoint(x: 0, y: headerHeight)) }
+            if textView.frame.origin.y != headerHeight {
+                let origin = NSPoint(x: 0, y: headerHeight)
+                // Only once on screen and placed: the first layout puts the notes straight where they go.
+                if animated, window != nil, textView.frame.origin.y > 0 {
+                    NSAnimationContext.runAnimationGroup { context in
+                        context.duration = Self.headerMotion
+                        context.timingFunction = CAMediaTimingFunction(controlPoints: 0.25, 0.9, 0.3, 1)
+                        textView.animator().setFrameOrigin(origin)
+                    }
+                } else {
+                    textView.setFrameOrigin(origin)
+                }
+            }
             let size = NSSize(width: width, height: headerHeight + textView.frame.height)
             if frame.size != size { setFrameSize(size) }
         }

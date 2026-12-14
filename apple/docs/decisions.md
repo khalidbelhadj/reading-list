@@ -259,3 +259,12 @@ left the window, then the glass and the one-line title appear together
 scrolled under it, blurred the large title behind a bar that had no title
 of its own, which read as a mistake. The large title scrolls up through the
 clear bar as plain text instead.
+
+## Dark mode's blue is deeper than the web's
+
+The web pairs a pale dark-mode blue (oklch 0.76 0.11 260) with near-black
+text on it. macOS and iOS draw white on the app's accent themselves (the
+highlighted row of every native menu, glass tints, toggles), and white on
+that pale blue read as washed out, worst on a red Delete. The native apps
+use oklch 0.62 0.19 257 (#2b83f5, close to the system's own dark blue) for
+`Theme.primary` and the AccentColor asset in dark, with white on it.

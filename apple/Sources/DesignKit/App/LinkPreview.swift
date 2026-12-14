@@ -5,11 +5,14 @@ public enum LinkPreviewPhase {
     case loading, ready(Image), failed
 }
 
-/// The link under an item's title. Collapsed, a pill: favicon, domain, and
-/// an arrow that opens the page. Clicked, the pill grows into a small
-/// browser window: the favicon and domain slide into its title bar and the
-/// body is a still picture of the page. Hovering the picture offers Open and
-/// Copy. The caller owns `expanded` and loads the picture.
+/// The link under an item's title. Collapsed, a pill: click it and the page
+/// opens in the browser; hover it and a chevron offers the preview.
+/// Expanded, the same shape unfolds into a small window: the favicon and
+/// domain stay in its top row, the chevron folds it back, and below them is
+/// a still picture of the page with Open in browser on it. It is one view
+/// throughout, so the window grows rather than being swapped in. The caller
+/// owns `expanded`, says how wide the window may grow (`width`, its column)
+/// and loads the picture.
 public struct LinkPreview: View {
     let url: String
     let domain: String
@@ -18,17 +21,18 @@ public struct LinkPreview: View {
     @Binding var expanded: Bool
     let onOpen: () -> Void
     let onCopy: () -> Void
-    /// The pointer reached the pill: a chance to start taking the picture.
+    /// A preview is or may soon be wanted: a chance to start taking the picture.
     var onIntent: () -> Void = {}
-    @Namespace private var space
-    @State private var hoveringPill = false
-    @State private var hoveringPage = false
+    /// The width the window takes when open: the column it sits in.
+    let width: CGFloat
+    @State private var hovering = false
 
     public init(
         url: String, domain: String, storedFaviconURL: String? = nil, phase: LinkPreviewPhase,
-        expanded: Binding<Bool>, onOpen: @escaping () -> Void, onCopy: @escaping () -> Void,
+        expanded: Binding<Bool>, width: CGFloat, onOpen: @escaping () -> Void, onCopy: @escaping () -> Void,
         onIntent: @escaping () -> Void = {}
     ) {
+        self.width = width
         self.url = url
         self.domain = domain
         self.storedFaviconURL = storedFaviconURL
@@ -39,56 +43,96 @@ public struct LinkPreview: View {
         self.onIntent = onIntent
     }
 
-    /// The window opens a little slower than a control changes, so the eye can follow the pill.
-    static let motion = Animation.smooth(duration: 0.42, extraBounce: 0.04)
+    /// The window opens a little slower than a control changes, so the eye can follow it.
+    static let motion = Animation.smooth(duration: 0.42, extraBounce: 0.02)
     private static let pillHeight: CGFloat = Theme.isPhone ? 36 : 26
+    private static let barHeight: CGFloat = 34
+    private static let inset: CGFloat = 5
+    /// A desktop window's proportions, whatever the picture is doing.
+    private static let pageAspect: CGFloat = 1.6
+
+    private var pageWidth: CGFloat { max(width - Self.inset * 2, 0) }
+    private var pageHeight: CGFloat { pageWidth / Self.pageAspect }
+    private var radius: CGFloat { expanded ? 13 : Self.pillHeight / 2 }
+    /// The chevron shows on hover (always on iPhone, which has none) and while open.
+    private var showsChevron: Bool { expanded || hovering || Theme.isPhone }
 
     public var body: some View {
-        Group {
-            if expanded { window } else { pill }
+        VStack(alignment: .leading, spacing: 0) {
+            topRow
+            // The picture keeps its full size; a frame growing from nothing reveals it, so the
+            // window unfolds instead of the picture popping in. Closed, it takes no room.
+            page
+                .frame(
+                    width: expanded ? pageWidth : 0, height: expanded ? pageHeight : 0, alignment: .topLeading
+                )
+                .clipShape(Theme.shape(8))
+                .opacity(expanded ? 1 : 0)
+                .padding(.horizontal, Self.inset)
+                .padding(.bottom, expanded ? Self.inset : 0)
         }
+        .frame(width: expanded && width > 0 ? width : nil, alignment: .leading)
+        .background(
+            Theme.fg(hovering && !expanded ? 0.1 : 0.06),
+            in: RoundedRectangle(cornerRadius: radius, style: .continuous)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .onHover { inside in
+            hovering = inside
+            if inside { onIntent() }
+        }
+        .contextMenu { linkMenu }
+        .animation(Theme.stateMotion, value: hovering)
         .animation(Self.motion, value: expanded)
+        .task(id: url) { if expanded { onIntent() } }
+        .onChange(of: expanded) { _, open in if open { onIntent() } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Link, \(domain)")
     }
 
-    private func setExpanded(_ value: Bool) {
-        withAnimation(Self.motion) { expanded = value }
-    }
-
-    // MARK: Pill
-
-    private var pill: some View {
-        HStack(spacing: 6) {
-            Button {
-                onIntent()
-                setExpanded(true)
-            } label: {
+    /// The pill's content, and the window's top row: the link itself, then the chevron.
+    private var topRow: some View {
+        HStack(spacing: 4) {
+            Button(action: onOpen) {
                 HStack(spacing: 6) {
-                    favicon(size: Theme.isPhone ? 20 : 14)
-                    domainText
+                    Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone && !expanded ? 20 : 14)
+                    Text(domain)
+                        .textStyle(.small)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(1)
+                        .fixedSize()
+                    if !expanded {
+                        Icon(.externalLink, size: 12)
+                            .foregroundStyle(hovering ? Theme.foreground : Theme.mutedForeground)
+                            .transition(.opacity)
+                    }
                 }
-                .frame(maxHeight: .infinity)
+                .frame(height: rowHeight)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Show a preview of \(domain)")
-            .tooltip("Show a preview")
-            RoundIconButton(
-                icon: .externalLink, label: "Open in browser", size: Theme.isPhone ? 28 : 20, action: onOpen)
+            .accessibilityLabel("Open \(domain) in the browser")
+            .tooltip("Open in browser")
+            if expanded { Spacer(minLength: 8) }
+            if showsChevron {
+                RoundIconButton(
+                    icon: expanded ? .chevronUp : .chevronDown, label: expanded ? "Hide preview" : "Show preview",
+                    size: Theme.isPhone && !expanded ? 28 : 22
+                ) {
+                    // Explicit: the item header is hosted inside the notes editor, which replaces it on
+                    // every change, so only a transaction carries the motion through (not .animation).
+                    withAnimation(Self.motion) { expanded.toggle() }
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.6)))
+            }
         }
-        .padding(.leading, 10)
-        .padding(.trailing, 3)
-        .frame(height: Self.pillHeight)
-        .background { frame(fill: Theme.fg(hoveringPill ? 0.1 : 0.06), radius: Self.pillHeight / 2) }
-        .contentShape(Capsule())
-        .onHover { hovering in
-            hoveringPill = hovering
-            if hovering { onIntent() }
-        }
-        .animation(Theme.stateMotion, value: hoveringPill)
-        .contextMenu { linkMenu }
+        .padding(.leading, expanded ? 12 : 10)
+        .padding(.trailing, showsChevron ? (expanded ? 6 : 2) : 10)
+        .frame(height: rowHeight)
     }
+
+    private var rowHeight: CGFloat { expanded ? Self.barHeight : Self.pillHeight }
 
     @ViewBuilder
     private var linkMenu: some View {
@@ -96,70 +140,36 @@ public struct LinkPreview: View {
         Button(action: onCopy) { MenuLabel("Copy link", .copy) }
     }
 
-    // MARK: Window
-
-    private var window: some View {
-        VStack(spacing: 0) {
-            titleBar
-            page
-                .clipShape(Theme.shape(8))
-                .padding([.horizontal, .bottom], 5)
-        }
-        .frame(maxWidth: .infinity)
-        .background { frame(fill: Theme.fg(0.06), radius: 13) }
-        .contextMenu { linkMenu }
-    }
-
-    /// As a browser draws one: three quiet lights, then the site, then the window's own buttons.
-    private var titleBar: some View {
-        HStack(spacing: 6) {
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { _ in Circle().fill(Theme.fg(0.14)).frame(width: 8, height: 8) }
-            }
-            .padding(.trailing, 6)
-            .transition(.opacity)
-            favicon(size: 14)
-            domainText
-            Spacer(minLength: 8)
-            RoundIconButton(icon: .copy, label: "Copy link", size: 24, action: onCopy)
-            RoundIconButton(icon: .externalLink, label: "Open in browser", size: 24, action: onOpen)
-            RoundIconButton(icon: .chevronUp, label: "Hide preview", size: 24) { setExpanded(false) }
-        }
-        .padding(.leading, 12)
-        .padding(.trailing, 6)
-        .frame(height: 34)
-        .contentShape(Rectangle())
-        .onTapGesture { setExpanded(false) }
-    }
-
-    @ViewBuilder
+    /// The picture, at its full height whatever the window's: the window's frame clips it as it opens.
     private var page: some View {
-        // A desktop window's proportions, whatever the picture is doing.
         Button(action: onOpen) {
-            Color.clear
-                .aspectRatio(1.6, contentMode: .fit)
-                .overlay { pageContent }
+            pageContent
+                .frame(width: pageWidth, height: pageHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Open \(domain) in the browser")
-        .overlay(alignment: .bottomTrailing) { pageButtons }
-        .onHover { hoveringPage = $0 }
-        .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+        .accessibilityLabel("Picture of \(domain)")
+        .overlay(alignment: .bottomTrailing) {
+            Button(action: onOpen) {
+                Icon(.externalLink)
+                Text("Open in browser")
+            }
+            .buttonStyle(.kit(.glassProminent, .md))
+            .padding(10)
+        }
+        .fixedSize()
     }
 
     @ViewBuilder
     private var pageContent: some View {
         switch phase {
         case .ready(let image):
-            image
-                .resizable()
-                .aspectRatio(contentMode: .fill)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .clipped()
-                .transition(.opacity)
+            FadingInPicture(image: image)
         case .loading:
-            LoadingPage()
+            ZStack {
+                Theme.fg(0.04)
+                Text("Loading preview").textStyle(.small).foregroundStyle(Theme.mutedForeground)
+            }
         case .failed:
             ZStack {
                 Theme.fg(0.04)
@@ -167,63 +177,26 @@ public struct LinkPreview: View {
             }
         }
     }
-
-    /// Over the picture once the pointer is on it; always there where there is no pointer.
-    private var pageButtons: some View {
-        HStack(spacing: 6) {
-            Button(action: onCopy) {
-                Icon(.copy)
-            }
-            .buttonStyle(.kit(.glass, .iconMd))
-            .accessibilityLabel("Copy link")
-            .tooltip("Copy link")
-            Button(action: onOpen) {
-                Icon(.externalLink)
-                Text("Open in browser")
-            }
-            .buttonStyle(.kit(.glassProminent, .md))
-        }
-        .padding(10)
-        .opacity(hoveringPage || Theme.isPhone ? 1 : 0)
-        .offset(y: hoveringPage || Theme.isPhone ? 0 : 4)
-        .animation(Theme.stateMotion, value: hoveringPage)
-    }
-
-    // MARK: Shared pieces
-
-    /// The pill's fill, which becomes the window's: one shape, growing.
-    private func frame(fill: Color, radius: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(fill)
-            .matchedGeometryEffect(id: "frame", in: space)
-    }
-
-    private func favicon(size: CGFloat) -> some View {
-        Favicon(url: url, storedFaviconURL: storedFaviconURL, size: size)
-            .matchedGeometryEffect(id: "favicon", in: space)
-    }
-
-    private var domainText: some View {
-        Text(domain)
-            .textStyle(.small)
-            .foregroundStyle(Theme.foreground)
-            .lineLimit(1)
-            .fixedSize()
-            .matchedGeometryEffect(id: "domain", in: space)
-    }
 }
 
-/// The page area while the picture is taken: a quiet surface that breathes.
-private struct LoadingPage: View {
-    @State private var bright = false
+/// The page's picture, fading in over the quiet surface when it arrives.
+/// The fade runs from the picture's own appearance, so it plays however the
+/// picture came (taken now or read from disk) and inside the notes editor,
+/// which hosts the item header outside SwiftUI's transactions.
+private struct FadingInPicture: View {
+    let image: Image
+    @State private var shown = false
 
     var body: some View {
         ZStack {
-            Theme.fg(bright ? 0.07 : 0.035)
-            Text("Loading preview").textStyle(.small).foregroundStyle(Theme.mutedForeground)
+            Theme.fg(0.04)
+            image
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .clipped()
+                .opacity(shown ? 1 : 0)
         }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { bright = true }
-        }
+        .onAppear { withAnimation(.easeOut(duration: 0.35)) { shown = true } }
     }
 }

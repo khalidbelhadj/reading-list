@@ -205,10 +205,10 @@ private struct ChipsDemo: View {
         VStack(alignment: .leading, spacing: 16) {
             LinkPreview(
                 url: "https://www.youtube.com/watch?v=x1npPrzyKfs", domain: "youtube.com", phase: .loading,
-                expanded: $expanded, onOpen: {}, onCopy: {})
+                expanded: $expanded, width: 448, onOpen: {}, onCopy: {})
             LinkPreview(
                 url: "https://arxiv.org/abs/1908.01262", domain: "arxiv.org", phase: .failed,
-                expanded: $failedExpanded, onOpen: {}, onCopy: {})
+                expanded: $failedExpanded, width: 448, onOpen: {}, onCopy: {})
             ClipboardChip(domain: "example.com") {}
         }
     }

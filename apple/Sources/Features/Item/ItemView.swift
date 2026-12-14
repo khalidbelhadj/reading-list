@@ -20,8 +20,8 @@ struct ItemView: View {
     @State private var isScrolled = false
     @State private var isTitleInBar = false
     @State private var titleHeight: CGFloat = 0
-    /// The link shows as a preview of its page rather than a pill.
-    @State private var linkExpanded = false
+    /// The header column's width, which the link preview grows to.
+    @State private var headerWidth: CGFloat = 0
     /// Mac: how far the large title has passed under the title bar, 0 to 1.
     /// The bar's title follows it frame by frame rather than on a timer.
     /// Mac: the title bar shows its glass and the small title. Only once the large title
@@ -219,13 +219,15 @@ struct ItemView: View {
             // A row of chips; the link's preview needs the column's width, so the row
             // becomes a column while it is open. One layout, so the pill keeps its identity and morphs.
             let chips =
-                linkExpanded
+                model.isLinkPreviewOpen
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
             chips {
                 if let domain = item.domain {
                     LinkPreview(
                         url: item.url, domain: domain, storedFaviconURL: item.faviconUrl,
-                        phase: model.pageSnapshots.phase(for: item.url), expanded: $linkExpanded,
+                        phase: model.pageSnapshots.phase(for: item.url),
+                        expanded: Binding(get: { model.isLinkPreviewOpen }, set: { model.isLinkPreviewOpen = $0 }),
+                        width: headerWidth,
                         onOpen: { model.openLink(item) }, onCopy: { model.copyLink(item) },
                         onIntent: { model.pageSnapshots.load(item.url) })
                 }
@@ -235,6 +237,13 @@ struct ItemView: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                headerWidth = $0
+            }
+            .animation(.smooth(duration: 0.42, extraBounce: 0.02), value: model.isLinkPreviewOpen)
         }
     }
 

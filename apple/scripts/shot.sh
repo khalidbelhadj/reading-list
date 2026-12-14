@@ -13,9 +13,13 @@ case $app in
   mac)
     [[ -x build/tools/window-id && build/tools/window-id -nt scripts/window-id.swift ]] || swiftc -O scripts/window-id.swift -o build/tools/window-id
     [[ -x build/tools/activate && build/tools/activate -nt scripts/activate.swift ]] || swiftc -O scripts/activate.swift -o build/tools/activate
-    # Only this checkout's copy: other worktrees and the person's own window stay open.
+    # Only copies of this checkout's build, however they were started (by full path or from
+    # this folder); other worktrees' copies stay open.
     binary="$PWD/$products/Debug/Reading List.app/Contents/MacOS/Reading List"
-    pkill -f "$binary" 2>/dev/null || true
+    for running in $(pgrep -f "$products/Debug/Reading List.app/Contents/MacOS/Reading List"); do
+      [[ $(lsof -a -p $running -d cwd -Fn 2>/dev/null | sed -n 's/^n//p') == $PWD || \
+         $(ps -o command= -p $running) == $binary* ]] && kill $running 2>/dev/null
+    done
     sleep 0.5
     "$binary" -screen "$screen" -appearance "$appearance" ${=SHOT_ARGS:-} \
       >build/shots/mac.log 2>&1 &

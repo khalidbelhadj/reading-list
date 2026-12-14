@@ -190,11 +190,15 @@ you:
   with its own Review. Search looks through every card (question, answer,
   item title); on iPhone it sits in the bottom bar.
 - Items without a preview image show their favicon on a plain tile.
-- The link pill under an item's title: click it and it grows into a small
-  browser window with a still picture of the page; the pill's arrow opens
-  the page directly. Hovering the picture offers Open in browser and Copy
-  link; the title bar has the same, and a chevron folds it back into the
-  pill. Right-click either for Open and Copy.
+- The link pill under an item's title: clicking it opens the page in the
+  browser; hovering it shows a chevron that unfolds the pill into a small
+  window with a still picture of the page (one view growing, the picture
+  revealed as it opens, the notes sliding down with it). The window's top
+  row is the favicon and domain (still the link) and the chevron that folds
+  it back; Open in browser sits on the picture. While the picture is taken
+  the page area is a still surface saying so, and the picture fades in.
+  Open or closed is one choice for every item, kept across launches.
+  Right-click for Open and Copy link.
 - Settings groups are filled, borderless cards, as in System Settings.
 - The sidebar toggle sits beside the traffic lights. With the sidebar
   hidden it moves to the detail toolbar, before back and forward.
