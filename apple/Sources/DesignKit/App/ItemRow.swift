@@ -27,13 +27,17 @@ public struct ItemRow: View {
     var snippetSource: String?
     /// The search query, so matches in the title and snippet are emphasised.
     var highlight: String?
+    /// The caller is drawing controls over the row's end (quick actions on hover).
+    var hidesTrailing = false
     @State private var hovering = false
 
     public init(
         title: String, domain: String, url: String, storedFaviconURL: String? = nil, starred: Bool = false,
         read: Bool = false, cardCount: Int = 0, meta: String? = nil, density: ItemRowDensity = .compact,
-        selected: Bool = false, snippet: String? = nil, snippetSource: String? = nil, highlight: String? = nil
+        selected: Bool = false, snippet: String? = nil, snippetSource: String? = nil, highlight: String? = nil,
+        hidesTrailing: Bool = false
     ) {
+        self.hidesTrailing = hidesTrailing
         self.snippetSource = snippetSource
         self.highlight = highlight
         self.title = title
@@ -68,7 +72,12 @@ public struct ItemRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            trailing
+            if hidesTrailing {
+                // Room for the controls laid over the end, so the title fades out before them.
+                Color.clear.frame(width: RowQuickActions.width - 4, height: 1)
+            } else {
+                trailing
+            }
         }
         .foregroundStyle(Theme.foreground)
         .padding(.horizontal, Theme.isPhone ? 12 : 8)

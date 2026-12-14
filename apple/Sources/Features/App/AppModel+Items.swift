@@ -129,6 +129,17 @@ extension AppModel {
         guard let library else { return }
         #if DEBUG
             // `review:autoplay` crams the item with the most cards, so the run leaves schedules alone.
+            // `review:longest` crams the item holding the longest card and opens on it, revealed.
+            if route.argument == "longest",
+                let card = library.cards.filter({ $0.itemId != nil }).max(by: {
+                    $0.front.count + $0.back.count < $1.front.count + $1.back.count
+                }), let itemId = card.itemId
+            {
+                startReview(scope: .item(itemId), cram: true)
+                review?.moveToFront(card.id)
+                review?.reveal()
+                return
+            }
             if route.argument == "autoplay" {
                 let counts = Dictionary(grouping: library.cards.compactMap(\.itemId), by: { $0 }).mapValues(\.count)
                 if let itemId = counts.max(by: { $0.value < $1.value })?.key {

@@ -47,6 +47,30 @@ public final class ReviewModel {
     public var canSkip: Bool { remaining.count > 1 }
     public var position: Int { min(reviewedCount + 1, max(totalCount, 1)) }
 
+    /// The page's title: what this run is going through.
+    public var title: String {
+        switch queue.scope {
+        case .due: "Reviewing due cards"
+        case .new: "Reviewing new cards"
+        case .item(let itemId):
+            "Reviewing \(library.items.first { $0.id == itemId }?.displayTitle ?? "an item")"
+        }
+    }
+
+    /// The faint line beside the title.
+    public var countLine: String {
+        if isFinished { return totalCount == 1 ? "1 card" : "\(totalCount) cards" }
+        return "\(remaining.count) left"
+    }
+
+    #if DEBUG
+        /// Screenshots: put one card first.
+        func moveToFront(_ cardId: String) {
+            guard let index = remaining.firstIndex(where: { $0.id == cardId }) else { return }
+            remaining.insert(remaining.remove(at: index), at: 0)
+        }
+    #endif
+
     public func itemTitle(for card: Card) -> String {
         card.itemId.flatMap { id in library.items.first { $0.id == id }?.displayTitle } ?? ""
     }

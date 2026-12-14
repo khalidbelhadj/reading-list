@@ -14,6 +14,7 @@ struct ItemListRow: View {
     var cardCount = 0
     var snippetSource: String?
     var highlight: String?
+    var hidesTrailing = false
 
     var body: some View {
         ItemRow(
@@ -22,7 +23,7 @@ struct ItemListRow: View {
             cardCount: Theme.isPhone ? 0 : cardCount,
             // One line on both: the title alone, no domain under it.
             density: Theme.isPhone ? .single : .compact, selected: selected, snippet: snippet,
-            snippetSource: snippetSource, highlight: highlight)
+            snippetSource: snippetSource, highlight: highlight, hidesTrailing: hidesTrailing)
     }
 }
 

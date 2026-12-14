@@ -30,6 +30,11 @@ private struct ReviewContent: View {
             }
         }
         .background(Theme.isPhone ? Theme.reviewPage : Theme.background)
+        #if os(macOS)
+            // A page like the others: its title and a faint count in the window's bar.
+            .navigationTitle(review.title)
+            .navigationSubtitle(review.countLine)
+        #endif
     }
 
     @ViewBuilder

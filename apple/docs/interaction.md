@@ -181,6 +181,8 @@ you:
   context menu; no swipes (the list is a lazy stack, not a List, which drew
   a blue ring on right-click). The selection highlight slides from row to
   row; rows close up over a deleted item; a star pops in; counts roll.
+  Hovering an item row swaps its trailing marks for Star and Mark read (or
+  unread), so neither needs the menu; the title fades out before them.
 - All items: every item with its preview, grouped as the sidebar is; title,
   view menu and search in the title bar. Flashcards: title, due and total
   counts, card search, a Due / All switch and Review in the title bar; cards
@@ -197,10 +199,17 @@ you:
 - The sidebar toggle sits beside the traffic lights. With the sidebar
   hidden it moves to the detail toolbar, before back and forward.
 - The item view: title, link, Review n cards (when it has cards), notes; the
-  item menu in the toolbar. The title and link scroll with the notes; as the
-  title passes under the title bar, a one-line title with the favicon rises
-  into the bar on the left, where every page's title sits, following the
-  scroll frame by frame.
+  item menu in the toolbar. The title and link scroll with the notes, up
+  through the title bar while it is still clear. Once the large title has
+  left the window, the bar's glass and a one-line title with the favicon
+  arrive together, on the left where every page's title sits. The glass
+  never blurs a title the bar does not also show.
+- Review is a page like the others: "Reviewing due cards" (or new cards, or
+  the item's title) in the title bar with a faint "n left" under it, and
+  Notes, Undo and End on the right. A short card sits in the middle of the
+  page; a long one starts at its top and scrolls between the bar and the
+  ratings, fading at an edge while more lies beyond it. Skip and the
+  ratings never move.
 - Scroll bars are the thin overlay kind everywhere, shown only while
   scrolling or hovering, whatever the Mac's setting or a mouse.
 - Deleting an item or a card is undone with ⌘Z (and redone with ⌘⇧Z), not a

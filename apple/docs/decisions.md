@@ -250,3 +250,12 @@ store so no cookies are kept, photographed 1.2 s after the load ends, and
 given up after 20 s. Pictures are kept as JPEGs under the app's caches
 folder, so a second look is instant. Taking starts when the pointer reaches
 the pill. No server or third-party screenshot service is involved.
+
+## The item page's bar arrives with the small title
+
+On the Mac the title bar's glass is hidden until the large title has fully
+left the window, then the glass and the one-line title appear together
+(`ItemView.scrolled(to:)`). Showing the glass earlier, as soon as anything
+scrolled under it, blurred the large title behind a bar that had no title
+of its own, which read as a mistake. The large title scrolls up through the
+clear bar as plain text instead.

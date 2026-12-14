@@ -213,31 +213,6 @@ public struct LinkPreview: View {
     }
 }
 
-/// A small round icon button that answers the pointer: the glyph darkens
-/// and a soft fill shows behind it.
-private struct RoundIconButton: View {
-    let icon: TablerIcon
-    let label: String
-    let size: CGFloat
-    let action: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: action) {
-            Icon(icon, size: size * 0.55)
-                .foregroundStyle(hovering ? Theme.foreground : Theme.mutedForeground)
-                .frame(width: size, height: size)
-                .background(Theme.fg(hovering ? 0.08 : 0), in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .animation(Theme.stateMotion, value: hovering)
-        .accessibilityLabel(label)
-        .tooltip(label)
-    }
-}
-
 /// The page area while the picture is taken: a quiet surface that breathes.
 private struct LoadingPage: View {
     @State private var bright = false

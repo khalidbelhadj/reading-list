@@ -144,6 +144,10 @@ private struct MarkdownBlockView: View {
                         .frame(minWidth: 12, alignment: .trailing)
                         .foregroundStyle(Theme.mutedForeground)
                     MarkdownInline(text: items[index].1)
+                        // Beside the marker, the text can be measured one line high and cut off with
+                        // an ellipsis; it always takes the height its lines need.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .textStyle(.body)
             }

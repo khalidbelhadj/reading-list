@@ -91,7 +91,17 @@
                             self?.onScroll?(clip.bounds.origin.y + scroll.contentInsets.top)
                         }
                     })
-                DispatchQueue.main.async { document.relayout() }
+                DispatchQueue.main.async {
+                    document.relayout()
+                    #if DEBUG
+                        // `-scroll <points>` (a launch argument, so a default): open scrolled, for screenshots.
+                        let points = UserDefaults.standard.double(forKey: "scroll")
+                        if points > 0 {
+                            scroll.contentView.scroll(to: NSPoint(x: 0, y: points - scroll.contentInsets.top))
+                            scroll.reflectScrolledClipView(scroll.contentView)
+                        }
+                    #endif
+                }
             }
         }
     }

@@ -30,8 +30,25 @@ private let sampleNotes = """
     """
 
 private struct ItemRowsDemo: View {
+    @State private var starred = true
+    @State private var read = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Quick actions on hover").textStyle(.small).foregroundStyle(Theme.mutedForeground)
+                ItemRow(
+                    title: "Algorithms behind Modern Storage Systems", domain: "queue.acm.org",
+                    url: "https://queue.acm.org/detail.cfm?id=3220266", starred: starred, read: read, cardCount: 3,
+                    hidesTrailing: true
+                )
+                .overlay(alignment: .trailing) {
+                    RowQuickActions(
+                        starred: starred, read: read, onStar: { starred.toggle() }, onRead: { read.toggle() }
+                    )
+                    .padding(.trailing, 4)
+                }
+            }
             ForEach(ItemRowDensity.allCases, id: \.self) { density in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(density.rawValue).textStyle(.small).foregroundStyle(Theme.mutedForeground)

@@ -3,10 +3,11 @@
     import ReadingCore
     import SwiftUI
 
-    /// The Mac review, as the web app had it: a quiet header, one flat card
-    /// centred in the page with its source above it, Skip and the ratings at
-    /// the bottom. No deck, no flip, no drag. The card takes its content's
-    /// height; a long answer scrolls the page.
+    /// The Mac review, a page like the others: its title and count in the
+    /// window's bar with Notes, Undo and End beside them; one flat card with
+    /// its source above it; Skip and the ratings fixed at the bottom. No deck,
+    /// no flip, no drag. A short card sits in the middle of the page; a long
+    /// one starts at its top and scrolls between the bar and the ratings.
     struct MacReviewStage: View {
         let model: AppModel
         let review: ReviewModel
@@ -18,7 +19,6 @@
 
         var body: some View {
             VStack(spacing: 0) {
-                header
                 content
                 MacReviewControls(
                     isRevealed: review.isRevealed, canSkip: review.canSkip,
@@ -34,55 +34,55 @@
             .onKeyPress(phases: .down) { press in handleKey(press) }
             .onAppear { keysFocused = true }
             .onChange(of: review.showsNotes) { _, showing in if !showing { keysFocused = true } }
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    barButton(.fileText, review.showsNotes ? "Hide notes" : "Show notes", shortcut: "⌘O") {
+                        review.showsNotes.toggle()
+                    }
+                    barButton(.arrowBackUp, "Undo last rating", shortcut: "⌘Z", enabled: review.canUndo) {
+                        review.undo()
+                    }
+                    barButton(.x, "End review", shortcut: "Esc") { model.endReview() }
+                        .padding(.trailing, 8)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
         }
 
-        private var header: some View {
-            HStack(spacing: 4) {
-                Text("\(max(review.totalCount - review.reviewedCount, 0)) left")
-                    .textStyle(.small)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.mutedForeground)
-                Spacer(minLength: 0)
-                Button {
-                    review.undo()
-                } label: {
-                    Icon(.arrowBackUp)
-                }
-                .buttonStyle(.kit(.ghost, .iconSm))
-                .disabled(!review.canUndo)
-                .accessibilityLabel("Undo last rating")
-                Button {
-                    model.endReview()
-                } label: {
-                    Icon(.x)
-                }
-                .buttonStyle(.kit(.ghost, .iconSm))
-                .accessibilityLabel("End review")
-            }
-            .padding(.top, 8)
+        private func barButton(
+            _ icon: TablerIcon, _ label: String, shortcut: String, enabled: Bool = true,
+            action: @escaping () -> Void
+        ) -> some View {
+            Button(action: action) { Icon(icon) }
+                .buttonStyle(.kit(.ghost, .iconMd))
+                .disabled(!enabled)
+                .accessibilityLabel(label)
+                .tooltip("\(label)  \(shortcut)")
         }
 
         @ViewBuilder
         private var content: some View {
-            ScrollView {
-                if let card = review.current, let text = review.currentText {
-                    VStack(alignment: .leading, spacing: 12) {
-                        sourceButton(for: card)
-                        Flashcard(front: text.front, back: text.back, scale: .review, revealed: revealed)
-                            .contentShape(Rectangle())
-                            .onTapGesture { review.reveal() }
-                            .accessibilityIdentifier("review-card")
+            GeometryReader { viewport in
+                // Fades at an edge only while more of a long card lies beyond it.
+                FadingScroll {
+                    if let card = review.current, let text = review.currentText {
+                        VStack(alignment: .leading, spacing: 12) {
+                            sourceButton(for: card)
+                            Flashcard(front: text.front, back: text.back, scale: .review, revealed: revealed)
+                                .contentShape(Rectangle())
+                                .onTapGesture { review.reveal() }
+                                .accessibilityIdentifier("review-card")
+                        }
+                        .frame(maxWidth: 576)
+                        .padding(.vertical, 24)
+                        // At least the page's height, centred in it: a short card sits in the
+                        // middle, a long one is taller than this and starts at its top.
+                        .frame(maxWidth: .infinity, minHeight: viewport.size.height)
+                        .id(card.id)
+                        .animation(Theme.layoutMotion, value: review.isRevealed)
                     }
-                    .frame(maxWidth: 576)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
-                    .id(card.id)
-                    .animation(Theme.layoutMotion, value: review.isRevealed)
                 }
             }
-            .defaultScrollAnchor(.center)
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(.never)
             .frame(maxHeight: .infinity)
         }
 

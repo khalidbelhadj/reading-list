@@ -13,9 +13,11 @@ case $app in
   mac)
     [[ -x build/tools/window-id && build/tools/window-id -nt scripts/window-id.swift ]] || swiftc -O scripts/window-id.swift -o build/tools/window-id
     [[ -x build/tools/activate && build/tools/activate -nt scripts/activate.swift ]] || swiftc -O scripts/activate.swift -o build/tools/activate
-    pkill -f 'Reading List.app/Contents/MacOS' 2>/dev/null || true
+    # Only this checkout's copy: other worktrees and the person's own window stay open.
+    binary="$PWD/$products/Debug/Reading List.app/Contents/MacOS/Reading List"
+    pkill -f "$binary" 2>/dev/null || true
     sleep 0.5
-    "$products/Debug/Reading List.app/Contents/MacOS/Reading List" -screen "$screen" -appearance "$appearance" ${=SHOT_ARGS:-} \
+    "$binary" -screen "$screen" -appearance "$appearance" ${=SHOT_ARGS:-} \
       >build/shots/mac.log 2>&1 &
     pid=$!
     # Settings opens a second window: shoot that one.

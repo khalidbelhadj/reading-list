@@ -24,7 +24,9 @@ struct ItemView: View {
     @State private var linkExpanded = false
     /// Mac: how far the large title has passed under the title bar, 0 to 1.
     /// The bar's title follows it frame by frame rather than on a timer.
-    @State private var titleProgress: CGFloat = 0
+    /// Mac: the title bar shows its glass and the small title. Only once the large title
+    /// reaches the window's top edge, so the bar never blurs a title it does not also show.
+    @State private var isBarShown = false
     @Environment(\.scenePhase) private var scenePhase
 
     init(model: AppModel, itemId: String, isEmbedded: Bool = false) {
@@ -87,19 +89,22 @@ struct ItemView: View {
         .overlay(alignment: .top) { if scrollsHeader, Theme.isPhone { topBar(item) } }
         #if os(macOS)
             .toolbar {
-                // The title rises into the title bar as the large one passes under it, on the
-                // left where every page's title sits. A centred one overflowed into "»".
+                // The small title, on the left where every page's title sits (a centred one
+                // overflowed into "»"), arrives with the bar's glass.
                 ToolbarItem(placement: .navigation) {
                     compactTitle(item)
-                    .frame(maxWidth: 420, alignment: .leading)
+                    .frame(maxWidth: 640, alignment: .leading)
                     // Clear of the sidebar's edge, where every page's title starts.
                     .padding(.leading, 12)
-                    .opacity(titleProgress)
-                    .offset(y: (1 - titleProgress) * 8)
+                    .opacity(isBarShown ? 1 : 0)
+                    .offset(y: isBarShown ? 0 : 6)
                     .allowsHitTesting(false)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
+            // Clear until the large title reaches the window's top: the title scrolls up
+            // through the bar as text, then the glass and the small title take over together.
+            .toolbarBackgroundVisibility(isBarShown ? .visible : .hidden, for: .windowToolbar)
         #endif
         .background(Theme.background)
         .onAppear { if model.pendingFocus?.itemId == itemId { model.pendingFocus = nil } }
@@ -132,15 +137,16 @@ struct ItemView: View {
     /// Where the bar ends, measured from the top of the item view: the iPhone's
     /// buttons float over the page, the Mac's title bar sits above it.
     private static let barBottom: CGFloat = Theme.isPhone ? 4 + Theme.roundButtonSize : 0
+    /// The Mac window's title bar, which the notes scroll under.
+    private static let macTitleBarHeight: CGFloat = 52
 
     private func scrolled(to offset: CGFloat) {
         #if os(macOS)
-            // From when the title's lower half reaches the bar to when it has gone under.
-            let start = topInset + titleHeight * 0.4 - Self.barBottom
-            let progress = min(max((offset - start) / max(titleHeight * 0.6, 1), 0), 1)
-            if abs(progress - titleProgress) > 0.01 || (progress != titleProgress && (progress == 0 || progress == 1)) {
-                titleProgress = progress
-            }
+            // The offset counts from the first line below the title bar. The large title rises
+            // through the clear bar as text; once all of it has left the window, the glass and
+            // the small title arrive together, so the glass never blurs the title.
+            let shown = offset >= Self.macTitleBarHeight + topInset + titleHeight
+            if shown != isBarShown { withAnimation(.easeOut(duration: 0.2)) { isBarShown = shown } }
         #endif
         let scrolled = offset > 4
         let titleInBar = offset > topInset + titleHeight - Self.barBottom

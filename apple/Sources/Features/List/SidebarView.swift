@@ -157,17 +157,11 @@
         }
 
         private func itemRow(_ item: Item, entry: String, snippet: String? = nil, showsStar: Bool = true) -> some View {
-            Button {
+            SidebarItemRow(model: model, item: item, snippet: snippet, showsStar: showsStar) {
                 cursor = entry
                 listFocused = true
                 model.openItem(item.id)
-            } label: {
-                ItemListRow(
-                    item: item, selected: model.destination == .item(item.id), snippet: snippet, showsStar: showsStar,
-                    cardCount: model.cardCount(for: item.id))
             }
-            .buttonStyle(.plain)
-            .itemContextMenu(model: model, item: item)
             .id(entry)
         }
 
