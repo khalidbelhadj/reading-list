@@ -41,6 +41,8 @@ public struct ShortcutsSettings: View {
     public var body: some View {
         VStack(spacing: 16) {
             SearchField(text: $query, placeholder: "Search shortcuts")
+                // On the rows' edges rather than the sections'.
+                .padding(.horizontal, 12)
             FadingScroll {
                 VStack(spacing: 20) {
                     let shown = groups
