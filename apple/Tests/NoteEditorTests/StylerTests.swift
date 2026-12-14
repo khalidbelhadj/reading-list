@@ -90,6 +90,12 @@ struct StylerTests {
         #expect(runs("\\*not italic\\*", .italic).isEmpty)
     }
 
+    @Test func escapingBackslashIsAHiddenMarker() {
+        let text = "about \\~50PB, C:\\dir"
+        #expect(markers(text) == ["\\"])
+        #expect(styling(text).markers[0].mode == .hideOffLine)
+    }
+
     @Test func headingMarker() {
         let text = "## Title"
         #expect(markers(text) == ["## "])
@@ -142,10 +148,6 @@ struct StylerTests {
         let text = "first line\\\nsecond"
         #expect(markers(text) == ["\\"])
         #expect(styling(text).markers.first?.mode == .hideOffLine)
-    }
-
-    @Test func escapedBackslashMidLineIsNotAMarker() {
-        #expect(markers("a \\* b").isEmpty)
     }
 
     @Test func orderedItemsReportTheirNumberGutter() {

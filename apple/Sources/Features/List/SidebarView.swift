@@ -58,7 +58,8 @@
             if starredExpanded {
                 ForEach(showsAllStarred ? starred : Array(starred.prefix(8))) { itemRow($0, showsStar: false) }
                 if !showsAllStarred, starred.count > 8 {
-                    Button("Show all \(starred.count)") { showsAllStarred = true }
+                    // The header already shows the count.
+                    Button("Show all") { showsAllStarred = true }
                         .buttonStyle(.kit(.ghost, .sm))
                         .plainRow()
                 }

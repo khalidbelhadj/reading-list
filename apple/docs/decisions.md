@@ -186,3 +186,11 @@ next pull.
   picking one opens the item and scrolls the editor to the first match
   (`EditorReveal`, `NoteReveal`).
 
+
+## Backslash escapes are hidden like other markers
+
+Notes written by the web editor escape punctuation (`\~50PB`, `\*`). The
+backslash before ASCII punctuation is a marker: faded while the caret is on
+its line, hidden elsewhere, never removed from the text. Unescaping on load
+instead would change the stored markdown on the next save and could turn
+literal characters into syntax (`\*a\*` becoming italic).

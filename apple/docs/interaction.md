@@ -184,6 +184,9 @@ you:
 - The item view: title, link, notes; the item menu in the toolbar. The title
   and link scroll with the notes; once the title has gone under the title
   bar, a one-line title with the favicon fades into the toolbar's centre.
+- Notes sit in a column of about 70 characters. Spelling is checked only
+  while writing: marks appear after the first edit and go when the editor
+  loses focus, so a note being read stays clean.
 - Keyboard: ⌘N new item, ⌘F search, ⌘[ and ⌘] back and forward, ⌘⇧K make a
   card from the selection, ⌘⌥K link, ⌘⌫ delete item. In review: Space flips, 1 to 4
   rate, S skips, Escape leaves.

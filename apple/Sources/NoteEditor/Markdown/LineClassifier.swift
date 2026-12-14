@@ -29,6 +29,11 @@ enum Ch {
     static func isAlphanumeric(_ unit: UInt16) -> Bool {
         isDigit(unit) || (unit >= 0x41 && unit <= 0x5A) || (unit >= 0x61 && unit <= 0x7A) || unit > 0x7F
     }
+    /// What a backslash can escape in CommonMark: ASCII punctuation.
+    static func isPunctuation(_ unit: UInt16) -> Bool {
+        (0x21...0x2F).contains(unit) || (0x3A...0x40).contains(unit) || (0x5B...0x60).contains(unit)
+            || (0x7B...0x7E).contains(unit)
+    }
 }
 
 /// A fence line: three or more backticks or tildes, then an info string.

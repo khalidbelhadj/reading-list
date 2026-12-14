@@ -20,8 +20,11 @@ struct InlineParser {
             let unit = chars[index]
             switch unit {
             case Ch.backslash:
-                // A backslash that ends the line is a hard break: hidden off the line.
-                if index == end - 1 { markers.append(Marker(range: range(index, index + 1), mode: .hideOffLine)) }
+                // A hard break (a backslash ending the line) or an escape (`\~` keeps the
+                // tilde literal): either way the backslash is syntax, hidden off the line.
+                if index == end - 1 || Ch.isPunctuation(chars[index + 1]) {
+                    markers.append(Marker(range: range(index, index + 1), mode: .hideOffLine))
+                }
                 index += 2
             case Ch.backtick: index = codeSpan(at: index, end: end)
             case Ch.bang where index + 1 < end && chars[index + 1] == Ch.openBracket:

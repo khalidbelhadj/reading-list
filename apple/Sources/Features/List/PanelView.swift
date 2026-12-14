@@ -19,12 +19,13 @@
         /// Few enough that Recent is on screen without scrolling.
         private static let starredLimit = 3
 
-        /// A plain text row in the same column as the rows above it.
-        private func showAllButton(_ count: Int, action: @escaping () -> Void) -> some View {
+        /// A plain text row in the same column as the rows above it. The count
+        /// is left out where the section's header already shows it.
+        private func showAllButton(_ count: Int? = nil, action: @escaping () -> Void) -> some View {
             Button {
                 withAnimation(Theme.layoutMotion, action)
             } label: {
-                Text("Show all \(count)")
+                Text(count.map { "Show all \($0)" } ?? "Show all")
                     .textStyle(.small, .medium)
                     .foregroundStyle(Theme.mutedForeground)
                     .padding(.horizontal, Theme.listInset)
@@ -74,7 +75,7 @@
                     if starredExpanded {
                         ForEach(showsAllStarred ? starred : Array(starred.prefix(Self.starredLimit))) { itemRow($0) }
                         if !showsAllStarred, starred.count > Self.starredLimit {
-                            showAllButton(starred.count) { showsAllStarred = true }
+                            showAllButton { showsAllStarred = true }
                         }
                     }
                 }

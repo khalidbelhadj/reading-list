@@ -98,7 +98,8 @@ enum EditorScale {
     static let micro = TextStyle.micro.size
     static let bodyLineHeight = (TextStyle.title.size * 1.58).rounded()
     static let codeLineHeight = (TextStyle.title.size * 1.5).rounded()
-    static let maxColumnWidth: CGFloat = 680
+    /// About 70 characters of body text, the comfortable reading measure.
+    static let maxColumnWidth: CGFloat = 600
 
     static func headingSize(_ level: Int) -> CGFloat {
         switch level {

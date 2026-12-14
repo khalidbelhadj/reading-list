@@ -39,7 +39,8 @@
             isAutomaticDataDetectionEnabled = false
             isAutomaticSpellingCorrectionEnabled = false
             smartInsertDeleteEnabled = false
-            isContinuousSpellCheckingEnabled = true
+            // Spelling marks only while writing: on at the first edit, off when focus leaves.
+            isContinuousSpellCheckingEnabled = false
             isGrammarCheckingEnabled = false
             isVerticallyResizable = true
             isHorizontallyResizable = false
@@ -84,12 +85,16 @@
 
         override func resignFirstResponder() -> Bool {
             let resigned = super.resignFirstResponder()
-            if resigned { DispatchQueue.main.async { [engine] in engine?.focusChanged() } }
+            if resigned {
+                isContinuousSpellCheckingEnabled = false
+                DispatchQueue.main.async { [engine] in engine?.focusChanged() }
+            }
             return resigned
         }
 
         func resetText(_ text: String) {
             guard string != text else { return }
+            isContinuousSpellCheckingEnabled = false
             string = text
             undoManager?.removeAllActions()
         }
@@ -141,6 +146,7 @@
 
         override func didChangeText() {
             super.didChangeText()
+            if !isContinuousSpellCheckingEnabled { isContinuousSpellCheckingEnabled = true }
             engine.didChange()
             needsDisplay = true
         }
