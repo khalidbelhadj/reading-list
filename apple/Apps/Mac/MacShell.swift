@@ -30,8 +30,7 @@ struct MacShell: View {
                 .navigationSplitViewColumnWidth(min: 250, ideal: 280, max: 400)
         } detail: {
             DetailView(model: model)
-                // The toolbar is the page colour: no band, only the hairline DetailView draws once content scrolls.
-                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                // The system's title bar: plain at rest, glass with a dividing line once content scrolls under it.
                 .toolbar {
                     if !model.isSidebarVisible {
                         ToolbarItemGroup(placement: .navigation) {

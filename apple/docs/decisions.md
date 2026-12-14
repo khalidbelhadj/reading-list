@@ -227,3 +227,14 @@ defaults, and the `||` jsonb merge appended each change to the array, so
 every switch snapped back. `parseSettings` folds an array (later entries
 win), and `updateSettings` locks the row, merges in TypeScript and writes
 the whole object (`notes/settings-snap-back.md`).
+
+## The Mac's title bar is the system's
+
+Pages scroll under the title bar and get the system's edge there: glass
+blur with a dividing line. The toolbar background stays visible, since
+hiding it removes the edge altogether. A soft, drawn fade was tried and
+looked out of place; `.scrollEdgeEffectStyle(.soft)` does not reach the
+NSScrollView behind a SwiftUI `ScrollView` under a window toolbar. The
+item's notes are an AppKit scroll view, so they run under the bar
+(`ignoresSafeArea`), inset their content by its height, and report scrolling
+from that inset.

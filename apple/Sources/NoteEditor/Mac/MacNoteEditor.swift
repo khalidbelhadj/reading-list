@@ -83,10 +83,12 @@
                 observers.append(
                     NotificationCenter.default.addObserver(
                         forName: NSView.boundsDidChangeNotification, object: clip, queue: .main
-                    ) { [weak self, weak clip] _ in
+                    ) { [weak self, weak clip, weak scroll] _ in
                         MainActor.assumeIsolated {
-                            guard let clip else { return }
-                            self?.onScroll?(clip.bounds.origin.y)
+                            guard let clip, let scroll else { return }
+                            // From the top of the notes, not of the window: under the title bar the
+                            // scroll view's inset puts the first line below the bar.
+                            self?.onScroll?(clip.bounds.origin.y + scroll.contentInsets.top)
                         }
                     })
                 DispatchQueue.main.async { document.relayout() }

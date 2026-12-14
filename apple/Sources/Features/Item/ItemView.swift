@@ -65,6 +65,11 @@ struct ItemView: View {
                 onScroll: scrollsHeader ? { scrolled(to: $0) } : nil
             )
             .padding(.top, scrollsHeader ? 0 : 8)
+            #if os(macOS)
+                // Under the title bar, so the notes blur away beneath its glass as they scroll.
+                // The scroll view insets its content by the bar's height, so at rest nothing is under it.
+                .ignoresSafeArea(.container, edges: scrollsHeader ? .top : [])
+            #endif
             #if os(iOS)
                 // The notes run to the screen's bottom edge; the editor keeps the last line clear.
                 .ignoresSafeArea(.container, edges: .bottom)
@@ -76,7 +81,7 @@ struct ItemView: View {
             .frame(maxWidth: 760)
         #endif
         .frame(maxWidth: .infinity)
-        // The Mac's title bar has its own scroll edge; a second fade under it read as a grey band.
+        // The iPhone floats its own bar; the Mac's title bar draws its own glass edge.
         .overlay(alignment: .top) { if scrollsHeader, Theme.isPhone { topBar(item) } }
         #if os(macOS)
             .toolbar {
@@ -93,8 +98,6 @@ struct ItemView: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            // Notes blur away softly under the title bar rather than behind a hard grey band.
-            .scrollEdgeEffectStyle(.soft, for: .top)
         #endif
         .background(Theme.background)
         .onAppear { if model.pendingFocus?.itemId == itemId { model.pendingFocus = nil } }
