@@ -87,7 +87,14 @@ public struct NonIdealState<Actions: View>: View {
                         .foregroundStyle(isError ? Theme.destructive.opacity(0.7) : Theme.mutedForeground)
                 }
             }
-            HStack(spacing: 8) { actions() }
+            if Theme.isPhone {
+                // Stacked full width, within thumb reach.
+                VStack(spacing: 8) { actions() }
+                    .environment(\.buttonFillsWidth, true)
+                    .padding(.top, 8)
+            } else {
+                HStack(spacing: 8) { actions() }
+            }
         }
         .frame(maxWidth: 448, alignment: alignment == .center ? .center : .leading)
         .multilineTextAlignment(alignment == .center ? .center : .leading)

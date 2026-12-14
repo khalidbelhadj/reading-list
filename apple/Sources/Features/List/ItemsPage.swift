@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Every item on one page, to browse freely: a thumbnail per item, grouped
 /// and sorted as the settings say, searchable, with grouping, sorting and
-/// read items under a view menu (the toolbar's on the Mac, beside the title
-/// on iPhone). The sidebar keeps the short lists.
+/// read items under a view menu (the toolbar's on the Mac; on iPhone, search
+/// and the menu sit in the bottom bar, under the thumb). The sidebar keeps the short lists.
 struct ItemsPage: View {
     @Bindable var model: AppModel
     @State private var query = ""
@@ -26,7 +26,17 @@ struct ItemsPage: View {
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
-        #if os(macOS)
+        #if os(iOS)
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                BottomBar {
+                    EmptyView()
+                } center: {
+                    SearchField(text: $query, placeholder: "Search items")
+                } trailing: {
+                    viewMenu
+                }
+            }
+        #else
             .navigationTitle("All items")
             .searchable(text: $query, placement: .toolbar, prompt: "Search items")
             .toolbar {
@@ -39,18 +49,12 @@ struct ItemsPage: View {
     private static let columnWidth: CGFloat = 760
 
     #if os(iOS)
-        /// Below the shell's round buttons: the title with the view menu, then search.
+        /// Below the shell's round buttons.
         private var phoneHeader: some View {
-            VStack(spacing: 12) {
-                HStack {
-                    LargeTitle("All items")
-                    viewMenu.frame(width: 44, height: 44)
-                }
-                SearchField(text: $query, placeholder: "Search items")
-            }
-            .padding(.horizontal, 8)
-            .padding(.top, 64)
-            .padding(.bottom, 4)
+            LargeTitle("All items")
+                .padding(.horizontal, 8)
+                .padding(.top, 64)
+                .padding(.bottom, 4)
         }
     #endif
 
@@ -146,8 +150,11 @@ struct ItemsPage: View {
             Divider()
             Toggle("Show read items", isOn: setting(\.showRead))
         } label: {
-            Icon(.arrowsSort, size: Theme.isPhone ? 22 : 16).foregroundStyle(Theme.mutedForeground)
-                .contentShape(Rectangle())
+            #if os(iOS)
+                RoundGlassLabel(.arrowsSort)
+            #else
+                Icon(.arrowsSort).foregroundStyle(Theme.mutedForeground)
+            #endif
         }
         // A plain button style, or the toolbar draws its own empty label.
         .menuStyle(.button)

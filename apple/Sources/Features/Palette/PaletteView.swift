@@ -7,9 +7,13 @@ import SwiftUI
 /// results come back as you type.
 public struct PaletteView: View {
     let model: AppModel
-    /// What is in the field, prefix included: `>` for commands, `/` for search.
+    /// The query with its mode's prefix: `>` for commands, `/` for search.
+    /// The field shows the prefix as a chip and only the rest as text.
     @State private var query: String
     @State private var selection = 0
+    #if os(macOS)
+        @State private var keyMonitor: Any?
+    #endif
 
     public init(model: AppModel, request: PaletteRequest) {
         self.model = model
@@ -41,7 +45,8 @@ public struct PaletteView: View {
         ZStack(alignment: .top) {
             Scrim { close() }
             PalettePanel(
-                query: $query, mode: mode, placeholder: placeholder,
+                query: Binding(get: { term }, set: { query = (mode.prefix ?? "") + $0 }), mode: mode,
+                placeholder: placeholder,
                 sections: sections,
                 selection: $selection, emptyText: emptyText, onPick: { pick($0) }, onDismiss: { close() }
             )
@@ -61,7 +66,25 @@ public struct PaletteView: View {
                     .accessibilityHidden(true)
             }
         }
-        .onAppear { withAnimation(.snappy(duration: 0.18)) { hasAppeared = true } }
+        .onAppear {
+            withAnimation(.snappy(duration: 0.18)) { hasAppeared = true }
+            #if os(macOS)
+                keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                    leavesMode(on: event) ? nil : event
+                }
+            #endif
+        }
+        #if os(macOS)
+            .onDisappear {
+                if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+            }
+        #else
+            .onKeyPress(.delete) {
+                guard term.isEmpty, mode != .items else { return .ignored }
+                query = ""
+                return .handled
+            }
+        #endif
         .onChange(of: query) { selection = 0 }
         .onChange(of: mode) { selection = 0 }
     }
@@ -79,6 +102,20 @@ public struct PaletteView: View {
     }
 
     private func close() { model.palette = nil }
+
+    #if os(macOS)
+        /// Backspace in an empty field takes the chip away, back to items. A
+        /// monitor, because the field's editor swallows Backspace even with
+        /// nothing to delete.
+        private func leavesMode(on event: NSEvent) -> Bool {
+            let backspace: UInt16 = 51
+            guard event.keyCode == backspace, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                mode != .items, term.isEmpty
+            else { return false }
+            query = ""
+            return true
+        }
+    #endif
 
     private func pick(_ id: String) {
         switch mode {

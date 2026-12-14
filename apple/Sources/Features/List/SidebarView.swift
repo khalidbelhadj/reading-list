@@ -41,16 +41,14 @@
             let starred = model.starredItems
             let recent = model.recentItems
             let shown = showsAllRecent ? recent : Array(recent.prefix(Self.recentLimit))
-            return List {
+            return SidebarScroll {
                 if !starred.isEmpty { starredSection(starred) }
                 recentSections(shown)
                 if !showsAllRecent, recent.count > shown.count {
                     Button("Show all \(recent.count)") { showsAllRecent = true }
                         .buttonStyle(.kit(.ghost, .sm))
-                        .plainRow()
                 }
             }
-            .sidebarListStyle()
         }
 
         @ViewBuilder
@@ -58,14 +56,12 @@
             CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
                 .padding(.horizontal, 8)
                 .padding(.top, 4)
-                .plainRow()
             if starredExpanded {
                 ForEach(showsAllStarred ? starred : Array(starred.prefix(8))) { itemRow($0, showsStar: false) }
                 if !showsAllStarred, starred.count > 8 {
                     // The header already shows the count.
                     Button("Show all") { showsAllStarred = true }
                         .buttonStyle(.kit(.ghost, .sm))
-                        .plainRow()
                 }
             }
         }
@@ -92,23 +88,20 @@
                 .frame(height: 24)
                 // Room above each heading, so the groups read as groups.
                 .padding(.top, 18)
-                .plainRow()
         }
 
         @ViewBuilder
         private var results: some View {
             let hits = model.hits(for: model.searchQuery)
-            List {
+            SidebarScroll {
                 if hits.isEmpty {
                     Text("No matches")
                         .textStyle(.small)
                         .foregroundStyle(Theme.mutedForeground)
                         .padding(8)
-                        .plainRow()
                 }
                 ForEach(hits) { hit in itemRow(hit.item, snippet: hit.snippet) }
             }
-            .sidebarListStyle()
         }
 
         private func itemRow(_ item: Item, snippet: String? = nil, showsStar: Bool = true) -> some View {
@@ -120,23 +113,6 @@
                     cardCount: model.cardCount(for: item.id))
             }
             .buttonStyle(.plain)
-            .plainRow()
-            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                Button {
-                    model.toggleStar(item.id)
-                } label: {
-                    SwipeLabel(.star(isStarred: item.starred))
-                }
-                .tint(SwipeKind.star(isStarred: item.starred).tint)
-            }
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button {
-                    model.toggleRead(item.id)
-                } label: {
-                    SwipeLabel(.read(isRead: item.read))
-                }
-                .tint(SwipeKind.read(isRead: item.read).tint)
-            }
             .itemContextMenu(model: model, item: item)
         }
 
@@ -183,16 +159,16 @@
         }
     }
 
-    extension View {
-        /// A row of the sidebar's list with no chrome of its own.
-        fileprivate func plainRow() -> some View {
-            listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-        }
+    /// The sidebar's scrolling lists: a lazy stack, not a List, whose table
+    /// draws a blue ring around any row a context menu opens on.
+    private struct SidebarScroll<Content: View>: View {
+        @ViewBuilder let content: Content
 
-        fileprivate func sidebarListStyle() -> some View {
-            listStyle(.plain).scrollContentBackground(.hidden)
+        var body: some View {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) { content }
+                    .padding(.horizontal, 8)
+            }
         }
     }
 #endif

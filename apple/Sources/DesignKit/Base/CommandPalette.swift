@@ -84,7 +84,9 @@ public struct PalettePanel: View {
     var emptyText = "No matches"
     var onPick: (String) -> Void
     var onDismiss: () -> Void
-    @FocusState private var queryFocused: Bool
+    /// Keyed by mode: each mode's field is a new one, and asking it for
+    /// focus must be a change, or the new field never gets it.
+    @FocusState private var focusedMode: PaletteMode?
 
     public init(
         query: Binding<String>, mode: PaletteMode, placeholder: String? = nil, sections: [PaletteSection],
@@ -139,7 +141,7 @@ public struct PalettePanel: View {
     /// added, the focus loses to whatever had it (the notes, usually).
     private func focusField() {
         Task { @MainActor in
-            queryFocused = true
+            focusedMode = mode
             #if os(macOS)
                 // Focusing selects the field's text; a typed query should read as typed.
                 try? await Task.sleep(for: .milliseconds(80))
@@ -158,16 +160,30 @@ public struct PalettePanel: View {
 
     private func queryField(rows: [PaletteRow], current: Int) -> some View {
         HStack(spacing: 8) {
-            // The mode's prefix is typed text in the field, so the icon never changes.
-            Icon(.search, size: Theme.isPhone ? 18 : 16).foregroundStyle(Theme.mutedForeground)
+            if let prefix = mode.prefix {
+                Text(prefix)
+                    .textStyle(.small, .medium)
+                    .foregroundStyle(Theme.primary)
+                    .frame(width: 20, height: 20)
+                    .background(Theme.primary.opacity(0.15), in: Theme.shape(6))
+                    .accessibilityLabel(mode.name)
+            } else {
+                Icon(.search, size: Theme.isPhone ? 18 : 16).foregroundStyle(Theme.mutedForeground)
+            }
             TextField(text: $query, prompt: Text(placeholder).foregroundStyle(Theme.mutedForeground)) {
                 Text(placeholder)
             }
             .textFieldStyle(.plain)
             .textStyle(.body)
             .focusEffectDisabled()
-            .focused($queryFocused)
+            .focused($focusedMode, equals: mode)
+            // A new field per mode: typing ">" switches mode and empties the
+            // query, which an existing field would not redraw (it kept the ">").
+            // The new field asks for focus again as it appears.
+            .id(mode)
             .onAppear { focusField() }
+            // The new field of a new mode: `onAppear` sits outside the `.id`, so it does not fire again.
+            .onChange(of: mode) { focusField() }
             #if os(macOS)
                 // Coming back to the app re-selects the field's text; keep the caret at the end.
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

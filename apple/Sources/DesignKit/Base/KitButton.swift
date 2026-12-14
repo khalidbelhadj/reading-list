@@ -65,6 +65,9 @@ extension EnvironmentValues {
         get { self[ButtonGroupGlassKey.self] }
         set { self[ButtonGroupGlassKey.self] = newValue }
     }
+
+    /// Buttons stacked in a column take its full width.
+    @Entry var buttonFillsWidth = false
 }
 
 public struct KitButtonStyle: ButtonStyle {
@@ -83,6 +86,7 @@ private struct KitButtonBody: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.buttonGroupPosition) private var groupPosition
     @Environment(\.buttonGroupGlass) private var groupGlass
+    @Environment(\.buttonFillsWidth) private var fillsWidth
     @State private var hovering = false
 
     var body: some View {
@@ -90,6 +94,7 @@ private struct KitButtonBody: View {
             .textStyle(size.textStyle, .medium)
             .foregroundStyle(foreground)
             .padding(.horizontal, size.horizontalPadding)
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
             .frame(height: size.height)
             .frame(minWidth: size.isIconOnly ? size.height : nil)
             .background(background, in: shape)
@@ -110,7 +115,9 @@ private struct KitButtonBody: View {
     }
 
     private var shape: UnevenRoundedRectangle {
-        let radius = groupPosition == .none ? Theme.radiusControl : 0
+        // iPhone buttons are capsules, as the system's are.
+        let alone = Theme.isPhone ? size.height / 2 : Theme.radiusControl
+        let radius = groupPosition == .none ? alone : 0
         return UnevenRoundedRectangle(
             cornerRadii: .init(
                 topLeading: radius, bottomLeading: radius, bottomTrailing: radius, topTrailing: radius),

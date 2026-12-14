@@ -40,14 +40,10 @@ struct ItemView: View {
         if let item {
             content(item)
         } else {
-            // A real deletion (no selection never reaches this view): the full-page state.
-            NonIdealState(
-                title: "This item is gone", description: "It was deleted on another device.", alignment: .center
-            ) {
-                Button("Go to flashcards") { model.showDeck() }.buttonStyle(.kit(.secondary, Theme.isPhone ? .lg : .md))
-                Button("Open latest item") { model.openLatest() }.buttonStyle(.kit(.primary, Theme.isPhone ? .lg : .md))
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Deleted elsewhere: move on (back where you were, else the latest
+            // item) rather than show a dead end.
+            Theme.background
+                .onAppear { model.settleDestination() }
         }
     }
 
