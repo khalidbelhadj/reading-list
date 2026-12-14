@@ -1,0 +1,213 @@
+#if os(macOS)
+    import AppKit
+    import SwiftUI
+
+    /// The Mac notes editor: an NSTextView on TextKit 2 whose text is the
+    /// markdown, styled live by `EditorEngine`.
+    final class NoteTextView: NSTextView, EditorHost {
+        let layoutDelegate = EditorLayoutDelegate()
+        private(set) var engine: EditorEngine!
+        var placeholder = ""
+
+        static func make() -> NoteTextView {
+            let contentStorage = NSTextContentStorage()
+            let layoutManager = NSTextLayoutManager()
+            contentStorage.addTextLayoutManager(layoutManager)
+            let container = NSTextContainer(size: NSSize(width: 600, height: CGFloat.greatestFiniteMagnitude))
+            container.widthTracksTextView = true
+            container.lineFragmentPadding = 0
+            layoutManager.textContainer = container
+            let view = NoteTextView(frame: .zero, textContainer: container)
+            view.configure(layoutManager: layoutManager)
+            return view
+        }
+
+        private func configure(layoutManager: NSTextLayoutManager) {
+            engine = EditorEngine(host: self)
+            layoutManager.delegate = layoutDelegate
+            isRichText = false
+            allowsUndo = true
+            drawsBackground = false
+            usesFindBar = true
+            isIncrementalSearchingEnabled = true
+            isAutomaticQuoteSubstitutionEnabled = false
+            isAutomaticDashSubstitutionEnabled = false
+            isAutomaticTextReplacementEnabled = false
+            isAutomaticLinkDetectionEnabled = false
+            isAutomaticDataDetectionEnabled = false
+            isAutomaticSpellingCorrectionEnabled = false
+            smartInsertDeleteEnabled = false
+            isContinuousSpellCheckingEnabled = true
+            isGrammarCheckingEnabled = false
+            isVerticallyResizable = true
+            isHorizontallyResizable = false
+            autoresizingMask = [.width]
+            insertionPointColor = EditorColors.accent
+            selectedTextAttributes = [.backgroundColor: EditorColors.selection]
+            textContainerInset = NSSize(width: 24, height: 28)
+        }
+
+        // MARK: EditorHost
+
+        var storage: NSTextStorage { textStorage ?? NSTextStorage() }
+
+        var selection: NSRange {
+            get { selectedRange() }
+            set { setSelectedRange(newValue) }
+        }
+
+        func replaceText(_ range: NSRange, with text: String) {
+            breakUndoCoalescing()
+            guard shouldChangeText(in: range, replacementString: text) else { return }
+            storage.replaceCharacters(in: range, with: text)
+            didChangeText()
+        }
+
+        var hasFocus: Bool { window?.firstResponder === self }
+
+        func invalidateLayout(_ range: NSRange) {
+            guard let manager = textLayoutManager, let content = manager.textContentManager,
+                let start = content.location(content.documentRange.location, offsetBy: range.location),
+                let end = content.location(start, offsetBy: range.length),
+                let textRange = NSTextRange(location: start, end: end)
+            else { return }
+            manager.invalidateLayout(for: textRange)
+        }
+
+        override func becomeFirstResponder() -> Bool {
+            let became = super.becomeFirstResponder()
+            if became { engine.focusChanged() }
+            return became
+        }
+
+        override func resignFirstResponder() -> Bool {
+            let resigned = super.resignFirstResponder()
+            if resigned { DispatchQueue.main.async { [engine] in engine?.focusChanged() } }
+            return resigned
+        }
+
+        func resetText(_ text: String) {
+            guard string != text else { return }
+            string = text
+            undoManager?.removeAllActions()
+        }
+
+        func setTypingAttributes(_ attributes: [NSAttributedString.Key: Any]) {
+            typingAttributes = attributes
+        }
+
+        // MARK: Layout
+
+        /// A comfortable measure: the text column is at most 680pt and
+        /// centred, whatever the window width.
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            let side = max(24, ((newSize.width - EditorScale.maxColumnWidth) / 2).rounded())
+            if textContainerInset.width != side {
+                textContainerInset = NSSize(width: side, height: textContainerInset.height)
+            }
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            super.draw(dirtyRect)
+            guard string.isEmpty, !placeholder.isEmpty else { return }
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: EditorFonts.font(FontSpec(size: EditorScale.body)),
+                .foregroundColor: EditorColors.marker,
+            ]
+            placeholder.draw(at: textContainerOrigin, withAttributes: attributes)
+        }
+
+        // MARK: Text changes
+
+        override func shouldChangeText(in range: NSRange, replacementString: String?) -> Bool {
+            let allowed = super.shouldChangeText(in: range, replacementString: replacementString)
+            if allowed { engine.willChange(range: range, replacement: replacementString ?? "") }
+            return allowed
+        }
+
+        override func didChangeText() {
+            super.didChangeText()
+            engine.didChange()
+            needsDisplay = true
+        }
+
+        override func setSelectedRanges(
+            _ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool
+        ) {
+            super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+            engine.selectionDidChange()
+        }
+
+        // MARK: Keys
+
+        override func doCommand(by selector: Selector) {
+            let handled: Bool
+            switch selector {
+            case #selector(insertNewline(_:)): handled = engine.handleReturn()
+            case #selector(insertTab(_:)): handled = engine.handleTab(backward: false)
+            case #selector(insertBacktab(_:)): handled = engine.handleTab(backward: true)
+            case #selector(deleteBackward(_:)): handled = engine.handleBackspace()
+            case #selector(moveLeft(_:)), #selector(moveBackward(_:)): handled = engine.moveCaret(forward: false)
+            case #selector(moveRight(_:)), #selector(moveForward(_:)): handled = engine.moveCaret(forward: true)
+            default: handled = false
+            }
+            if !handled { super.doCommand(by: selector) }
+        }
+
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            guard window?.firstResponder === self else { return super.performKeyEquivalent(with: event) }
+            let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+            let key = event.charactersIgnoringModifiers?.lowercased()
+            switch (key, flags) {
+            case ("b", .command): engine.toggleInline("**")
+            case ("i", .command): engine.toggleInline("*")
+            case ("e", .command): engine.toggleInline("`")
+            case ("k", .command): engine.insertLink()
+            case ("k", [.command, .shift]): engine.makeFlashcard()
+            default: return super.performKeyEquivalent(with: event)
+            }
+            return true
+        }
+
+        override func paste(_ sender: Any?) {
+            let board = NSPasteboard.general
+            if let text = board.string(forType: .string),
+                engine.pasteURL(text.trimmingCharacters(in: .whitespacesAndNewlines))
+            {
+                return
+            }
+            if board.string(forType: .string) == nil, let png = pngData(from: board) {
+                engine.pasteImage(png, mimeType: "image/png")
+                return
+            }
+            pasteAsPlainText(sender)
+        }
+
+        private func pngData(from board: NSPasteboard) -> Data? {
+            if let data = board.data(forType: .png) { return data }
+            guard let tiff = board.data(forType: .tiff), let image = NSBitmapImageRep(data: tiff) else { return nil }
+            return image.representation(using: .png, properties: [:])
+        }
+
+        // MARK: Mouse
+
+        private func hit(for event: NSEvent) -> TextHit? {
+            guard let manager = textLayoutManager else { return nil }
+            let point = convert(event.locationInWindow, from: nil)
+            let origin = textContainerOrigin
+            return TextHit.at(CGPoint(x: point.x - origin.x, y: point.y - origin.y), in: manager)
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            if let hit = hit(for: event) {
+                if hit.isOnCheckbox, engine.toggleTask(atOffset: hit.offset) { return }
+                if event.modifierFlags.contains(.command), let url = hit.linkURL(in: storage) {
+                    NSWorkspace.shared.open(url)
+                    return
+                }
+            }
+            super.mouseDown(with: event)
+        }
+    }
+#endif

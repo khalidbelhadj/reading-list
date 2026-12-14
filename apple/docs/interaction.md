@@ -26,6 +26,10 @@ Modelled on the Claude iPhone app.
 
 ### Rows in the panel
 
+- One line each: favicon (about 24pt) and the title, cut with an ellipsis.
+  Never wrapped, no second line (a search match may add one truncated
+  snippet line). Rows are at least 48pt tall and every tap target is at
+  least 44pt.
 - **Swipe right:** star or unstar (gold fill, light haptic).
 - **Swipe left:** mark read or unread; a full swipe left deletes, with an
   Undo notice for a few seconds.
@@ -41,6 +45,10 @@ Modelled on the Claude iPhone app.
   chip: tap opens it in an in-app browser sheet, long press copies it.
 - The notes editor fills the rest. Its keyboard toolbar has bold, italic,
   list, task, make card and dismiss.
+- **Make card** (also right-click, edit menu and ⌘⇧K): a selection that
+  covers whole lines becomes the card's front in place; a selection inside a
+  paragraph leaves the paragraph alone and puts the card right after it. The
+  caret lands in the back either way.
 - Tapping the **Card** label on a card block opens a card sheet: front and
   back fields, Review now, Delete card. Edits write back into the notes.
 

@@ -28,6 +28,24 @@ struct LibraryTests {
         #expect(payload == CreateItemPayload(id: id, url: "https://example.com/a", title: "", notes: nil))
     }
 
+    @Test func restoringADeletedItemBringsBackItsCardsAndSchedule() throws {
+        let library = try library()
+        let id = library.createItem(
+            url: "https://example.com", title: "T", notes: "```card id=aaaa1111\nQ\n---\nA\n```")
+        library.toggleStar(id)
+        library.rate(cardId: "aaaa1111", rating: .good, affectsSchedule: true)
+        let item = try #require(library.items.first)
+        let cards = library.cards
+        library.delete(id)
+        #expect(library.items.isEmpty && library.cards.isEmpty)
+        library.restore(item, cards: cards)
+        #expect(library.items.first?.id == id)
+        #expect(library.items.first?.starred == true)
+        #expect(library.cards.first?.srs == cards.first?.srs)
+        let kinds = try outbox(library).map(\.kind)
+        #expect(kinds.contains(.createItem))
+    }
+
     @Test func settingNotesNormalisesIdsAndReconcilesCards() throws {
         let library = try library()
         let id = library.createItem(url: "https://example.com", title: "T")

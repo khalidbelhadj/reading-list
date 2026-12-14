@@ -1,0 +1,112 @@
+import SwiftUI
+
+#if os(macOS)
+    import AppKit
+#else
+    import UIKit
+#endif
+
+/// The paragraph style, font and colour of each kind of line.
+@MainActor
+enum LineAppearance {
+    static func spec(for line: MarkdownLine) -> FontSpec {
+        switch line.kind {
+        case .heading(let level):
+            return FontSpec(size: EditorScale.headingSize(level), weight: level <= 2 ? 680 : 620)
+        case .codeBody, .codeFence, .cardOpen, .cardSeparator, .cardClose:
+            return FontSpec(size: EditorScale.code, mono: true)
+        default:
+            return FontSpec(size: EditorScale.body)
+        }
+    }
+
+    static func color(for line: MarkdownLine) -> PlatformColor {
+        switch line.kind {
+        case .quote: EditorColors.secondary
+        case .codeFence, .cardOpen, .cardSeparator, .cardClose: EditorColors.marker
+        default: EditorColors.text
+        }
+    }
+
+    static func attributes(
+        for line: MarkdownLine, index: Int, revealed: Bool, decoration: BlockDecoration?
+    ) -> [NSAttributedString.Key: Any] {
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: EditorFonts.font(spec(for: line)),
+            .foregroundColor: color(for: line),
+            .paragraphStyle: paragraphStyle(for: line, index: index, revealed: revealed),
+        ]
+        if var decoration {
+            decoration.revealed = revealed
+            attributes[.decoration] = decoration
+        }
+        return attributes
+    }
+
+    // MARK: Paragraph style
+
+    private static func fixed(_ height: CGFloat, into style: NSMutableParagraphStyle) {
+        style.minimumLineHeight = height
+        style.maximumLineHeight = height
+    }
+
+    static func paragraphStyle(for line: MarkdownLine, index: Int, revealed: Bool) -> NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byWordWrapping
+        let leading = MarkdownStyler.leadingInset(of: line)
+        style.firstLineHeadIndent = leading
+        style.headIndent = leading
+        style.minimumLineHeight = EditorScale.bodyLineHeight
+        switch line.kind {
+        case .blank:
+            if line.inCard {
+                fixed(EditorScale.bodyLineHeight, into: style)
+            } else {
+                fixed(EditorScale.bodyLineHeight * 0.55, into: style)
+            }
+        case .heading(let level):
+            let size = EditorScale.headingSize(level)
+            style.minimumLineHeight = (size * 1.25).rounded()
+            style.paragraphSpacingBefore = index == 0 ? 0 : (level == 1 ? 14 : level == 2 ? 10 : 6)
+        case .quote:
+            style.firstLineHeadIndent = leading + Metrics.quoteInset
+            style.headIndent = leading + Metrics.quoteInset
+        case .bullet, .task, .ordered:
+            listIndents(for: line, leading: leading, revealed: revealed, into: style)
+        case .rule:
+            fixed(revealed ? EditorScale.bodyLineHeight : 26, into: style)
+        case .codeBody:
+            style.minimumLineHeight = EditorScale.codeLineHeight
+            style.maximumLineHeight = EditorScale.codeLineHeight
+        case .codeFence:
+            fixed(line.inCard ? EditorScale.codeLineHeight : (revealed ? 22 : 12), into: style)
+            if !revealed { style.lineBreakMode = .byClipping }
+        case .cardOpen:
+            fixed(revealed ? 30 : 32, into: style)
+        case .cardSeparator:
+            fixed(revealed ? 28 : 30, into: style)
+        case .cardClose:
+            fixed(revealed ? 28 : 12, into: style)
+        case .paragraph:
+            break
+        }
+        return style
+    }
+
+    private static func listIndents(
+        for line: MarkdownLine, leading: CGFloat, revealed: Bool, into style: NSMutableParagraphStyle
+    ) {
+        let base = leading + CGFloat(line.depth) * Metrics.listIndent
+        switch line.kind {
+        case .bullet:
+            style.headIndent = base + Metrics.listHang
+            style.firstLineHeadIndent = revealed ? base : base + Metrics.listHang
+        case .task:
+            style.headIndent = base + Metrics.taskHang
+            style.firstLineHeadIndent = base + Metrics.taskHang
+        default:
+            style.headIndent = base + Metrics.orderedHang
+            style.firstLineHeadIndent = base
+        }
+    }
+}

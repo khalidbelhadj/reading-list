@@ -115,3 +115,37 @@ icons, quiet density, glass used sparingly). What changed to serve iOS 26:
   the same edit if the generator is ever run again.
 - **Haptics are a fixed vocabulary** (`Haptics`), prepared generators, no-ops
   on the Mac.
+
+## 12. NoteEditor: styling by attributes, hiding by tiny font
+
+The editor never changes the text to style it. A line scan (`MarkdownParser`)
+classifies lines and fenced blocks on every edit (cheap), a pure
+`MarkdownStyler` turns a line into inline runs, syntax markers and a block
+decoration, and `StyleApplier` writes them as attributes on only the edited
+lines and the blocks whose extent changed (`DirtyRegions`).
+
+- **Hidden markers are a 0.01pt font with a clear colour**, not removed
+  characters, so the stored text is exactly the markdown and caret movement
+  still steps over them (one keypress per hidden character: backspace at the
+  start of an item removes the whole marker to compensate). Markers show,
+  faded, on the lines the caret or selection touches; a caret inside a code
+  block shows its fences.
+- **Cards, code blocks, checkboxes, bullets, quote bars and rules are drawn
+  by an `NSTextLayoutFragment` subclass** from a `BlockDecoration` attribute.
+  Their source text is hidden. Tasks keep the checkbox even with the caret on
+  the line.
+- **The TextKit 2 stack is built by hand on both platforms.** On iOS
+  `UITextView(usingTextLayoutManager:)` silently drops a delegate set on its
+  layout manager, so no custom fragments are ever created; supplying our own
+  `NSTextLayoutManager` through `UITextView(frame:textContainer:)` fixes it.
+- **Restyling runs in `didChangeText` / `textViewDidChange`**, not in a text
+  storage delegate, because NSTextContentStorage owns that delegate. Cost: one
+  extra layout pass per edit.
+- **Cards are written with `CardFormat.write`.** The format writes an empty
+  side as no lines, but the editor keeps an empty line for the caret; the
+  parser drops blank edge lines, so it normalises on the next save.
+- **Make flashcard** converts whole-line selections in place; a selection
+  inside a paragraph leaves the paragraph alone and inserts the card after it.
+  Markers reveal only while the editor has focus. After restyling, the dirty
+  lines' layout is invalidated explicitly: without it iOS kept stale fragments
+  (no card surface, no bullets) after programmatic edits.

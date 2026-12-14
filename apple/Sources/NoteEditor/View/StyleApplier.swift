@@ -1,0 +1,96 @@
+import Foundation
+
+#if os(macOS)
+    import AppKit
+#else
+    import UIKit
+#endif
+
+/// Writes the styling of lines into the text storage as attributes. The text
+/// itself is never touched.
+@MainActor
+enum StyleApplier {
+    /// Restyles `lines` of `document`. `reveal` is the lines the caret or
+    /// selection is on, whose markers show instead of hiding.
+    static func apply(
+        _ lines: [Int], document: MarkdownDocument, text: NSString, reveal: ClosedRange<Int>?, to storage: NSTextStorage
+    ) {
+        storage.beginEditing()
+        for index in lines {
+            style(index, document: document, text: text, revealed: reveal?.contains(index) ?? false, storage: storage)
+        }
+        storage.endEditing()
+    }
+
+    static func typingAttributes(
+        forLine index: Int, document: MarkdownDocument, revealed: Bool
+    ) -> [NSAttributedString.Key: Any] {
+        var attributes = LineAppearance.attributes(
+            for: document.lines[index], index: index, revealed: revealed, decoration: nil)
+        attributes[.decoration] = nil
+        return attributes
+    }
+
+    private static func style(
+        _ index: Int, document: MarkdownDocument, text: NSString, revealed: Bool, storage: NSTextStorage
+    ) {
+        let line = document.lines[index]
+        guard line.fullRange.length > 0, NSMaxRange(line.fullRange) <= storage.length else { return }
+        let styling = MarkdownStyler.styling(forLine: index, in: document, text: text)
+        let base = LineAppearance.attributes(
+            for: line, index: index, revealed: revealed, decoration: styling.decoration)
+        storage.setAttributes(base, range: line.fullRange)
+        applyRuns(styling.runs, base: LineAppearance.spec(for: line), to: storage)
+        applyMarkers(styling.markers, revealed: revealed, to: storage)
+    }
+
+    // MARK: Inline runs
+
+    private static func applyRuns(_ runs: [StyledRun], base: FontSpec, to storage: NSTextStorage) {
+        guard !runs.isEmpty else { return }
+        let cuts = Set(runs.flatMap { [$0.range.location, NSMaxRange($0.range)] }).sorted()
+        for (start, end) in zip(cuts, cuts.dropFirst()) {
+            let range = NSRange(location: start, length: end - start)
+            let covering = runs.filter { NSIntersectionRange($0.range, range).length == range.length }.map(\.style)
+            guard !covering.isEmpty else { continue }
+            apply(covering, over: base, to: range, storage: storage)
+        }
+    }
+
+    private static func apply(_ styles: [InlineStyle], over base: FontSpec, to range: NSRange, storage: NSTextStorage) {
+        var spec = base
+        var attributes: [NSAttributedString.Key: Any] = [:]
+        for style in styles {
+            switch style {
+            case .bold: spec.weight = max(spec.weight, 650)
+            case .italic: spec.italic = true
+            case .strike: attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
+            case .code:
+                spec = FontSpec(size: base.size * 0.92, weight: spec.weight > 500 ? 500 : 400, mono: true)
+                attributes[.backgroundColor] = EditorColors.inlineCode
+            case .link(let url):
+                attributes[.foregroundColor] = EditorColors.link
+                attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+                attributes[.linkURL] = url
+            case .image:
+                attributes[.foregroundColor] = EditorColors.link
+            }
+        }
+        attributes[.font] = EditorFonts.font(spec)
+        storage.addAttributes(attributes, range: range)
+    }
+
+    // MARK: Markers
+
+    private static func applyMarkers(_ markers: [Marker], revealed: Bool, to storage: NSTextStorage) {
+        for marker in markers where marker.range.length > 0 && NSMaxRange(marker.range) <= storage.length {
+            let hidden = marker.mode == .hideAlways || (marker.mode == .hideOffLine && !revealed)
+            if hidden {
+                storage.addAttributes(
+                    [.font: EditorFonts.hidden, .foregroundColor: PlatformColor.clear], range: marker.range)
+            } else {
+                storage.addAttribute(.foregroundColor, value: EditorColors.marker, range: marker.range)
+            }
+        }
+    }
+}
