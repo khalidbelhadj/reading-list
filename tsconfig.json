@@ -23,6 +23,7 @@
   "include": ["**/*.ts", "**/*.tsx"],
   "exclude": [
     "node_modules",
+    "apple",
     "electron",
     "dist-electron",
     ".output",

@@ -11,7 +11,7 @@ outside the popup.
   login. Just be signed in to the app in the same browser. (Requests use
   `credentials: include`; the app's middleware allows the `chrome-extension://`
   origin with credentials.)
-- New items can be opened at `/?item=<id>`, which lands on the detail/notes view.
+- New items open at `/?item=<id>` (web app) or `readinglist-app://item/<id>` (Mac app), chosen by **Open links in** in settings.
 
 ## Build a distributable zip
 
@@ -31,7 +31,7 @@ Store. The zip is gitignored — rebuild it from source any time.
 
 By default the extension talks to **production**
 (`https://reading-list.khalidbelhadj.com`). To point it at a local server,
-open the extension's **Settings** (popup → gear → Settings), turn on
+open the extension's settings (popup gear), turn on
 **Developer mode**, and enter the **App URL** (e.g. `http://localhost:3000`).
 
 ## Using it
@@ -41,10 +41,11 @@ open the extension's **Settings** (popup → gear → Settings), turn on
 - **Keyboard shortcut** (⌘⇧S / Ctrl+Shift+S): saves the current page with no
   popup at all — the fastest path. Rebind it at `chrome://extensions/shortcuts`.
 - **Popup** (toolbar icon): one contextual button.
-  - Page not saved yet → **Save to reading list** (or just press ⏎).
-  - Page already saved → **Open in reading list →**, which jumps to the item.
+  - Page not saved yet: **Save to reading list** (or press Enter).
+  - Page saved or just saved: **Open notes**, which jumps to the item.
+  - Signed out: **Sign in** opens the app.
 - **Right-click** a link or page → "Save … to reading list". A notification
-  confirms the save and offers an **Open in reading list** button.
+  confirms the save and offers an **Open** button.
 
 ## Why it feels instant
 
@@ -77,3 +78,10 @@ overrides it with whatever **App URL** you enter.
 The middleware already allows any `chrome-extension://` origin with credentials,
 so no server env change is needed. To lock it down to a single extension id
 instead, pin the extension id (manifest `key`) and gate on it server-side.
+
+## Previewing the UI
+
+`dev/` is a development-only harness, left out of the manifest and the zip.
+Serve this folder (`python3 -m http.server 8765`) and run `dev/shoot.sh` to
+render the popup and options page in every state, light and dark, into
+`dev/shots/`. `dev/mock-chrome.js` fakes the `chrome.*` APIs.

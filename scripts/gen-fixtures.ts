@@ -1,18 +1,22 @@
-// Fixtures for the Mac app's ports of TypeScript logic. Each helper that was
-// ported rather than shared (the scheduler, the review order, the notes
-// rewrite, date groups, relative time, YouTube ids, item order) is run here
-// over a fixed set of inputs; `swift test` replays the same inputs through
-// the Swift version and compares. A port that drifts fails the check.
+// Fixtures for the Swift ports of TypeScript logic. Each helper that was
+// ported rather than shared (the scheduler, the review order, date groups,
+// relative time, YouTube ids, item order, the card format) is run here over a
+// fixed set of inputs; `swift test` replays the same inputs through the Swift
+// version and compares. A port that drifts fails the check.
 //
-//   bun run gen:fixtures          write mac/Tests/ReadingListTests/Fixtures/*.json
+//   bun run gen:fixtures          write the JSON files below
 //   bun run gen:fixtures --check  fail when they are stale
+//
+// Two targets: mac/ (the app being replaced) and apple/ (the native rebuild,
+// which owns the card format fixtures). mac/'s `card-notes.json` is no longer
+// written: its Swift port rewrites the pre-December 2026 `<card>` shape, which
+// lib/card-parse.ts no longer writes, so that file stays frozen as it was.
 //
 // Runs under TZ=UTC (package.json), since date grouping uses local time.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { interleaveByItem } from "@/components/shell/review-order";
-import { replaceCardInNotes } from "@/lib/card-parse";
 import { groupByDate } from "@/lib/date-groups";
 import { timeAgo } from "@/lib/format-time";
 import { compareItems } from "@/lib/item-sort";
@@ -20,9 +24,11 @@ import { type Rating, schedule, type SrsState } from "@/lib/srs";
 import { type Item } from "@/lib/types";
 import { getYouTubeVideoId } from "@/lib/url";
 
+import { cardFormatFixtures } from "./card-fixtures";
 import { repoRoot } from "./profiles";
 
-const OUT = join(repoRoot, "mac", "Tests", "ReadingListTests", "Fixtures");
+const MAC = join(repoRoot, "mac", "Tests", "ReadingListTests", "Fixtures");
+const APPLE = join(repoRoot, "apple", "Tests", "ReadingCoreTests", "Fixtures");
 const NOW = "2026-09-13T10:00:00.000Z";
 
 const fixtures: Record<string, unknown> = {};
@@ -94,43 +100,6 @@ fixtures["review-order"] = {
   cards,
   order: interleaveByItem(cards).map((card) => card.id),
 };
-
-// --- the notes rewrite ---
-const notes = [
-  "Some notes.",
-  "",
-  '<card id="abc">',
-  "<front>",
-  "Old front",
-  "</front>",
-  "<back>",
-  "Old back",
-  "</back>",
-  "</card>",
-  "",
-  "```",
-  '<card id="abc">',
-  "</card>",
-  "```",
-  "",
-  '<card id="def">',
-  "<front>",
-  "Other",
-  "</front>",
-  "<back>",
-  "Card",
-  "</back>",
-  "</card>",
-].join("\n");
-fixtures["card-notes"] = [
-  { notes, id: "def", front: "New front", back: "New\nback" },
-  { notes, id: "abc", front: "F", back: "B" },
-  { notes, id: "abc", front: "</card>", back: "ok" },
-  { notes, id: "nope", front: "", back: "" },
-].map((input) => ({
-  ...input,
-  result: replaceCardInNotes(input.notes, input.id, input.front, input.back),
-}));
 
 // --- date groups ---
 const dates = [
@@ -234,20 +203,26 @@ fixtures["item-sort"] = {
     .map((entry) => entry.id),
 };
 
-mkdirSync(OUT, { recursive: true });
+// Where each fixture is written; everything not listed goes to mac/ only.
+const targets: Record<string, string[]> = { "card-format": [APPLE] };
+fixtures["card-format"] = cardFormatFixtures();
+
 const check = process.argv.includes("--check");
 let stale = false;
 for (const [name, value] of Object.entries(fixtures)) {
-  const file = join(OUT, `${name}.json`);
   const text = `${JSON.stringify(value, null, 2)}\n`;
-  const current = existsSync(file) ? readFileSync(file, "utf8") : null;
-  if (current === text) continue;
-  if (check) {
-    stale = true;
-    console.error(`${file} is stale; run \`bun run gen:fixtures\``);
-    continue;
+  for (const directory of targets[name] ?? [MAC]) {
+    const file = join(directory, `${name}.json`);
+    const current = existsSync(file) ? readFileSync(file, "utf8") : null;
+    if (current === text) continue;
+    if (check) {
+      stale = true;
+      console.error(`${file} is stale; run \`bun run gen:fixtures\``);
+      continue;
+    }
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(file, text);
+    console.log(`wrote ${file}`);
   }
-  writeFileSync(file, text);
-  console.log(`wrote ${file}`);
 }
 if (stale) process.exit(1);

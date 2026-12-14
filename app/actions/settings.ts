@@ -1,5 +1,5 @@
 // Server-only implementations — see ./index.ts for the RPC layer.
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { userSettings } from "@/db/schema";
 import { withCurrentUser } from "@/lib/db-helpers.server";
@@ -33,15 +33,22 @@ export const updateSettings = safeAction(async function updateSettings(
   if (keys.length === 0) return;
   const now = new Date().toISOString();
   await withCurrentUser(async (tx, userId) => {
+    // Read, merge, write the whole object: a jsonb `||` on a row that is not
+    // an object (the legacy array shape) appends instead of merging, and the
+    // change never shows up again. Writing the parsed object normalises it.
+    const [row] = await tx
+      .select({ data: userSettings.data })
+      .from(userSettings)
+      .where(eq(userSettings.userId, userId))
+      .for("update")
+      .limit(1);
+    const data = { ...parseSettings(row?.data), ...parsed };
     await tx
       .insert(userSettings)
-      .values({ userId, data: parsed, updatedAt: now })
+      .values({ userId, data, updatedAt: now })
       .onConflictDoUpdate({
         target: userSettings.userId,
-        set: {
-          data: sql`${userSettings.data} || ${JSON.stringify(parsed)}::jsonb`,
-          updatedAt: now,
-        },
+        set: { data, updatedAt: now },
       });
   });
 }, "Could not save settings.");

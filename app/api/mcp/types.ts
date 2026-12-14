@@ -16,6 +16,21 @@ export type McpItem = {
   createdAt: string;
 };
 
+// An item with what an agent needs to write it safely: updatedAt is the base
+// for a notes change in update_items.
+export type McpItemDetail = McpItem & {
+  hiddenFromReview: boolean;
+  updatedAt: string;
+};
+
+export const toMcpItemDetail = (
+  item: ItemSource & { hiddenFromReview: boolean; updatedAt: string },
+): McpItemDetail => ({
+  ...toMcpItem(item),
+  hiddenFromReview: item.hiddenFromReview,
+  updatedAt: item.updatedAt,
+});
+
 export type McpSearchMatch = "title" | "url" | "notes";
 
 export type McpSearchItem = McpItem & {
@@ -41,7 +56,7 @@ type ItemSource = {
   createdAt: string;
 };
 
-export const toMcpItem = (item: ItemSource): McpItem => ({
+const toMcpItem = (item: ItemSource): McpItem => ({
   id: item.id,
   title: item.title,
   url: item.url,
@@ -85,13 +100,43 @@ export const toMcpFlashcard = (card: FlashcardSource): McpFlashcard => ({
  */
 
 export type GetItemsResponse = {
-  items: McpItem[];
+  items: McpItemDetail[];
   total: number;
   offset: number;
   limit: number | null;
 };
 
-export type GetItemResponse = McpItem;
+export type GetItemResponse = McpItemDetail & {
+  flashcards: McpFlashcard[];
+  // Items whose notes link here (readinglist://item/<id>).
+  linkedFrom: { id: string; title: string }[];
+};
+
+export type NotesWriteResponse = { id: string; updatedAt: string };
+
+export type AddFlashcardsResponse = NotesWriteResponse & { ids: string[] };
+
+export type DeleteFlashcardsResponse = {
+  deleted: string[];
+  notFound: string[];
+};
+
+type McpQueueCard = McpFlashcard & { itemTitle: string | null };
+
+export type ReviewQueueResponse = {
+  dueCount: number;
+  newCount: number;
+  mode: "due" | "new";
+  cards: McpQueueCard[];
+};
+
+export type RateFlashcardResponse = {
+  id: string;
+  rating: string;
+  state: string;
+  due: string;
+  interval: number;
+};
 
 export type SearchItemsResponse = {
   pattern: string;
@@ -102,12 +147,17 @@ export type SearchItemsResponse = {
 };
 
 export type CreateItemsResponse = {
+  // Ids of the items created, in input order.
   ids: string[];
+  // Inputs skipped because an item with the same URL already exists.
+  existing: { url: string; id: string; title: string }[];
 };
 
 export type UpdateItemsResponse = {
   updated: number;
   notFound: string[];
+  // The new updatedAt of each updated item, the base for its next change.
+  updatedAt: Record<string, string>;
 };
 
 export type DeleteItemsResponse = {

@@ -63,7 +63,7 @@ export type SearchResult = {
   starred: boolean;
   read: boolean;
   createdAt: string;
-  // Card text now lives in `notes` (inline `<card>` blocks), so it's covered by
+  // Card text now lives in `notes` (inline card blocks), so it's covered by
   // the "notes" match — there is no separate flashcards haystack here.
   matchedIn: ("title" | "url" | "notes")[];
 };

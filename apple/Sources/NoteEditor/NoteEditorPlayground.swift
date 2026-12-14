@@ -1,0 +1,119 @@
+import DesignKit
+import SwiftUI
+
+/// The editor on a sample note, for `-screen editor` and its variants:
+/// `editor:caret` (caret in a styled line), `editor:select` (a selection),
+/// `editor:card-made` (runs Make flashcard on a selection),
+/// `editor:card-empty` (inserts an empty card), `editor:task` (toggles a task),
+/// `editor:select-card` (a selection across a card), `editor:caret-bullet`
+/// (caret just after a hidden bullet marker), `editor:fence` (a fence just typed),
+/// `editor:empty` (an empty note, focused).
+public struct NoteEditorPlayground: View {
+    @State private var text: String
+    private let script: EditorScript?
+
+    public init(variant: String? = nil) {
+        let sample =
+            variant == "empty"
+            ? ""
+            : variant == "fence"
+                ? Self.shortSample + "\n\n```java" : (variant ?? "").hasPrefix("card") ? Self.shortSample : Self.sample
+        let source = sample as NSString
+        _text = State(initialValue: sample)
+        switch variant {
+        case "caret":
+            script = EditorScript(selection: Self.range(of: "**source of truth**", in: source, offset: 4))
+        case "select":
+            script = EditorScript(selection: Self.range(of: "a clean way to turn notes", in: source))
+        case "card-made":
+            script = EditorScript(
+                selection: Self.range(of: "The notes are the source of truth", in: source), command: .makeFlashcard)
+        case "card-empty":
+            script = EditorScript(
+                selection: Self.range(of: "Plain paragraph", in: source, offset: 0), command: .makeFlashcard)
+        case "card-caret":
+            script = EditorScript(selection: Self.range(of: "What does FTS5", in: source, offset: 4))
+        case "task":
+            script = EditorScript(
+                selection: Self.range(of: "Write the layout fragment", in: source, offset: 3), command: nil)
+        case "select-card":
+            script = EditorScript(selection: Self.range(of: "FTS5 stand for?\n---\nFull-text search", in: source))
+        case "caret-bullet":
+            script = EditorScript(selection: Self.range(of: "Bullets keep", in: source, offset: 0))
+        case "empty":
+            script = EditorScript(selection: NSRange(location: 0, length: 0))
+        case "fence":
+            script = EditorScript(selection: NSRange(location: source.length, length: 0))
+        default:
+            script = nil
+        }
+    }
+
+    public var body: some View {
+        NoteEditorView(text: $text, placeholder: "Write notes…", onUploadImage: nil, script: script)
+            .background(Theme.background)
+    }
+
+    private static func range(of needle: String, in source: NSString, offset: Int? = nil) -> NSRange {
+        let found = source.range(of: needle)
+        guard let offset else { return found }
+        return NSRange(location: found.location + offset, length: 0)
+    }
+
+    static let shortSample = """
+        # Short note
+
+        Plain paragraph with some words.
+
+        The notes are the source of truth, so a card is just a fenced block.
+
+        - one
+        - two
+        """
+
+    static let sample = """
+        # Notes on the editor
+
+        Markdown is the **source of truth**, and the editor styles it as you type: *italic*, `inline code`, \
+        ~~strikethrough~~ and [links](https://developer.apple.com/documentation/uikit/textkit) all work. \
+        Selecting text gives you a clean way to turn notes into flashcards.
+
+        ## Lists and tasks
+
+        - Bullets keep going when you press return
+          - And nest with tab
+        - Numbers too
+        1. First step
+        2. Second step
+
+        - [x] Port the design tokens
+        - [ ] Write the layout fragment
+        - [ ] Make cards feel like cards
+
+        > Quotes get a bar and quieter text, which suits a passage lifted from the source.
+
+        ### Cards
+
+        ```card id=3f9a2c1e
+        What does FTS5 stand for?
+        ---
+        Full-text search, version 5: the SQLite extension.
+        ```
+
+        The notes are the source of truth, so a card is just a fenced block that any editor can read.
+
+        ```card id=9b8c7d6e
+        Why is a **card** a fenced block?
+        ---
+        Any markdown editor shows it as a readable code block, and the apps show it as a card.
+        ```
+
+        ---
+
+        ```swift
+        let editor = NoteEditorView(text: $notes)
+        ```
+
+        Plain paragraph at the end.
+        """
+}

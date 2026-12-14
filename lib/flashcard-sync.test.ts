@@ -15,9 +15,11 @@ import {
   syncFlashcardsFromNotes,
 } from "@/lib/flashcard-sync.server";
 
-// Build the exact markdown the editor serializes for a card: each tag on its
-// own line at column 0, front/back content in between.
+// Build the exact markdown the editor serializes for a card
+// (docs/card-format.md), and the pre-December 2026 shape it replaced.
 const card = (id: string | null, front: string, back: string) =>
+  `\`\`\`card${id === null ? "" : ` id=${id}`}\n${front}\n---\n${back}\n\`\`\``;
+const legacyCard = (id: string | null, front: string, back: string) =>
   `<card${id === null ? "" : ` id="${id}"`}>\n<front>\n${front}\n</front>\n<back>\n${back}\n</back>\n</card>`;
 
 describe("parseCardsFromNotes", () => {
@@ -51,19 +53,32 @@ describe("parseCardsFromNotes", () => {
     expect(c.back).toBe("");
   });
 
-  it("returns id null when the <card> tag has no id attribute", () => {
+  it("returns id null when the opening line has no id attribute", () => {
     const [c] = parseCardsFromNotes(card(null, "q", "a"));
     if (!c) throw new Error("expected a parsed card");
     expect(c.id).toBeNull();
   });
 
-  it("ignores an unterminated <card> block", () => {
-    expect(parseCardsFromNotes('<card id="x">\n<front>\nq\n</front>')).toEqual(
-      [],
-    );
+  it("ignores an unterminated card block", () => {
+    expect(parseCardsFromNotes("```card id=x\nq\n---\na")).toEqual([]);
   });
 
-  it("returns empty back when the <back> side is absent", () => {
+  it("returns an empty back when there is no `---` line", () => {
+    const [c] = parseCardsFromNotes("```card id=nf000001\nq\n```");
+    if (!c) throw new Error("expected a parsed card");
+    expect(c.front).toBe("q");
+    expect(c.back).toBe("");
+  });
+
+  it("reads legacy cards the same as new ones", () => {
+    const notes = `${legacyCard("old00001", "q1", "a1")}\n\n${card("new00002", "q2", "a2")}`;
+    expect(parseCardsFromNotes(notes)).toEqual([
+      { id: "old00001", front: "q1", back: "a1" },
+      { id: "new00002", front: "q2", back: "a2" },
+    ]);
+  });
+
+  it("returns an empty back when a legacy <back> side is absent", () => {
     const [c] = parseCardsFromNotes(
       '<card id="nf000001">\n<front>\nq\n</front>\n</card>',
     );
@@ -73,48 +88,40 @@ describe("parseCardsFromNotes", () => {
   });
 
   describe("delimiter-looking text in content (A.3 robustness)", () => {
-    it("does not break on </card> inside a code block", () => {
-      const notes = card(
-        "code0001",
-        '```\nparse("</card>")\n```',
-        "the answer",
+    it("does not end a card at a `---` or fence inside an inner code block", () => {
+      const front = "```\n---\n```card id=fake\n```";
+      const notes = `\`\`\`\`card id=code0001\n${front}\n---\nthe answer\n\`\`\`\``;
+      expect(parseCardsFromNotes(notes)).toEqual([
+        { id: "code0001", front, back: "the answer" },
+      ]);
+    });
+
+    it("does not treat a mid-line `---` as the separator", () => {
+      const [c] = parseCardsFromNotes(card("mid00001", "a --- b", "ok"));
+      if (!c) throw new Error("expected a parsed card");
+      expect(c.front).toBe("a --- b");
+      expect(c.back).toBe("ok");
+    });
+
+    it("does not break a legacy card on </card> inside a code block", () => {
+      const [c] = parseCardsFromNotes(
+        legacyCard("code0001", '```\nparse("</card>")\n```', "the answer"),
       );
-      const result = parseCardsFromNotes(notes);
-      expect(result).toHaveLength(1);
-      const [c] = result;
       if (!c) throw new Error("expected a parsed card");
       expect(c.front).toBe('```\nparse("</card>")\n```');
       expect(c.back).toBe("the answer");
     });
 
-    it("does not break on </card> in inline code", () => {
+    it("does not truncate a legacy front on a mid-line </front>", () => {
       const [c] = parseCardsFromNotes(
-        card("inl00001", "`</card>` closes it", "yes"),
-      );
-      if (!c) throw new Error("expected a parsed card");
-      expect(c.front).toBe("`</card>` closes it");
-      expect(c.back).toBe("yes");
-    });
-
-    it("does not truncate the front on a mid-line </front>", () => {
-      const [c] = parseCardsFromNotes(
-        card("mid00001", "`</front>` ends front", "ok"),
+        legacyCard("mid00001", "`</front>` ends front", "ok"),
       );
       if (!c) throw new Error("expected a parsed card");
       expect(c.front).toBe("`</front>` ends front");
     });
 
-    it("does not treat a code-fenced </front> as the closing tag", () => {
-      const [c] = parseCardsFromNotes(
-        card("fen00001", "```\n</front>\n```", "back text"),
-      );
-      if (!c) throw new Error("expected a parsed card");
-      expect(c.front).toBe("```\n</front>\n```");
-      expect(c.back).toBe("back text");
-    });
-
-    it("ignores a <card> block shown inside a top-level code fence", () => {
-      const notes = `\`\`\`\n${card("fake0001", "q", "a")}\n\`\`\``;
+    it("ignores cards shown inside a top-level code fence", () => {
+      const notes = `\`\`\`\`\n${card("fake0001", "q", "a")}\n${legacyCard("fake0002", "q", "a")}\n\`\`\`\``;
       expect(parseCardsFromNotes(notes)).toEqual([]);
     });
   });
@@ -140,13 +147,22 @@ describe("normalizeCardIds", () => {
     expect(c.id).toHaveLength(8);
   });
 
+  it("converts legacy cards, keeping their ids", () => {
+    const notes = `${legacyCard("old00001", "q", "a")}\n\n${card("new00002", "q", "a")}`;
+    const { notes: out, changed } = normalizeCardIds(notes);
+    expect(changed).toBe(true);
+    expect(out).toBe(
+      `${card("old00001", "q", "a")}\n\n${card("new00002", "q", "a")}`,
+    );
+  });
+
   it("leaves already-unique ids untouched", () => {
     const notes = `${card("stable01", "q", "a")}\n\n${card("stable02", "q", "a")}`;
     expect(normalizeCardIds(notes)).toEqual({ notes, changed: false });
   });
 
-  it("does not rewrite a <card> tag shown inside a code fence", () => {
-    const notes = `\`\`\`\n${card("dup00001", "q", "a")}\n\`\`\`\n\n${card("dup00001", "real", "card")}`;
+  it("does not rewrite a card shown inside a code fence", () => {
+    const notes = `\`\`\`\`\n${card("dup00001", "q", "a")}\n\`\`\`\`\n\n${card("dup00001", "real", "card")}`;
     const { changed } = normalizeCardIds(notes);
     expect(changed).toBe(false);
   });
@@ -326,6 +342,20 @@ describe("syncFlashcardsFromNotes", () => {
       (c) => c.id,
     );
     expect(new Set(ids).size).toBe(2);
+  });
+
+  it("converts legacy notes without touching the card's row", async () => {
+    const { tx, rec } = makeTx([{ id: "old00001", front: "q", back: "a" }]);
+    const result = await syncFlashcardsFromNotes(
+      tx as unknown as SyncTx,
+      "user-1",
+      "item-1",
+      legacyCard("old00001", "q", "a"),
+    );
+    expect(result.normalizedNotes).toBe(card("old00001", "q", "a"));
+    expect(rec.inserted).toHaveLength(0);
+    expect(rec.updated).toHaveLength(0);
+    expect(rec.deleteCalls).toBe(0);
   });
 
   it("returns null normalized notes when ids are already stable", async () => {

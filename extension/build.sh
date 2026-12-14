@@ -8,6 +8,6 @@ out="$(cd "$dir/.." && pwd)/reading-list-extension.zip"
 
 find "$dir" -name '.DS_Store' -delete 2>/dev/null || true
 rm -f "$out"
-( cd "$dir" && zip -rq "$out" . -x '*.DS_Store' -x 'build.sh' )
+( cd "$dir" && zip -rq "$out" . -x '*.DS_Store' -x 'build.sh' -x 'dev/*' )
 
 echo "Built $out"

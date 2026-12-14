@@ -4,8 +4,8 @@
 
 export const PRODUCTION_URL = "https://reading-list.khalidbelhadj.com";
 const DEFAULT_DEV_URL = "http://localhost:3000";
-// Where "Open in reading list" sends the user: "web" (a browser tab) or "app"
-// (the desktop app, via its readinglist:// protocol handler).
+// Where "Open notes" sends the user: "web" (the web app in a browser tab) or
+// "app" (the Mac app, via its readinglist-app:// URL scheme).
 const DEFAULT_OPEN_IN = "web";
 
 const trim = (url) => url.replace(/\/+$/, "");
@@ -75,13 +75,12 @@ export const writeCache = async (url, item) => {
 export const itemUrl = (appUrl, itemId) =>
   `${appUrl}/?item=${encodeURIComponent(itemId)}`;
 
-// Deep link the desktop app's readinglist:// protocol handler resolves to a
-// specific item. The renderer (deep-link-item-watcher) selects it.
+// Deep link the Mac app's URL scheme resolves to a specific item.
 export const itemDeepLink = (itemId) =>
-  `readinglist://item/${encodeURIComponent(itemId)}`;
+  `readinglist-app://item/${encodeURIComponent(itemId)}`;
 
-// Open a saved item in a new tab, honoring the user's "open in" preference:
-// the desktop app (via readinglist://) or the web app.
+// Open a saved item in a new tab, honoring the "Open links in" setting:
+// the Mac app (via readinglist-app://) or the web app.
 export const openItem = async (appUrl, itemId) => {
   const { openIn } = await getSettings();
   const url = openIn === "app" ? itemDeepLink(itemId) : itemUrl(appUrl, itemId);

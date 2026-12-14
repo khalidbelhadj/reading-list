@@ -1,0 +1,93 @@
+/* Tokens shared by the popup and options page. Values mirror app/globals.css
+   (light :root, dark .dark) so the extension reads as part of the same family
+   as the web and native apps. */
+@font-face {
+  font-family: "DM Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 1000;
+  src: url("fonts/dm-sans.woff2") format("woff2-variations");
+}
+
+:root {
+  color-scheme: light dark;
+
+  --background: oklch(0.985 0.002 80);
+  --surface: oklch(0.995 0.0015 80);
+  --foreground: oklch(0.22 0.004 70);
+  --muted: oklch(0.95 0.0025 80);
+  --muted-foreground: oklch(0.52 0.005 70);
+  --accent: oklch(0.92 0.003 80);
+  --border: oklch(0.9 0.003 80);
+  --input: oklch(0.9 0.003 80);
+  --primary: oklch(0.575 0.195 258);
+  --primary-foreground: oklch(0.985 0.002 80);
+  --destructive: oklch(0.59 0.19 27);
+  --segment-active: var(--surface);
+  --segment-track: var(--muted);
+  --switch-off: var(--input);
+
+  --r-control: 10px;
+  --r-surface: 20px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.18 0.0035 70);
+    --surface: oklch(0.24 0.004 70);
+    --foreground: oklch(0.96 0.003 80);
+    --muted: oklch(0.27 0.004 70);
+    --muted-foreground: oklch(0.7 0.006 75);
+    --accent: oklch(0.31 0.004 70);
+    --border: oklch(0.29 0.004 70);
+    --input: oklch(0.315 0.004 70);
+    --primary: oklch(0.76 0.11 260);
+    --primary-foreground: oklch(0.2 0.04 260);
+    --destructive: oklch(0.64 0.175 25);
+    --segment-active: var(--accent);
+    --segment-track: var(--background);
+    --switch-off: oklch(0.38 0.005 70);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,161 @@
+import SwiftUI
+
+#if os(macOS)
+    import AppKit
+#else
+    import UIKit
+#endif
+
+/// A colour in OKLCH, written exactly as in app/globals.css.
+struct OKLCH: Sendable {
+    var l: Double
+    var c: Double
+    var h: Double
+    var alpha: Double = 1
+
+    /// Gamma-encoded sRGB, clamped to the gamut (the same conversion the
+    /// browser does for `oklch()`).
+    var srgb: (red: Double, green: Double, blue: Double) {
+        let hue = h * .pi / 180
+        let a = c * cos(hue)
+        let b = c * sin(hue)
+        let lPrime = l + 0.3963377774 * a + 0.2158037573 * b
+        let mPrime = l - 0.1055613458 * a - 0.0638541728 * b
+        let sPrime = l - 0.0894841775 * a - 1.2914855480 * b
+        let l3 = lPrime * lPrime * lPrime
+        let m3 = mPrime * mPrime * mPrime
+        let s3 = sPrime * sPrime * sPrime
+        let red = 4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3
+        let green = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3
+        let blue = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3
+        return (Self.gamma(red), Self.gamma(green), Self.gamma(blue))
+    }
+
+    private static func gamma(_ linear: Double) -> Double {
+        let value = min(max(linear, 0), 1)
+        return value <= 0.0031308 ? 12.92 * value : 1.055 * pow(value, 1 / 2.4) - 0.055
+    }
+
+    #if os(macOS)
+        var platformColor: NSColor {
+            let (red, green, blue) = srgb
+            return NSColor(srgbRed: red, green: green, blue: blue, alpha: alpha)
+        }
+    #else
+        var platformColor: UIColor {
+            let (red, green, blue) = srgb
+            return UIColor(red: red, green: green, blue: blue, alpha: alpha)
+        }
+    #endif
+}
+
+func oklch(_ l: Double, _ c: Double, _ h: Double, alpha: Double = 1) -> OKLCH {
+    OKLCH(l: l, c: c, h: h, alpha: alpha)
+}
+
+/// The design tokens. Colours, radii and row heights come from
+/// app/globals.css through Theme.generated.swift, resolved per appearance on
+/// both platforms; this file keeps what has no CSS token: derived colours,
+/// shapes, platform density and the motion from DESIGN.md.
+public enum Theme {
+    /// A colour with a light and a dark value.
+    /// Claude's brand colour (#cc785c), for the spark on "Chat with Claude".
+    public static let claude = Color(red: 0.8, green: 0.471, blue: 0.361)
+
+    static func dynamic(_ light: OKLCH, _ dark: OKLCH) -> Color {
+        #if os(macOS)
+            Color(
+                nsColor: NSColor(name: nil) { appearance in
+                    let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                    return (isDark ? dark : light).platformColor
+                })
+        #else
+            Color(uiColor: UIColor { traits in (traits.userInterfaceStyle == .dark ? dark : light).platformColor })
+        #endif
+    }
+
+    // MARK: Colours
+
+    /// `foreground/[0.05]` and friends: the foreground at an alpha.
+    public static func fg(_ opacity: Double) -> Color { foreground.opacity(opacity) }
+
+    /// The page behind review cards: a step off the white cards in light, the page colour in dark.
+    public static let reviewPage = dynamic(oklch(0.97, 0.0025, 80), oklch(0.18, 0.0035, 70))
+
+    /// The four review ratings: warm red, amber-olive, the accent blue and a
+    /// green-teal. Calm, and dark enough in light mode to read as text.
+    public static let ratingAgain = destructive
+    public static let ratingHard = dynamic(oklch(0.52, 0.1, 75), oklch(0.8, 0.12, 85))
+    public static let ratingGood = primary
+    public static let ratingEasy = dynamic(oklch(0.5, 0.095, 172), oklch(0.78, 0.11, 172))
+
+    /// A disabled icon or label: the foreground at about 40%, still visible.
+    public static let disabledForeground = fg(0.4)
+
+    // Surface edge (`shadow-surface`): a 1px inset hairline and two shadows.
+    public static let hairline = dynamic(oklch(0.22, 0.004, 70, alpha: 0.06), oklch(0.96, 0.003, 80, alpha: 0.09))
+    public static let shadowSoft = dynamic(oklch(0, 0, 0, alpha: 0.04), oklch(0, 0, 0, alpha: 0.2))
+    public static let shadowAmbient = dynamic(oklch(0, 0, 0, alpha: 0.1), oklch(0, 0, 0, alpha: 0.4))
+
+    // MARK: Shape and density
+
+    /// True on iPhone: touch targets and type are larger.
+    public static let isPhone: Bool = {
+        #if os(iOS)
+            true
+        #else
+            false
+        #endif
+    }()
+
+    public static let menuRowHeight: CGFloat = 24
+    /// A list row: dense on the Mac, a comfortable touch target on iPhone.
+    public static let listRowHeight: CGFloat = isPhone ? 56 : rowHeight
+    /// The round icon buttons on iPhone (menu, compose, settings).
+    public static let roundButtonSize: CGFloat = 48
+    /// Where a list's text column starts, inside its row: every row, section
+    /// header, title and "Show all" in a list shares it.
+    public static let listInset: CGFloat = 12
+    /// Horizontal page margin.
+    public static let pageMargin: CGFloat = isPhone ? 20 : 16
+
+    public static var controlShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: radiusControl, style: .continuous)
+    }
+    public static var surfaceShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: radiusSurface, style: .continuous)
+    }
+    public static func shape(_ radius: CGFloat) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+    }
+
+    // MARK: Motion (ease-out quint)
+
+    public static let stateMotion = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.15)
+    public static let layoutMotion = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.25)
+}
+
+extension View {
+    /// `shadow-surface`: the opaque surface's edge.
+    public func surfaceEdge(radius: CGFloat = Theme.radiusSurface) -> some View {
+        self
+            .overlay(Theme.shape(radius).strokeBorder(Theme.hairline, lineWidth: 1))
+            .shadow(color: Theme.shadowSoft, radius: 1, y: 1)
+            .shadow(color: Theme.shadowAmbient, radius: 10, y: 6)
+    }
+
+    /// The frost surface: Liquid Glass with a wash of the surface colour.
+    public func frost(radius: CGFloat = Theme.radiusSurface) -> some View {
+        glassEffect(.regular.tint(Theme.surface.opacity(0.5)), in: Theme.shape(radius))
+    }
+
+    /// Liquid Glass only when `enabled`, so a variant can opt in.
+    @ViewBuilder
+    func glassEffect(_ glass: Glass, in shape: some Shape, when enabled: Bool) -> some View {
+        if enabled {
+            glassEffect(glass, in: shape)
+        } else {
+            self
+        }
+    }
+}

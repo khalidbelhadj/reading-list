@@ -55,6 +55,9 @@ struct ItemsAPI: Sendable {
         switch try await client.updateItem(path: .init(id: id), body: .json(patch.wire)) {
         case .ok(let ok):
             return try ok.body.json.title
+        case .conflict:
+            // Only sent for a stale baseUpdatedAt, which this app never sends.
+            throw APIFailure(message: "The item changed on another device.", status: 409)
         case .default(let status, let failure):
             throw APIFailure(status: status) { try failure.body.json }
         }

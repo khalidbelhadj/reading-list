@@ -1,0 +1,290 @@
+# Decisions
+
+Each entry says what was decided, why, and what it costs. Entries marked
+**Watch** are the ones most likely to need revisiting.
+
+## 1. One Swift package for Mac and iPhone (December 2026)
+
+Both apps are SwiftUI on macOS 26 and iOS 26, sharing everything except
+their navigation shells. The old `mac/` app and the Electron wrapper are
+retired once this reaches parity. **Cost:** no Windows or Linux desktop app;
+the web app covers those. Older OS versions are not supported, because
+Liquid Glass needs 26.
+
+## 2. The apps talk to the HTTP API, not to the database directly
+
+Writes go through the web server's `/api/*`, which already normalises urls,
+catches duplicates, fetches titles and reconciles cards from notes. MCP, the
+extension and the web use the same code, so every client behaves the same.
+**Cost:** a running web server is required, locally too.
+
+## 3. Local first: a full copy in SQLite plus an outbox
+
+Every screen reads from the device, so there are no loading states and the
+apps work offline. **Watch:** pulls fetch everything because the API has no
+"changes since" endpoint. Fine at a few hundred items; past a few thousand,
+add a `since` parameter to the list endpoints.
+
+## 4. Field-level updates and a three-way merge for notes
+
+Updates send only changed fields. Notes carry the server version they were
+edited from (`baseUpdatedAt`); a stale edit is answered with 409 and merged
+line by line against the common ancestor, keeping both sides where they
+overlap (see `sync.md`, Conflicts). **Cost:** no CRDT, so two edits to the
+same lines come out as both versions, mine first, for the person to tidy;
+a card block is merged whole. **Watch:** the base is the whole notes text per
+item, stored twice locally. Same-field conflicts on title and flags are
+still last write wins.
+
+## 5. Notes stay markdown; the editor styles markdown live
+
+The editor works on the markdown text itself (TextKit 2) and styles it as you
+type: headings look like headings, `**bold**` looks bold with its markers
+faded, card blocks look like cards. The stored text is exactly what the web,
+MCP and other editors read. **Watch:** this is not a true rich-text document
+model, so some constructs (tables, math) show as styled source until they get
+their own rendering.
+
+## 6. Cards are fenced code blocks
+
+` ```card id=… ` blocks, specified in `../../docs/card-format.md`. Readable in
+any markdown editor and robust to edit by hand. The server reads the old
+`<card>` form too until the migration has run everywhere.
+
+## 7. The database lives in an App Group container
+
+So the widgets, the Control Center control and the share extension read the
+same data as the app without a network call. **Cost:** the App Group
+entitlement needs a signing team for device builds; simulator builds work
+without one.
+
+## 8. Sign-in through the system browser sheet
+
+Google through Supabase, with a PKCE code returned on the app's own URL
+scheme (`readinglist-app://auth/callback`, `readinglist-app-dev://` for
+development builds). **Action needed before production use:** add both
+callback urls to the hosted Supabase project's redirect allowlist.
+
+## 9. No AI features
+
+Extraction, indexing, embeddings, semantic search, Ask and Topic review are
+not in the apps. Their server code is untouched for now and can be removed
+from the web app separately.
+
+## 10. Where the code lives
+
+The rebuild is the `apple/` folder of the main repo, on the `apple-rebuild`
+branch, so the card-format change to the server and the apps land together.
+It can move to its own repository later with `git subtree split`.
+
+## 11. How ReadingCore is shaped
+
+`Library` is the only object screens touch. It reads everything from the
+local database at once (no empty first frame), keeps `items`, `cards` and
+`settings` live with GRDB observation, and reloads after each of its own
+writes. Item rows hold full notes, so a notes keystroke re-publishes the item
+list; fine at a few hundred items. A card count is derived from the cards,
+not stored on the item. The first-sync flag (`hasCompletedFirstSync`) and
+`syncState` live on `Library`, not `Session`, because the sync engine belongs
+to the library. The local database has no foreign keys: deleting an item
+deletes its cards in the same transaction, and full-text search is kept in
+step by triggers. **Cost:** the FTS delete on an item edit scans the index,
+measured well under a millisecond at 1,000 items with 3 KB of notes each.
+
+## 11. DesignKit: how the look carries over to two platforms
+
+The Mac kit's look is kept as is (warm neutrals, DM Sans and DM Mono, Tabler
+icons, quiet density, glass used sparingly). What changed to serve iOS 26:
+
+- **Icons are drawn, not loaded.** iOS cannot load an SVG file as an image,
+  so `IconArtwork` parses the Tabler `<path>` data (including arcs) and
+  `Icon` draws it in a `Canvas`; it follows `foregroundStyle` on both
+  platforms. Places that only take an image (menu items, swipe actions) get
+  the same drawing rendered once through `ImageRenderer`. The `claude` and
+  `google` brand SVGs were dropped from the set; `GoogleMark` draws the
+  four-colour G for the sign-in button.
+- **Type and density step up on iPhone.** One `TextStyle` scale per
+  platform (Mac 11/12/13/15/20/28, iPhone 12/14/16/18/24/34), button heights
+  32/40/48 instead of 24/28/32, list rows 52 instead of 26. Tokens still
+  come from `Theme`; only the metrics differ, in `Theme.isPhone`.
+- **Resources:** `Package.swift` copies `Resources/Fonts` and
+  `Resources/Icons` separately: a folder named `Resources` inside an iOS
+  bundle makes codesign reject the bundle.
+- **Generated token files** (`Theme.generated.swift`, `TablerIcon.generated.swift`)
+  were copied with `public` added; regenerate them from the web tokens with
+  the same edit if the generator is ever run again.
+- **Haptics are a fixed vocabulary** (`Haptics`), prepared generators, no-ops
+  on the Mac.
+
+## 12. NoteEditor: styling by attributes, hiding by tiny font
+
+The editor never changes the text to style it. A line scan (`MarkdownParser`)
+classifies lines and fenced blocks on every edit (cheap), a pure
+`MarkdownStyler` turns a line into inline runs, syntax markers and a block
+decoration, and `StyleApplier` writes them as attributes on only the edited
+lines and the blocks whose extent changed (`DirtyRegions`).
+
+- **Hidden markers are a 0.01pt font with a clear colour**, not removed
+  characters, so the stored text is exactly the markdown and caret movement
+  still steps over them (one keypress per hidden character: backspace at the
+  start of an item removes the whole marker to compensate). Markers show,
+  faded, on the lines the caret or selection touches; a caret inside a code
+  block shows its fences.
+- **Cards, code blocks, checkboxes, bullets, quote bars and rules are drawn
+  by an `NSTextLayoutFragment` subclass** from a `BlockDecoration` attribute.
+  Their source text is hidden. Tasks keep the checkbox even with the caret on
+  the line.
+- **The TextKit 2 stack is built by hand on both platforms.** On iOS
+  `UITextView(usingTextLayoutManager:)` silently drops a delegate set on its
+  layout manager, so no custom fragments are ever created; supplying our own
+  `NSTextLayoutManager` through `UITextView(frame:textContainer:)` fixes it.
+- **Restyling runs in `didChangeText` / `textViewDidChange`**, not in a text
+  storage delegate, because NSTextContentStorage owns that delegate. Cost: one
+  extra layout pass per edit.
+- **Cards are written with `CardFormat.write`.** The format writes an empty
+  side as no lines, but the editor keeps an empty line for the caret; the
+  parser drops blank edge lines, so it normalises on the next save.
+- **Make flashcard** converts whole-line selections in place; a selection
+  inside a paragraph leaves the paragraph alone and inserts the card after it.
+  Markers reveal only while the editor has focus. After restyling, the dirty
+  lines' layout is invalidated explicitly: without it iOS kept stale fragments
+  (no card surface, no bullets) after programmatic edits.
+- **Card and code rows paint the selection themselves (Mac).** NSTextView
+  draws its selection behind the layout fragments, so an opaque surface hid
+  it. Each block row paints the selected part of its text over its surface,
+  pre-blended to an opaque colour so neighbouring rows meet without a seam,
+  and the engine invalidates the block rows an old or new selection touches.
+  Surfaces reach a point down under the next row for the same reason.
+- **The caret is fitted to its text**, 1.2em around the baseline, from the
+  font beside it that is not a hidden marker. Lines are set taller than
+  their text, and the system sizes the caret to the line (and to a marker's
+  0.01pt font beside one). On the Mac this resizes the system's
+  `NSTextInsertionIndicator` each time it is placed; `drawInsertionPoint` is
+  no longer called.
+- **Rows never change height when their syntax shows**: fences, card rows
+  and rules keep one height, and a shown "- " is kerned to the dot's hang, so
+  moving the caret never moves the text. A link's brackets and url show only
+  while the caret or selection is at that link, not on its whole line: a long
+  url reflowed the paragraph each time the caret entered it. Bullets, tasks
+  and numbers share one text column. Return after an opening fence with
+  no closing one closes it; an unclosed block's surface still closes at its
+  last line.
+
+## Widgets: ReadingCore imports WidgetKit (for the reload call only)
+
+`WidgetReload` calls `WidgetCenter` under `canImport(WidgetKit)` so the app's
+own `Library` can ask for rebuilds with no hook in the shells. WidgetKit is not
+used for any view; ReadingCore still draws nothing.
+
+## Widget buttons rate cards from the extension
+
+Review's Show answer and Again/Good run as App Intents in the widget
+extension, writing through `Library.openLocal()` into the shared database.
+No sync runs there; the outbox drains when the app next opens. A rating is
+skipped if the card is no longer due (rated elsewhere meanwhile).
+
+## 12. Review ratings are written one card late
+
+Undo must not leave the server with a rating the person took back, and the
+API has no way to set a card's schedule. So `ReviewModel` holds the last
+rating and writes it to `Library` when the next card is rated, the run ends
+or the app goes to the background. **Cost:** Undo goes back one step only; a
+rating is lost if the app is killed on the last card before the summary is
+left. Restoring a deleted item (the Undo on delete) re-creates it on the
+server with new cards, so the card schedules are kept locally only until the
+next pull.
+
+## Mac: one window, palette on ⌘K, link on ⌘⌥K
+
+- The Mac app is a single `Window` scene, not a `WindowGroup`, so a
+  `readinglist-app-dev://item/<id>` link opens in the running window instead
+  of a new one.
+- ⌘K is the command palette (go to item), as in the spec; the editor's Link
+  shortcut moved from ⌘K to ⌘⌥K. ⌘P also opens the palette (a hidden shortcut
+  in `MacShell`; Print is removed).
+- The palette's `/` mode lists full-text hits grouped under their item, and
+  picking one opens the item and scrolls the editor to the first match
+  (`EditorReveal`, `NoteReveal`).
+
+
+## Backslash escapes are hidden like other markers
+
+Notes written by the web editor escape punctuation (`\~50PB`, `\*`). The
+backslash before ASCII punctuation is a marker: faded while the caret is on
+its line, hidden elsewhere, never removed from the text. Unescaping on load
+instead would change the stored markdown on the next save and could turn
+literal characters into syntax (`\*a\*` becoming italic).
+
+## Overlay scroll bars, whatever the setting
+
+With a mouse attached, macOS's Automatic setting gives every scroll view the
+legacy bars: a permanent grey track that takes a gutter out of each list.
+The app sets its own `AppleShowScrollBars` preference to `WhenScrolling` at
+launch (`Apps/Mac/OverlayScrollers.swift`); the app's domain outranks the
+global one, so bars are thin and appear only while scrolling or hovering.
+Replacing `NSScroller.preferredScrollerStyle` was tried first and did not
+reach every SwiftUI scroll view: Settings kept a legacy gutter.
+
+## Images are cached decoded, not loaded by AsyncImage
+
+AsyncImage keeps nothing: in a lazy list every row that scrolled back into
+view fetched and decoded its favicon or preview again, drawing empty
+meanwhile, which made scrolling hitch and flicker. `CachedImage` (DesignKit)
+keeps decoded images in an NSCache shared by every row, and a row that has
+been seen draws its image in its first frame. The shared cache is the one
+exception to "no singletons besides AppModel": it holds no app state, and
+NSCache empties itself under memory pressure.
+
+## Glass containers do not wrap the iPhone bottom bar
+
+`GlassEffectContainer` around the bottom bar's round buttons stopped their
+taps (Settings and New did nothing). The buttons are glass on their own.
+
+## Settings are merged on the server, not appended
+
+A legacy settings row stored as a JSON array made the server return the
+defaults, and the `||` jsonb merge appended each change to the array, so
+every switch snapped back. `parseSettings` folds an array (later entries
+win), and `updateSettings` locks the row, merges in TypeScript and writes
+the whole object (`notes/settings-snap-back.md`).
+
+## The Mac's title bar is the system's
+
+Pages scroll under the title bar and get the system's edge there: glass
+blur with a dividing line. The toolbar background stays visible, since
+hiding it removes the edge altogether. A soft, drawn fade was tried and
+looked out of place; `.scrollEdgeEffectStyle(.soft)` does not reach the
+NSScrollView behind a SwiftUI `ScrollView` under a window toolbar. The
+item's notes are an AppKit scroll view, so they run under the bar
+(`ignoresSafeArea`), inset their content by its height, and report scrolling
+from that inset.
+
+## Link previews are photographed locally
+
+Clicking the link pill under an item's title grows it into a small browser
+window showing a still picture of the page (`DesignKit/App/LinkPreview.swift`).
+The picture is taken in the app (`Features/Item/PageSnapshots.swift`): an
+offscreen `WKWebView` at 1280 by 800, in a borderless window far off screen
+on the Mac (WebKit draws only inside a window), with a non-persistent data
+store so no cookies are kept, photographed 1.2 s after the load ends, and
+given up after 20 s. Pictures are kept as JPEGs under the app's caches
+folder, so a second look is instant. Taking starts when the pointer reaches
+the pill. No server or third-party screenshot service is involved.
+
+## The item page's bar arrives with the small title
+
+On the Mac the title bar's glass is hidden until the large title has fully
+left the window, then the glass and the one-line title appear together
+(`ItemView.scrolled(to:)`). Showing the glass earlier, as soon as anything
+scrolled under it, blurred the large title behind a bar that had no title
+of its own, which read as a mistake. The large title scrolls up through the
+clear bar as plain text instead.
+
+## Dark mode's blue is deeper than the web's
+
+The web pairs a pale dark-mode blue (oklch 0.76 0.11 260) with near-black
+text on it. macOS and iOS draw white on the app's accent themselves (the
+highlighted row of every native menu, glass tints, toggles), and white on
+that pale blue read as washed out, worst on a red Delete. The native apps
+use oklch 0.62 0.19 257 (#2b83f5, close to the system's own dark blue) for
+`Theme.primary` and the AccentColor asset in dark, with white on it.

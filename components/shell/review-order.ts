@@ -30,3 +30,29 @@ export const interleaveByItem = <T extends Orderable>(cards: T[]): T[] => {
   }
   return result;
 };
+
+type Queueable = Orderable & { state: string };
+
+// Never-studied cards default `due` to their creation time, so a bare
+// `due <= now` check would swallow the whole New queue into Due. "Due" means
+// scheduled-and-due: studied at least once.
+export const isDueCard = (card: { state: string; due: string }, now: string) =>
+  card.state !== "new" && card.due <= now;
+
+// A standing queue (due or new) over the whole deck, excluding cards on
+// hidden-from-review items; orphan cards are always kept. Dealt round-robin
+// across items so a run moves between subjects. Pure, so the server (the MCP
+// review queue) deals exactly the order the apps do.
+export const standingReviewQueue = <T extends Queueable>(
+  cards: T[],
+  hiddenItemIds: ReadonlySet<string>,
+  mode: "due" | "new",
+  now: string,
+): T[] =>
+  interleaveByItem(
+    cards.filter(
+      (card) =>
+        (mode === "due" ? isDueCard(card, now) : card.state === "new") &&
+        (!card.itemId || !hiddenItemIds.has(card.itemId)),
+    ),
+  );

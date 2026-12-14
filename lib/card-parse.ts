@@ -1,22 +1,20 @@
-// Pure, dependency-light parsing for inline `<card>` blocks. Shared by the
-// server-side notes→DB sync (lib/flashcard-sync.server.ts) and the client
-// editor's card node (components/app/flashcard-node.tsx), so it must NOT
-// import the DB or any server-only module.
+// Flashcards in notes: reading and writing them, per docs/card-format.md (the
+// contract; the Swift parser in apple/ follows the same document and is
+// checked against fixtures that scripts/gen-fixtures.ts writes from this
+// file). Shared by the server's notes→DB sync and the web editor's card node,
+// so it stays pure: no DB, no server-only modules.
 //
-// The hard requirement is robustness against delimiter-looking text the user
-// can legitimately write inside code — `</card>` in a code block must not close
-// the block early. Two defenses, used everywhere a tag is matched:
-//   1. Structural tags match ONLY as standalone lines (`^</card>$`), so mid-line
-//      text like `parse("</card>")` is never treated as a delimiter.
-//   2. Scanning is fence-aware — lines inside a ``` / ~~~ code fence are skipped,
-//      so even a line that is literally `</card>` inside a code block is content.
+// Two shapes are read: the fenced block (```card id=…) and the `<card>` tags
+// used before December 2026. Only the fenced shape is written.
+//
+// The hard requirement is robustness against card-looking text: a card shown
+// inside a code block is content, a `---` inside a code block within a card
+// is not the separator, and a fence that never closes swallows nothing. A
+// mis-parse here deletes rows, and their review schedules, on the next sync.
 import { newCardId } from "@/lib/card-id";
 import { stripBlankLineSentinel } from "@/lib/markdown";
 
-const FENCE = /^(`{3,}|~{3,})/;
-const CARD_OPEN = /^<card\b([^>]*)>$/i;
-const CARD_CLOSE = /^<\/card>$/i;
-export const ID_ATTR = /\bid\s*=\s*"([^"]+)"/i;
+export type CardAttribute = { key: string; value: string };
 
 export type ParsedCard = {
   id: string | null;
@@ -24,184 +22,389 @@ export type ParsedCard = {
   back: string;
 };
 
-// Index of the standalone `</card>` line at or after `start` (exclusive of any
-// inner code fence), or -1 if the block is unterminated. `getLine` returns a
-// line's text or undefined past the end; `end` bounds the search.
-export const findCardClose = (
-  getLine: (index: number) => string | undefined,
-  start: number,
-  end: number,
-): number => {
-  let fence = false;
-  for (let i = start; i < end; i++) {
-    const line = getLine(i);
-    if (line === undefined) break;
-    const trimmed = line.trim();
-    if (FENCE.test(trimmed)) {
-      fence = !fence;
-      continue;
-    }
-    if (!fence && CARD_CLOSE.test(trimmed)) return i;
+// One card block as it sits in the notes. `front` and `back` are the sides'
+// markdown as written (escapes undone, blank edge lines dropped, the editor's
+// blank-line sentinel kept); `parseCardsFromNotes` cleans them for storage.
+export type CardBlock = {
+  format: "fenced" | "legacy";
+  // Line indexes of the opening and closing lines.
+  start: number;
+  end: number;
+  // The opening fence as written ("" for the legacy shape).
+  fence: string;
+  attributes: CardAttribute[];
+  id: string | null;
+  front: string;
+  back: string;
+};
+
+// Ids round-trip through markdown and DOM attributes; anything outside this
+// alphabet counts as no id, and the card gets a fresh one on the next save.
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+export const safeCardId = (id: unknown): string | null =>
+  typeof id === "string" && SAFE_ID.test(id) ? id : null;
+
+const trimSpaces = (line: string) => line.replace(/^[ \t]+|[ \t]+$/g, "");
+const isBlank = (line: string) => trimSpaces(line) === "";
+
+const dropBlankEdges = (lines: string[]): string[] => {
+  let start = 0;
+  let end = lines.length;
+  while (start < end && isBlank(lines[start] ?? "")) start++;
+  while (end > start && isBlank(lines[end - 1] ?? "")) end--;
+  return lines.slice(start, end);
+};
+
+// --- code blocks ---
+
+type Fence = { char: string; length: number };
+
+const FENCE_OPEN = /^[ \t]*(`{3,}|~{3,})/;
+
+const fenceAt = (line: string): Fence | null => {
+  const run = FENCE_OPEN.exec(line)?.[1];
+  return run ? { char: run.charAt(0), length: run.length } : null;
+};
+
+const closesFence = (line: string, fence: Fence): boolean => {
+  const trimmed = trimSpaces(line);
+  return (
+    trimmed.length >= fence.length &&
+    trimmed === fence.char.repeat(trimmed.length)
+  );
+};
+
+const findClose = (lines: string[], fence: Fence, from: number): number => {
+  for (let index = from; index < lines.length; index++) {
+    if (closesFence(lines[index] ?? "", fence)) return index;
   }
   return -1;
 };
 
-// Raw markdown between `<name>` and `</name>` within a card body (fence-aware so
-// code content holding `</front>` etc. isn't mistaken for the closing tag).
-// Returns "" when the side is absent. Not trimmed and not sentinel-stripped —
-// callers decide (the editor renders it as-is; sync cleans it for storage).
-export const extractSideRaw = (
-  body: string[],
-  name: "front" | "back",
-): string => {
-  const open = new RegExp(`^<${name}>$`, "i");
-  const close = new RegExp(`^</${name}>$`, "i");
-
-  let start = -1;
-  let fence = false;
-  for (let i = 0; i < body.length; i++) {
-    const line = body[i];
-    if (line === undefined) break;
-    const trimmed = line.trim();
-    if (FENCE.test(trimmed)) {
-      fence = !fence;
-      continue;
-    }
-    if (!fence && open.test(trimmed)) {
-      start = i;
-      break;
-    }
-  }
-  if (start === -1) return "";
-
-  let end = -1;
-  fence = false;
-  for (let i = start + 1; i < body.length; i++) {
-    const line = body[i];
-    if (line === undefined) break;
-    const trimmed = line.trim();
-    if (FENCE.test(trimmed)) {
-      fence = !fence;
-      continue;
-    }
-    if (!fence && close.test(trimmed)) {
-      end = i;
-      break;
-    }
-  }
-  if (end === -1) return "";
-
-  return body.slice(start + 1, end).join("\n");
+// The closing line of the code block that opens at `index`, or -1 when the
+// line opens none. A fence with no closing line opens nothing: the line is
+// ordinary text, so it can't hide every card after it.
+const codeBlockEnd = (lines: string[], index: number): number => {
+  const fence = fenceAt(lines[index] ?? "");
+  return fence ? findClose(lines, fence, index + 1) : -1;
 };
 
-export const parseCardsFromNotes = (notes: string): ParsedCard[] => {
+// Which lines sit inside a code block (its fence lines included).
+const codeMask = (lines: string[]): boolean[] => {
+  const mask = lines.map(() => false);
+  for (let index = 0; index < lines.length; index++) {
+    const close = codeBlockEnd(lines, index);
+    if (close === -1) continue;
+    for (let inner = index; inner <= close; inner++) mask[inner] = true;
+    index = close;
+  }
+  return mask;
+};
+
+// The first line at or after `from`, outside code blocks, that `matches`.
+const findOutsideCode = (
+  lines: string[],
+  from: number,
+  matches: (line: string) => boolean,
+): number => {
+  for (let index = from; index < lines.length; index++) {
+    const close = codeBlockEnd(lines, index);
+    if (close !== -1) {
+      index = close;
+      continue;
+    }
+    if (matches(lines[index] ?? "")) return index;
+  }
+  return -1;
+};
+
+// --- attributes ---
+
+const ATTRIBUTE = /([a-z0-9-]+)=(?:"((?:[^"\\]|\\.)*)"|([^ \t"]+))(?=[ \t]|$)/y;
+const KEY = /^[a-z0-9-]+$/;
+const BARE_VALUE = /^[^\s"]+$/;
+
+/**
+ * `key=value` pairs, values bare or double-quoted (`\"` and `\\` escape a
+ * quote and a backslash). A token that isn't a well-formed pair is skipped;
+ * a repeated key keeps its first value.
+ */
+export const parseCardAttributes = (text: string): CardAttribute[] => {
+  const attributes: CardAttribute[] = [];
+  let position = 0;
+  while (position < text.length) {
+    const char = text.charAt(position);
+    if (char === " " || char === "\t") {
+      position++;
+      continue;
+    }
+    ATTRIBUTE.lastIndex = position;
+    const match = ATTRIBUTE.exec(text);
+    if (!match) {
+      while (position < text.length && !/[ \t]/.test(text.charAt(position)))
+        position++;
+      continue;
+    }
+    position = ATTRIBUTE.lastIndex;
+    const key = match[1] ?? "";
+    const value =
+      match[2] !== undefined
+        ? match[2].replace(/\\(["\\])/g, "$1")
+        : (match[3] ?? "");
+    if (!attributes.some((attribute) => attribute.key === key)) {
+      attributes.push({ key, value });
+    }
+  }
+  return attributes;
+};
+
+/** The attributes as written on an opening line. Malformed ones are dropped. */
+export const serializeCardAttributes = (attributes: CardAttribute[]): string =>
+  attributes
+    .filter(({ key, value }) => KEY.test(key) && !/[\r\n]/.test(value))
+    .map(({ key, value }) =>
+      BARE_VALUE.test(value)
+        ? `${key}=${value}`
+        : `${key}="${value.replace(/["\\]/g, "\\$&")}"`,
+    )
+    .join(" ");
+
+const idOf = (attributes: CardAttribute[]) =>
+  safeCardId(attributes.find((attribute) => attribute.key === "id")?.value);
+
+// --- reading ---
+
+const FENCED_OPEN = /^(`{3,}|~{3,})[ \t]*card(?=[ \t]|$)(.*)$/i;
+const LEGACY_OPEN = /^<card(?:[ \t]([^>]*))?>$/i;
+const LEGACY_ID = /\bid\s*=\s*"([^"]+)"/i;
+const ESCAPED_RULE = /^([ \t]*)\\(\\*---[ \t]*)$/;
+
+/** Whether a line could open a card (cheap pre-check for the editor). */
+export const looksLikeCardOpener = (line: string): boolean =>
+  FENCED_OPEN.test(line) || LEGACY_OPEN.test(trimSpaces(line));
+
+const readFenced = (
+  lines: string[],
+  start: number,
+  end: number,
+  fence: string,
+  attributeText: string,
+): CardBlock => {
+  const body = lines.slice(start + 1, end);
+  const mask = codeMask(body);
+  const separator = body.findIndex(
+    (line, index) => !mask[index] && trimSpaces(line) === "---",
+  );
+  const unescaped = body.map((line, index) =>
+    mask[index] ? line : line.replace(ESCAPED_RULE, "$1$2"),
+  );
+  const frontLines =
+    separator === -1 ? unescaped : unescaped.slice(0, separator);
+  const backLines = separator === -1 ? [] : unescaped.slice(separator + 1);
+  const attributes = parseCardAttributes(attributeText);
+  return {
+    format: "fenced",
+    start,
+    end,
+    fence,
+    attributes,
+    id: idOf(attributes),
+    front: dropBlankEdges(frontLines).join("\n"),
+    back: dropBlankEdges(backLines).join("\n"),
+  };
+};
+
+const legacySide = (body: string[], name: "front" | "back"): string => {
+  const tagLine = (tag: string) => (line: string) =>
+    trimSpaces(line).toLowerCase() === tag;
+  const open = findOutsideCode(body, 0, tagLine(`<${name}>`));
+  if (open === -1) return "";
+  const close = findOutsideCode(body, open + 1, tagLine(`</${name}>`));
+  if (close === -1) return "";
+  return dropBlankEdges(body.slice(open + 1, close)).join("\n");
+};
+
+const readLegacy = (
+  lines: string[],
+  start: number,
+  attributeText: string,
+): CardBlock | null => {
+  const end = findOutsideCode(
+    lines,
+    start + 1,
+    (line) => trimSpaces(line).toLowerCase() === "</card>",
+  );
+  if (end === -1) return null;
+  const body = lines.slice(start + 1, end);
+  const rawId = LEGACY_ID.exec(attributeText)?.[1];
+  const attributes = rawId === undefined ? [] : [{ key: "id", value: rawId }];
+  return {
+    format: "legacy",
+    start,
+    end,
+    fence: "",
+    attributes,
+    id: safeCardId(rawId),
+    front: legacySide(body, "front"),
+    back: legacySide(body, "back"),
+  };
+};
+
+/** The card that opens at `lines[index]`, or null when none does. */
+export const matchCardAt = (
+  lines: string[],
+  index: number,
+): CardBlock | null => {
+  const line = lines[index] ?? "";
+  const fenced = FENCED_OPEN.exec(line);
+  if (fenced) {
+    const fence = fenced[1] ?? "```";
+    const end = findClose(
+      lines,
+      { char: fence.charAt(0), length: fence.length },
+      index + 1,
+    );
+    return end === -1
+      ? null
+      : readFenced(lines, index, end, fence, fenced[2] ?? "");
+  }
+  const legacy = LEGACY_OPEN.exec(trimSpaces(line));
+  return legacy ? readLegacy(lines, index, legacy[1] ?? "") : null;
+};
+
+/** Every top-level card block in the notes, in document order. */
+export const scanCards = (notes: string): CardBlock[] => {
   const lines = notes.split("\n");
-  const getLine = (i: number) => lines[i];
-  const cards: ParsedCard[] = [];
-
-  let i = 0;
-  let insideFence = false;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (line === undefined) break;
-    const trimmed = line.trim();
-
-    if (FENCE.test(trimmed)) {
-      insideFence = !insideFence;
-      i++;
+  const blocks: CardBlock[] = [];
+  for (let index = 0; index < lines.length; index++) {
+    const block = matchCardAt(lines, index);
+    if (block) {
+      blocks.push(block);
+      index = block.end;
       continue;
     }
-    if (insideFence) {
-      i++;
-      continue;
-    }
-
-    const openMatch = trimmed.match(CARD_OPEN);
-    if (!openMatch) {
-      i++;
-      continue;
-    }
-
-    const close = findCardClose(getLine, i + 1, lines.length);
-    if (close === -1) {
-      // Unterminated `<card>` — not a real block; treat the line as content.
-      i++;
-      continue;
-    }
-
-    const idMatch = (openMatch[1] ?? "").match(ID_ATTR);
-    const body = lines.slice(i + 1, close);
-    const clean = (raw: string) => stripBlankLineSentinel(raw).trim();
-    cards.push({
-      id: idMatch ? (idMatch[1] ?? null) : null,
-      front: clean(extractSideRaw(body, "front")),
-      back: clean(extractSideRaw(body, "back")),
-    });
-    i = close + 1;
+    const close = codeBlockEnd(lines, index);
+    if (close !== -1) index = close;
   }
-
-  return cards;
+  return blocks;
 };
 
-// Ensure every `<card>` block has a unique id: assign one to id-less cards and
-// regenerate later duplicates. Returns the (possibly) rewritten notes so the
-// caller can persist a stable document — otherwise the next parse would keep
-// regenerating, churning rows. Fence-aware so `<card …>` shown inside a code
-// block is left untouched.
+// A side as stored and reviewed: the editor's blank-line sentinel is an
+// empty line, and blank lines at either edge go.
+const cleanSide = (side: string) =>
+  dropBlankEdges(stripBlankLineSentinel(side).split("\n")).join("\n");
+
+export const parseCardsFromNotes = (notes: string): ParsedCard[] =>
+  scanCards(notes).map((block) => ({
+    id: block.id,
+    front: cleanSide(block.front),
+    back: cleanSide(block.back),
+  }));
+
+// --- writing ---
+
+const ESCAPABLE_RULE = /^[ \t]*\\*---[ \t]*$/;
+const LEADING_BACKTICKS = /^[ \t]*(`+)/;
+
+// A side's lines ready to sit inside a card: edges trimmed, a code block left
+// open closed at the end (markdown renders it the same), and every `---`
+// line outside code escaped (`\---`; one more backslash on a line that
+// already has some, so reading back is exact).
+const prepareSide = (side: string): string[] => {
+  const lines = dropBlankEdges(side.split("\n"));
+  for (let index = 0; index < lines.length; index++) {
+    const fence = fenceAt(lines[index] ?? "");
+    if (!fence) continue;
+    const close = findClose(lines, fence, index + 1);
+    if (close === -1) {
+      lines.push(fence.char.repeat(fence.length));
+      break;
+    }
+    index = close;
+  }
+  const mask = codeMask(lines);
+  return lines.map((line, index) =>
+    !mask[index] && ESCAPABLE_RULE.test(line)
+      ? line.replace(/^([ \t]*)/, "$1\\")
+      : line,
+  );
+};
+
+const openingLine = (fence: string, id: string, attributes: CardAttribute[]) =>
+  `${fence}card ${serializeCardAttributes([
+    { key: "id", value: id },
+    ...attributes.filter((attribute) => attribute.key !== "id"),
+  ])}`;
+
+/** A card in the one shape apps write (docs/card-format.md, "Writing"). */
+export const serializeCard = (card: {
+  id: string;
+  attributes?: CardAttribute[];
+  front: string;
+  back: string;
+}): string => {
+  const front = prepareSide(card.front);
+  const back = prepareSide(card.back);
+  const longest = Math.max(
+    0,
+    ...[...front, ...back].map(
+      (line) => LEADING_BACKTICKS.exec(line)?.[1]?.length ?? 0,
+    ),
+  );
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  const id = safeCardId(card.id) ?? newCardId();
+  return [
+    openingLine(fence, id, card.attributes ?? []),
+    ...front,
+    "---",
+    ...back,
+    fence,
+  ].join("\n");
+};
+
+/**
+ * Give every card a unique id (a fresh one for a card without an id or with
+ * one an earlier card already has) and rewrite legacy `<card>` blocks in the
+ * new shape, ids kept. Returns the notes unchanged (same string) when there
+ * was nothing to do, so the caller persists only real changes. `makeId` is
+ * for tests and fixtures that need predictable ids.
+ */
 export const normalizeCardIds = (
   notes: string,
+  makeId: () => string = newCardId,
 ): { notes: string; changed: boolean } => {
   const lines = notes.split("\n");
   const seen = new Set<string>();
-  let changed = false;
-  let insideFence = false;
+  const out: string[] = [];
+  let cursor = 0;
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (line === undefined) break;
-    const trimmed = line.trim();
-    if (FENCE.test(trimmed)) {
-      insideFence = !insideFence;
-      continue;
+  for (const block of scanCards(notes)) {
+    const needsNew = block.id === null || seen.has(block.id);
+    const id = needsNew || block.id === null ? makeId() : block.id;
+    seen.add(id);
+    if (!needsNew && block.format === "fenced") continue;
+
+    out.push(...lines.slice(cursor, block.start));
+    if (block.format === "legacy") {
+      out.push(serializeCard({ ...block, id }));
+    } else {
+      out.push(
+        openingLine(block.fence, id, block.attributes),
+        ...lines.slice(block.start + 1, block.end + 1),
+      );
     }
-    if (insideFence) continue;
-
-    const openMatch = trimmed.match(CARD_OPEN);
-    if (!openMatch) continue;
-
-    const idMatch = (openMatch[1] ?? "").match(ID_ATTR);
-    const currentId = idMatch ? (idMatch[1] ?? null) : null;
-    const needsNew = currentId === null || seen.has(currentId);
-    const finalId = needsNew ? newCardId() : currentId;
-    seen.add(finalId);
-
-    if (needsNew) {
-      lines[i] = line.replace(/<card\b[^>]*>/i, `<card id="${finalId}">`);
-      changed = true;
-    }
+    cursor = block.end + 1;
   }
 
-  return { notes: changed ? lines.join("\n") : notes, changed };
+  if (cursor === 0) return { notes, changed: false };
+  out.push(...lines.slice(cursor));
+  return { notes: out.join("\n"), changed: true };
 };
 
-// A standalone structural-tag line inside a card side would corrupt the block
-// on the next parse (`</card>` would close the card early). Escape the `<`
-// with a backslash — markdown renders it as the same literal text — exactly
-// as the editor's serializer does for typed delimiter text.
-const STRUCTURAL_LINE = /^<\/?(card|front|back)\b[^>]*>$/i;
-const escapeStructuralLines = (text: string): string =>
-  text
-    .split("\n")
-    .map((line) => (STRUCTURAL_LINE.test(line.trim()) ? `\\${line}` : line))
-    .join("\n");
-
 /**
- * Rewrite one `<card>` block's sides in a notes document, by id. Everything
- * outside the card — and the card's own open line, id included — is preserved
- * byte-for-byte; the body is rebuilt in canonical form. Fence-aware like every
- * other scanner here, so card-looking text inside code blocks is never
- * touched. Returns null when no card with that id exists (caller falls back
- * or surfaces the miss).
+ * Rewrite one card's sides, by id, in the canonical shape (its attributes
+ * kept). Everything outside the card is preserved byte for byte. Returns
+ * null when no card has that id (the caller falls back or surfaces the miss).
  */
 export const replaceCardInNotes = (
   notes: string,
@@ -209,43 +412,12 @@ export const replaceCardInNotes = (
   front: string,
   back: string,
 ): string | null => {
+  const block = scanCards(notes).find((candidate) => candidate.id === cardId);
+  if (!block) return null;
   const lines = notes.split("\n");
-  const getLine = (i: number) => lines[i];
-  let insideFence = false;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (line === undefined) break;
-    const trimmed = line.trim();
-    if (FENCE.test(trimmed)) {
-      insideFence = !insideFence;
-      continue;
-    }
-    if (insideFence) continue;
-
-    const openMatch = trimmed.match(CARD_OPEN);
-    if (!openMatch) continue;
-    const close = findCardClose(getLine, i + 1, lines.length);
-    if (close === -1) continue;
-
-    const idMatch = (openMatch[1] ?? "").match(ID_ATTR);
-    if (!idMatch || idMatch[1] !== cardId) {
-      i = close;
-      continue;
-    }
-
-    const body = [
-      "<front>",
-      escapeStructuralLines(front),
-      "</front>",
-      "<back>",
-      escapeStructuralLines(back),
-      "</back>",
-    ];
-    return [...lines.slice(0, i + 1), ...body, ...lines.slice(close)].join(
-      "\n",
-    );
-  }
-
-  return null;
+  return [
+    ...lines.slice(0, block.start),
+    serializeCard({ id: cardId, attributes: block.attributes, front, back }),
+    ...lines.slice(block.end + 1),
+  ].join("\n");
 };

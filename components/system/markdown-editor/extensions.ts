@@ -40,6 +40,13 @@ export const DeleteEmptyFirstBlock = Extension.create({
   },
 });
 
+type CodeBlockSerializerState = {
+  write: (text: string) => void;
+  text: (text: string, escape: boolean) => void;
+  ensureNewLine: () => void;
+  closeBlock: (node: ProseMirrorNode) => void;
+};
+
 // Browsers treat raw "\n" inside a contenteditable <pre> as part of one big
 // "line" for selection movement, so macOS Ctrl-e/Ctrl-a and the Home/End keys
 // skip to the bounds of the whole code block. Bind those keys to walk to the
@@ -52,6 +59,34 @@ export const CodeBlockWithLineNav = CodeBlockLowlight.extend({
     // base-ui menu never touches the editor DOM — no stopEvent / ignoreMutation
     // overrides are needed. See components/editor/code-block-node-view.tsx.
     return ReactNodeViewRenderer(CodeBlockNodeView);
+  },
+  addStorage() {
+    return {
+      ...this.parent?.(),
+      markdown: {
+        // tiptap-markdown always fences with three backticks, so a block
+        // holding a ``` line (a markdown example, a card shown as an example)
+        // would close early on reload and its rest become live markdown. Use
+        // a fence longer than any backtick run that starts a line instead.
+        serialize(state: CodeBlockSerializerState, node: ProseMirrorNode) {
+          const text = node.textContent;
+          const longest = Math.max(
+            0,
+            ...(text.match(/^[ \t]*`+/gm) ?? []).map(
+              (run) => run.trim().length,
+            ),
+          );
+          const fence = "`".repeat(Math.max(3, longest + 1));
+          state.write(
+            `${fence}${(node.attrs.language as string | null) ?? ""}\n`,
+          );
+          state.text(text, false);
+          state.ensureNewLine();
+          state.write(fence);
+          state.closeBlock(node);
+        },
+      },
+    };
   },
   addKeyboardShortcuts() {
     const nodeType = this.type;

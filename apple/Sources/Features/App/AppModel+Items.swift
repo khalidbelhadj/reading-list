@@ -1,0 +1,167 @@
+import DesignKit
+import Foundation
+import ReadingCore
+import SwiftUI
+
+extension AppModel {
+    private func item(_ id: String) -> Item? { library?.items.first { $0.id == id } }
+
+    public func toggleStar(_ id: String) {
+        guard let item = item(id) else { return }
+        library?.toggleStar(id)
+        Haptics.toggled()
+        if item.starred { Sounds.shared.itemUnstarred() } else { Sounds.shared.itemStarred() }
+    }
+
+    public func toggleRead(_ id: String) {
+        guard let item = item(id) else { return }
+        library?.setRead(id, !item.read)
+        Haptics.toggled()
+    }
+
+    public func toggleHidden(_ id: String) {
+        guard let item = item(id) else { return }
+        library?.setHiddenFromReview(id, !item.hiddenFromReview)
+    }
+
+    public func rename(_ id: String, to title: String) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let item = item(id), trimmed != item.title else { return }
+        library?.update(id, ItemPatch(title: trimmed))
+    }
+
+    public func openLink(_ item: Item) {
+        guard let url = URL(string: item.url), !item.url.isEmpty else { return }
+        #if os(iOS)
+            browserLink = url
+        #else
+            Platform.open(url)
+        #endif
+    }
+
+    public func copyLink(_ item: Item) {
+        guard !item.url.isEmpty else { return }
+        Platform.copy(item.url)
+        #if os(iOS)
+            Notifier.shared.notify(NotifyOptions(title: "Link copied", duration: 2))
+        #endif
+    }
+
+    /// The Claude app first; the browser when nothing takes the app's url.
+    public func chatWithClaude(_ item: Item) {
+        Platform.open(ChatWithClaude.url(for: item)) { opened in
+            if !opened { Platform.open(ChatWithClaude.webURL(for: item)) }
+        }
+    }
+
+    /// Creates an item from a link and opens it.
+    @discardableResult
+    public func createItem(url: String, notes: String? = nil) -> String? {
+        guard let library else { return nil }
+        let trimmedNotes = notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = library.createItem(
+            url: LinkText.url(from: url)?.absoluteString ?? url,
+            notes: trimmedNotes?.isEmpty == false ? trimmedNotes : nil)
+        Haptics.saved()
+        Sounds.shared.itemCreated()
+        navigate(to: .item(id))
+        return id
+    }
+
+    /// Deletes at once; nothing is asked first. Undo is ⌘Z on the Mac and a
+    /// notice's button on iPhone.
+    public func delete(_ id: String) {
+        guard let library, let item = item(id) else { return }
+        let cards = library.cards.filter { $0.itemId == id }
+        library.delete(id)
+        Haptics.destructive()
+        Sounds.shared.itemDeleted()
+        review?.drop(itemId: id)
+        settleDestination()
+        #if os(macOS)
+            Platform.undoManager?.registerUndo(withTarget: self) { model in
+                model.restore(item, cards: cards)
+            }
+            Platform.undoManager?.setActionName("Delete Item")
+        #else
+            Notifier.shared.notify(
+                NotifyOptions(
+                    title: "Deleted \(item.displayTitle)",
+                    actions: [
+                        NotifyAction(label: "Undo", primary: true) { [weak self] in
+                            self?.restore(item, cards: cards)
+                        }
+                    ], duration: 6))
+        #endif
+    }
+
+    /// Puts a deleted item back and opens it; on the Mac, ⌘⇧Z deletes it again.
+    func restore(_ item: Item, cards: [Card]) {
+        guard let library else { return }
+        library.restore(item, cards: cards)
+        navigate(to: .item(item.id))
+        #if os(macOS)
+            Platform.undoManager?.registerUndo(withTarget: self) { model in model.delete(item.id) }
+            Platform.undoManager?.setActionName("Delete Item")
+        #endif
+    }
+
+    /// Starts a review. A queue with nothing in it still opens, on the
+    /// "nothing due" summary.
+    public func startReview(scope: ReviewQueue.Scope, cram: Bool = false) {
+        guard let library else { return }
+        review?.finish()
+        let queue = ReviewQueue(scope: scope, cards: library.cards, items: library.items, cram: cram, now: Date())
+        let model = ReviewModel(queue: queue, library: library)
+        review = model
+        Sounds.shared.stackStarted()
+        navigate(to: .review)
+    }
+
+    public func endReview() {
+        review?.finish()
+        review = nil
+        settleDestination()
+        if destination == .review || destination == .none { destination = mostRecentDestination }
+    }
+
+    func startDebugReview(revealed: Bool) {
+        guard let library else { return }
+        #if DEBUG
+            // `review:autoplay` crams the item with the most cards, so the run leaves schedules alone.
+            // `review:longest` crams the item holding the longest card and opens on it, revealed.
+            if route.argument == "longest",
+                let card = library.cards.filter({ $0.itemId != nil }).max(by: {
+                    $0.front.count + $0.back.count < $1.front.count + $1.back.count
+                }), let itemId = card.itemId
+            {
+                startReview(scope: .item(itemId), cram: true)
+                review?.moveToFront(card.id)
+                review?.reveal()
+                return
+            }
+            if route.argument == "autoplay" {
+                let counts = Dictionary(grouping: library.cards.compactMap(\.itemId), by: { $0 }).mapValues(\.count)
+                if let itemId = counts.max(by: { $0.value < $1.value })?.key {
+                    startReview(scope: .item(itemId), cram: true)
+                    return
+                }
+            }
+        #endif
+        let due = ReviewQueue(scope: .due, cards: library.cards, items: library.items, now: Date())
+        if due.cards.isEmpty, let itemId = library.cards.compactMap(\.itemId).first {
+            startReview(scope: .item(itemId), cram: true)
+        } else {
+            startReview(scope: .due)
+        }
+        if revealed { review?.reveal() }
+        #if DEBUG
+            // `review:notes` opens the notes sheet; `review:summary` jumps to the end screen.
+            switch route.argument {
+            case "notes": review?.showsNotesSheet = true
+            case "summary": review?.debugFinish()
+            default: break
+            }
+        #endif
+    }
+}

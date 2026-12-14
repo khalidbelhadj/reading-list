@@ -26,6 +26,8 @@ export type RouteDefinition<
   path: string;
   summary: string;
   output: O;
+  /** The body of a 409 response, for routes that can answer one. */
+  conflict?: z.ZodType;
 } & ([P] extends [z.ZodType] ? { params: P } : { params?: undefined }) &
   ([I] extends [z.ZodType] ? { input: I } : { input?: undefined });
 
@@ -40,6 +42,7 @@ const route = <
   params?: P;
   input?: I;
   output: O;
+  conflict?: z.ZodType;
 }) => definition as RouteDefinition<P, I, O>;
 
 // --- shared fields (lib/schemas.ts keeps the action-level ones) ---
@@ -182,6 +185,14 @@ export const createItemResultSchema = z.discriminatedUnion("ok", [
   duplicateItemSchema,
 ]);
 
+// An instant as the API writes it (ISO 8601, or Postgres's own text form).
+export const timestampSchema = z
+  .string()
+  .regex(
+    /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}(:?\d{2})?)$/,
+    "Expected an ISO 8601 timestamp with a time zone",
+  );
+
 export const updateItemFieldsSchema = z.object({
   title: titleSchema.optional(),
   url: optionalUrlSchema.optional(),
@@ -193,6 +204,22 @@ export const updateItemFieldsSchema = z.object({
   // With a new url, fetch the page's title too (while the item's own title is
   // still a placeholder, the caller decides).
   refreshTitle: z.boolean().optional(),
+  // The item's updatedAt when the client read it. With a notes change, the
+  // write is refused with a 409 (and the current item) if the item has been
+  // written since. Without it, the last write wins.
+  baseUpdatedAt: timestampSchema.optional(),
+});
+
+export const updatedItemSchema = z.object({
+  title: z.string().nullable(),
+  // The item's updatedAt after the write (null: no such item). The base for
+  // the next notes save.
+  updatedAt: z.string().nullable(),
+});
+
+export const itemConflictSchema = z.object({
+  error: z.literal("conflict"),
+  item: itemSchema,
 });
 
 // --- the routes ---
@@ -238,10 +265,11 @@ export const contract = {
     method: "PATCH",
     path: "/api/items/{id}",
     summary:
-      "Update an item's fields. Notes are reconciled into flashcards; urls are normalised.",
+      "Update an item's fields. Notes are reconciled into flashcards; urls are normalised. With baseUpdatedAt, a notes change to an item written since then answers 409 with the current item.",
     params: idParams,
     input: updateItemFieldsSchema,
-    output: z.object({ title: z.string().nullable() }),
+    output: updatedItemSchema,
+    conflict: itemConflictSchema,
   }),
   deleteItem: route({
     method: "DELETE",

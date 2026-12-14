@@ -65,3 +65,6 @@ mac/.build/
 mac/build/
 # the hosted markdown editor page, built by `bun run build:editor`
 mac/Sources/ReadingList/Resources/Editor/
+
+# Production snapshots (scripts/backup-prod.sh)
+/backups/

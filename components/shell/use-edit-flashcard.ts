@@ -16,8 +16,8 @@ export type EditableFlashcard = Pick<
 /**
  * Saving a flashcard edit, from review or the deck. Notes are the source of
  * truth for inline cards, so a card that belongs to an item is saved by
- * rewriting its `<card>` block inside the item's notes (replaceCardInNotes,
- * fence-safe and surgical) and updating the item — the existing notes→DB sync
+ * rewriting its card block inside the item's notes (replaceCardInNotes,
+ * fence-safe and surgical, writing the current format) and updating the item — the existing notes→DB sync
  * then updates the flashcard row. Editing the row directly would be silently
  * reverted by the next notes save. Orphan cards (no item) have no notes to
  * stay true to, so they update the row directly. Optimistic on both paths;

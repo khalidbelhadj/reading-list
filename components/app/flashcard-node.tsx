@@ -12,45 +12,53 @@ import {
 import type MarkdownIt from "markdown-it";
 
 import { newCardId } from "@/lib/card-id";
-import { extractSideRaw, findCardClose, ID_ATTR } from "@/lib/card-parse";
+import {
+  type CardBlock,
+  looksLikeCardOpener,
+  matchCardAt,
+  parseCardAttributes,
+  safeCardId,
+  serializeCard,
+  serializeCardAttributes,
+} from "@/lib/card-parse";
 
 /**
- * The inline flashcard for the kit markdown editor, in the notes' `<card>`
- * format:
+ * The inline flashcard for the kit markdown editor, in the notes' card
+ * format (docs/card-format.md):
  *
- *   <card id="abc12345">
- *   <front>
- *   ...markdown...
- *   </front>
- *   <back>
- *   ...markdown...
- *   </back>
- *   </card>
+ *   ```card id=abc12345
+ *   ...front markdown...
+ *   ---
+ *   ...back markdown...
+ *   ```
  *
- * Parsing goes through lib/card-parse — the shared, fence-aware scanner also
- * used by the server-side notes→DB sync — so a literal `</card>` or `</front>`
- * inside a code block is content, never a delimiter, and structural tags only
- * match as standalone lines. Ids are constrained to newCardId()'s alphabet
- * before they are ever interpolated back into markdown or HTML, so a
- * hand-written `<card id='">…'>` can't smuggle markup through serialization.
+ * Reading and writing go through lib/card-parse, the same code the server's
+ * notes→DB sync uses, so the editor and the sync always agree on where a card
+ * starts and ends. Legacy `<card>` blocks are read too and come back out in
+ * the fenced shape on the next save. Ids are constrained to an alphabet
+ * before they are ever interpolated into markdown or HTML, and attributes
+ * other than the id ride along (as `data-attributes`) so a rewrite keeps them.
  *
  * Styled as the Sheet flashcard (board round 10): quiet surface, front
  * medium, the back beneath a hairline. Pass `flashcardExtensions` to
  * MarkdownEditor's `extensions`.
  */
 
-// Ids round-trip through markdown and DOM attributes; anything outside this
-// alphabet is treated as absent (a fresh id is minted on serialize).
-const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const safeId = (id: unknown): string | null =>
-  typeof id === "string" && SAFE_ID.test(id) ? id : null;
-
 type SerializerState = {
+  out: string;
+  nodes: unknown;
+  marks: unknown;
+  options: unknown;
   write: (text: string) => void;
   renderContent: (node: unknown) => void;
   closeBlock: (node: unknown) => void;
-  ensureNewLine: () => void;
 };
+
+type SerializerStateClass = new (
+  nodes: unknown,
+  marks: unknown,
+  options: unknown,
+) => SerializerState;
 
 declare module "@tiptap/react" {
   interface Commands<ReturnType> {
@@ -60,52 +68,76 @@ declare module "@tiptap/react" {
   }
 }
 
+// Attributes other than the id, canonicalised (re-parsed so hand-written or
+// pasted HTML can't put a line break or junk on the card's opening line).
+const otherAttributes = (text: string | null | undefined): string =>
+  serializeCardAttributes(
+    parseCardAttributes(text ?? "").filter(
+      (attribute) => attribute.key !== "id",
+    ),
+  );
+
+const escapeHtmlAttribute = (text: string) =>
+  text
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+// The card as the HTML ProseMirror's schema parses. Sides are rendered
+// through the same markdown-it instance, so they get the exact same treatment
+// as any other markdown; the schema then keeps only nodes it knows.
+const cardHtml = (md: MarkdownIt, block: CardBlock) => {
+  const extra = serializeCardAttributes(
+    block.attributes.filter((attribute) => attribute.key !== "id"),
+  );
+  return (
+    `<card${block.id ? ` id="${block.id}"` : ""}` +
+    `${extra ? ` data-attributes="${escapeHtmlAttribute(extra)}"` : ""}>` +
+    `<front>${md.render(block.front)}</front>` +
+    `<back>${md.render(block.back)}</back>` +
+    `</card>\n`
+  );
+};
+
 const cardMarkdownPlugin = (md: MarkdownIt) => {
   md.block.ruler.before(
-    "html_block",
+    "fence",
     "card",
     (state, startLine, endLine, silent) => {
-      const lineAt = (index: number) => {
-        const pos = (state.bMarks[index] ?? 0) + (state.tShift[index] ?? 0);
-        return state.src.slice(pos, state.eMarks[index]);
-      };
+      // Cards are top-level blocks only; inside a list or quote the opening
+      // line is indented or prefixed, and the sync would not see it.
+      if (state.level !== 0) return false;
+      const lineAt = (index: number) =>
+        state.src.slice(state.bMarks[index] ?? 0, state.eMarks[index]);
+      if (!looksLikeCardOpener(lineAt(startLine))) return false;
 
-      const startContent = lineAt(startLine);
-      if (!/^<card\b/i.test(startContent)) return false;
-
-      // Find the real `</card>` line: standalone and outside any code fence
-      // in the card body, so a `</card>` inside a code block doesn't close
-      // the card early. See lib/card-parse.ts.
-      const nextLine = findCardClose(lineAt, startLine + 1, endLine);
-      if (nextLine === -1) return false;
+      const lines: string[] = [];
+      for (let index = startLine; index < endLine; index++) {
+        lines.push(lineAt(index));
+      }
+      const block = matchCardAt(lines, 0);
+      if (!block) return false;
       if (silent) return true;
 
-      const body: string[] = [];
-      for (let i = startLine + 1; i < nextLine; i++) body.push(lineAt(i));
-
-      const idMatch = startContent.match(ID_ATTR);
-      const id = safeId(idMatch?.[1]);
-      const frontMd = extractSideRaw(body, "front").trim();
-      const backMd = extractSideRaw(body, "back").trim();
-
-      // Rendered through the same markdown-it instance, so side content gets
-      // the exact same treatment as any other markdown; the ProseMirror
-      // schema then keeps only nodes and attributes it knows.
-      const frontHtml = md.render(frontMd);
-      const backHtml = md.render(backMd);
-
       const token = state.push("html_block", "", 0);
-      token.content =
-        `<card${id ? ` id="${id}"` : ""}>` +
-        `<front>${frontHtml}</front>` +
-        `<back>${backHtml}</back>` +
-        `</card>\n`;
-      token.map = [startLine, nextLine + 1];
-
-      state.line = nextLine + 1;
+      token.content = cardHtml(md, block);
+      token.map = [startLine, startLine + block.end + 1];
+      state.line = startLine + block.end + 1;
       return true;
     },
+    // Like a code fence, a card can interrupt a paragraph.
+    { alt: ["paragraph", "reference", "blockquote", "list"] },
   );
+};
+
+// A card side as markdown, rendered on a fresh serializer state so the card
+// can pick its fence and escape `---` lines before writing anything.
+const renderSide = (state: SerializerState, side: unknown): string => {
+  const SideState = state.constructor as unknown as SerializerStateClass;
+  const sideState = new SideState(state.nodes, state.marks, state.options);
+  sideState.renderContent(side);
+  return sideState.out;
 };
 
 // What a card side may contain: every block of the kit editor EXCEPT cards.
@@ -144,10 +176,18 @@ const FlashcardBlock = Node.create({
     return {
       cardId: {
         default: null,
-        parseHTML: (el) => safeId(el.getAttribute("id")),
+        parseHTML: (el) => safeCardId(el.getAttribute("id")),
         renderHTML: (attrs) => {
-          const id = safeId(attrs.cardId);
+          const id = safeCardId(attrs.cardId);
           return id ? { id } : {};
+        },
+      },
+      attributes: {
+        default: "",
+        parseHTML: (el) => otherAttributes(el.getAttribute("data-attributes")),
+        renderHTML: (attrs) => {
+          const extra = otherAttributes(attrs.attributes as string | null);
+          return extra ? { "data-attributes": extra } : {};
         },
       },
     };
@@ -166,16 +206,17 @@ const FlashcardBlock = Node.create({
       markdown: {
         serialize(
           state: SerializerState,
-          node: { attrs: { cardId?: string } },
+          node: PMNode & { attrs: { cardId?: string; attributes?: string } },
         ) {
-          // An id that fails the alphabet is replaced rather than emitted, so
-          // the serialized attribute can never break out of its quotes or the
-          // standalone `<card …>` line.
-          const id = safeId(node.attrs.cardId) ?? newCardId();
-          state.write(`<card id="${id}">\n`);
-          state.renderContent(node);
-          state.ensureNewLine();
-          state.write(`</card>`);
+          // An id that fails the alphabet is replaced rather than emitted.
+          state.write(
+            serializeCard({
+              id: safeCardId(node.attrs.cardId) ?? newCardId(),
+              attributes: parseCardAttributes(node.attrs.attributes ?? ""),
+              front: renderSide(state, node.child(0)),
+              back: renderSide(state, node.child(1)),
+            }),
+          );
           state.closeBlock(node);
         },
         parse: {
@@ -192,11 +233,15 @@ const FlashcardBlock = Node.create({
       insertCard:
         () =>
         ({ chain, state }) => {
+          const { $from, from, to } = state.selection;
           // No cards inside cards.
-          if (findAncestor(state.selection.$from, "card")) return false;
-          const insertAt = state.selection.from;
+          if (findAncestor($from, "card")) return false;
+          // Cards are top-level blocks (docs/card-format.md): from inside a
+          // list or quote, the card goes after that whole block.
+          const nested = $from.depth > 1;
+          const insertAt = nested ? $from.after(1) : from;
           return chain()
-            .insertContent({
+            .insertContentAt(nested ? insertAt : { from, to }, {
               type: this.name,
               attrs: { cardId: newCardId() },
               content: [
@@ -392,21 +437,6 @@ const FlashcardFront = Node.create({
   renderHTML() {
     return ["front", { class: "x-card-side x-card-front" }, 0];
   },
-
-  addStorage() {
-    return {
-      markdown: {
-        serialize(state: SerializerState, node: unknown) {
-          state.write(`<front>\n`);
-          state.renderContent(node);
-          state.ensureNewLine();
-          state.write(`</front>`);
-          state.closeBlock(node);
-        },
-        parse: {},
-      },
-    };
-  },
 });
 
 const FlashcardBack = Node.create({
@@ -421,21 +451,6 @@ const FlashcardBack = Node.create({
 
   renderHTML() {
     return ["back", { class: "x-card-side x-card-back" }, 0];
-  },
-
-  addStorage() {
-    return {
-      markdown: {
-        serialize(state: SerializerState, node: unknown) {
-          state.write(`<back>\n`);
-          state.renderContent(node);
-          state.ensureNewLine();
-          state.write(`</back>`);
-          state.closeBlock(node);
-        },
-        parse: {},
-      },
-    };
   },
 });
 

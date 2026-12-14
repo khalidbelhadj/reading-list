@@ -1,0 +1,1358 @@
+{
+  "parse": [
+    {
+      "name": "basic",
+      "notes": "```card id=3f9a2c1e\nWhat is FTS5?\n---\nFull-text search.\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 4,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "3f9a2c1e"
+            }
+          ],
+          "id": "3f9a2c1e",
+          "front": "What is FTS5?",
+          "back": "Full-text search."
+        }
+      ],
+      "cards": [
+        {
+          "id": "3f9a2c1e",
+          "front": "What is FTS5?",
+          "back": "Full-text search."
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "notes": "",
+      "blocks": [],
+      "cards": []
+    },
+    {
+      "name": "no cards",
+      "notes": "# Heading\n\nPlain notes.\n---\nMore.",
+      "blocks": [],
+      "cards": []
+    },
+    {
+      "name": "surrounding text",
+      "notes": "Intro.\n```card id=aaaa1111\nq\n---\na\n```\nOutro.",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 1,
+          "end": 5,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "aaaa1111"
+            }
+          ],
+          "id": "aaaa1111",
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": "aaaa1111",
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "interrupts a paragraph",
+      "notes": "para line\n```card id=p1\nq\n---\na\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 1,
+          "end": 5,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "p1"
+            }
+          ],
+          "id": "p1",
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": "p1",
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "tildes",
+      "notes": "~~~card id=t1\nq\n---\na\n~~~~~",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 4,
+          "fence": "~~~",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "t1"
+            }
+          ],
+          "id": "t1",
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": "t1",
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "case and spacing",
+      "notes": "```  CaRd   id=c1   \nq\n  ---  \na\n```   ",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 4,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "c1"
+            }
+          ],
+          "id": "c1",
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": "c1",
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "longer card fence around code",
+      "notes": "````card id=code1\nWhat prints?\n\n```js\n---\nconsole.log('```')\n```\n---\nThree backticks.\n````",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 9,
+          "fence": "````",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "code1"
+            }
+          ],
+          "id": "code1",
+          "front": "What prints?\n\n```js\n---\nconsole.log('```')\n```",
+          "back": "Three backticks."
+        }
+      ],
+      "cards": [
+        {
+          "id": "code1",
+          "front": "What prints?\n\n```js\n---\nconsole.log('```')\n```",
+          "back": "Three backticks."
+        }
+      ]
+    },
+    {
+      "name": "tilde code inside backtick card",
+      "notes": "```card id=t2\n~~~\n---\n~~~\n---\na\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 6,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "t2"
+            }
+          ],
+          "id": "t2",
+          "front": "~~~\n---\n~~~",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": "t2",
+          "front": "~~~\n---\n~~~",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "closes at the first matching fence",
+      "notes": "```card id=early\nq\n```js\ncode\n```\nrest\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 4,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "early"
+            }
+          ],
+          "id": "early",
+          "front": "q\n```js\ncode",
+          "back": ""
+        }
+      ],
+      "cards": [
+        {
+          "id": "early",
+          "front": "q\n```js\ncode",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "escaped rules",
+      "notes": "```card id=esc1\nabove\n\\---\n  \\\\---  \n---\na\n---\n\\---\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 8,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "esc1"
+            }
+          ],
+          "id": "esc1",
+          "front": "above\n---\n  \\---  ",
+          "back": "a\n---\n---"
+        }
+      ],
+      "cards": [
+        {
+          "id": "esc1",
+          "front": "above\n---\n  \\---  ",
+          "back": "a\n---\n---"
+        }
+      ]
+    },
+    {
+      "name": "no separator",
+      "notes": "```card id=nosep\n\nonly a front\n\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 4,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "nosep"
+            }
+          ],
+          "id": "nosep",
+          "front": "only a front",
+          "back": ""
+        }
+      ],
+      "cards": [
+        {
+          "id": "nosep",
+          "front": "only a front",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "empty sides",
+      "notes": "```card id=e1\n---\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 2,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "e1"
+            }
+          ],
+          "id": "e1",
+          "front": "",
+          "back": ""
+        }
+      ],
+      "cards": [
+        {
+          "id": "e1",
+          "front": "",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "blank-line sentinel",
+      "notes": "```card id=s1\nq\n\n&nbsp;\n\nq2\n---\n \n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 8,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "s1"
+            }
+          ],
+          "id": "s1",
+          "front": "q\n\n&nbsp;\n\nq2",
+          "back": " "
+        }
+      ],
+      "cards": [
+        {
+          "id": "s1",
+          "front": "q\n\n\n\nq2",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "attributes",
+      "notes": "```card deck=\"Systems \\\"II\\\"\" id=attr1 junk x=1 id=ignored\nq\n---\na\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 4,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "deck",
+              "value": "Systems \"II\""
+            },
+            {
+              "key": "id",
+              "value": "attr1"
+            },
+            {
+              "key": "x",
+              "value": "1"
+            }
+          ],
+          "id": "attr1",
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": "attr1",
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "no id",
+      "notes": "```card\nq\n---\na\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 4,
+          "fence": "```",
+          "attributes": [],
+          "id": null,
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": null,
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "unsafe id",
+      "notes": "```card id=\"a b\"\nq\n---\na\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 4,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "a b"
+            }
+          ],
+          "id": null,
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": null,
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "not a card",
+      "notes": "```cards id=x\n```\n ```card id=indented\nq\n ```\n```card-x\n```",
+      "blocks": [],
+      "cards": []
+    },
+    {
+      "name": "unterminated",
+      "notes": "````card id=open\nnever closed\n\n```card id=after\nq\n---\na\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 3,
+          "end": 7,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "after"
+            }
+          ],
+          "id": "after",
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": "after",
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "unclosed code fence",
+      "notes": "```python\nx = 1\n\n~~~card id=after2\nq\n~~~",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 3,
+          "end": 5,
+          "fence": "~~~",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "after2"
+            }
+          ],
+          "id": "after2",
+          "front": "q",
+          "back": ""
+        }
+      ],
+      "cards": [
+        {
+          "id": "after2",
+          "front": "q",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "example inside a code block",
+      "notes": "````markdown\n```card id=example\nq\n---\na\n```\n````\n\n```card id=real\nq\n---\na\n```",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 8,
+          "end": 12,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "real"
+            }
+          ],
+          "id": "real",
+          "front": "q",
+          "back": "a"
+        }
+      ],
+      "cards": [
+        {
+          "id": "real",
+          "front": "q",
+          "back": "a"
+        }
+      ]
+    },
+    {
+      "name": "legacy",
+      "notes": "<card id=\"old00001\">\n<front>\nWhat is **x**?\n\n</front>\n<back>\n- a\n- b\n</back>\n</card>",
+      "blocks": [
+        {
+          "format": "legacy",
+          "start": 0,
+          "end": 9,
+          "fence": "",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "old00001"
+            }
+          ],
+          "id": "old00001",
+          "front": "What is **x**?",
+          "back": "- a\n- b"
+        }
+      ],
+      "cards": [
+        {
+          "id": "old00001",
+          "front": "What is **x**?",
+          "back": "- a\n- b"
+        }
+      ]
+    },
+    {
+      "name": "legacy fence-aware",
+      "notes": "```\n<card id=\"fake\">\n</card>\n```\n<card id=\"real0002\">\n<front>\n```\n</front>\n</card>\n```\n</front>\n<back>\nb\n</back>\n</card>",
+      "blocks": [
+        {
+          "format": "legacy",
+          "start": 4,
+          "end": 14,
+          "fence": "",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "real0002"
+            }
+          ],
+          "id": "real0002",
+          "front": "```\n</front>\n</card>\n```",
+          "back": "b"
+        }
+      ],
+      "cards": [
+        {
+          "id": "real0002",
+          "front": "```\n</front>\n</card>\n```",
+          "back": "b"
+        }
+      ]
+    },
+    {
+      "name": "legacy missing back",
+      "notes": "<card id=\"nb\">\n<front>\nq\n</front>\n</card>",
+      "blocks": [
+        {
+          "format": "legacy",
+          "start": 0,
+          "end": 4,
+          "fence": "",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "nb"
+            }
+          ],
+          "id": "nb",
+          "front": "q",
+          "back": ""
+        }
+      ],
+      "cards": [
+        {
+          "id": "nb",
+          "front": "q",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "legacy no id",
+      "notes": "<card>\n<front>\nq\n</front>\n</card>",
+      "blocks": [
+        {
+          "format": "legacy",
+          "start": 0,
+          "end": 4,
+          "fence": "",
+          "attributes": [],
+          "id": null,
+          "front": "q",
+          "back": ""
+        }
+      ],
+      "cards": [
+        {
+          "id": null,
+          "front": "q",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "mixed",
+      "notes": "<card id=\"old00003\">\n<front>\nq1\n</front>\n<back>\na1\n</back>\n</card>\n\n```card id=new00003\nq2\n---\na2\n```",
+      "blocks": [
+        {
+          "format": "legacy",
+          "start": 0,
+          "end": 7,
+          "fence": "",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "old00003"
+            }
+          ],
+          "id": "old00003",
+          "front": "q1",
+          "back": "a1"
+        },
+        {
+          "format": "fenced",
+          "start": 9,
+          "end": 13,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "new00003"
+            }
+          ],
+          "id": "new00003",
+          "front": "q2",
+          "back": "a2"
+        }
+      ],
+      "cards": [
+        {
+          "id": "old00003",
+          "front": "q1",
+          "back": "a1"
+        },
+        {
+          "id": "new00003",
+          "front": "q2",
+          "back": "a2"
+        }
+      ]
+    },
+    {
+      "name": "duplicates",
+      "notes": "```card id=dup1\nq1\n```\n~~~card id=dup1 deck=x\nq2\n~~~\n<card id=\"dup1\">\n<front>\nq3\n</front>\n<back>\na3\n</back>\n</card>",
+      "blocks": [
+        {
+          "format": "fenced",
+          "start": 0,
+          "end": 2,
+          "fence": "```",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "dup1"
+            }
+          ],
+          "id": "dup1",
+          "front": "q1",
+          "back": ""
+        },
+        {
+          "format": "fenced",
+          "start": 3,
+          "end": 5,
+          "fence": "~~~",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "dup1"
+            },
+            {
+              "key": "deck",
+              "value": "x"
+            }
+          ],
+          "id": "dup1",
+          "front": "q2",
+          "back": ""
+        },
+        {
+          "format": "legacy",
+          "start": 6,
+          "end": 13,
+          "fence": "",
+          "attributes": [
+            {
+              "key": "id",
+              "value": "dup1"
+            }
+          ],
+          "id": "dup1",
+          "front": "q3",
+          "back": "a3"
+        }
+      ],
+      "cards": [
+        {
+          "id": "dup1",
+          "front": "q1",
+          "back": ""
+        },
+        {
+          "id": "dup1",
+          "front": "q2",
+          "back": ""
+        },
+        {
+          "id": "dup1",
+          "front": "q3",
+          "back": "a3"
+        }
+      ]
+    }
+  ],
+  "attributes": [
+    {
+      "text": "",
+      "attributes": [],
+      "serialized": ""
+    },
+    {
+      "text": "id=abc12345",
+      "attributes": [
+        {
+          "key": "id",
+          "value": "abc12345"
+        }
+      ],
+      "serialized": "id=abc12345"
+    },
+    {
+      "text": "id=abc deck=\"Systems II\" path=\"a\\\\b\" q=\"say \\\"hi\\\"\"",
+      "attributes": [
+        {
+          "key": "id",
+          "value": "abc"
+        },
+        {
+          "key": "deck",
+          "value": "Systems II"
+        },
+        {
+          "key": "path",
+          "value": "a\\b"
+        },
+        {
+          "key": "q",
+          "value": "say \"hi\""
+        }
+      ],
+      "serialized": "id=abc deck=\"Systems II\" path=a\\b q=\"say \\\"hi\\\"\""
+    },
+    {
+      "text": "  junk ID=x id=one id=two =v x=1 ",
+      "attributes": [
+        {
+          "key": "id",
+          "value": "one"
+        },
+        {
+          "key": "x",
+          "value": "1"
+        }
+      ],
+      "serialized": "id=one x=1"
+    },
+    {
+      "text": "k=\"unclosed x=1",
+      "attributes": [
+        {
+          "key": "x",
+          "value": "1"
+        }
+      ],
+      "serialized": "x=1"
+    },
+    {
+      "text": "a=\"x\"y b=2",
+      "attributes": [
+        {
+          "key": "b",
+          "value": "2"
+        }
+      ],
+      "serialized": "b=2"
+    },
+    {
+      "text": "tab\tsep=1\tother=2",
+      "attributes": [
+        {
+          "key": "sep",
+          "value": "1"
+        },
+        {
+          "key": "other",
+          "value": "2"
+        }
+      ],
+      "serialized": "sep=1 other=2"
+    }
+  ],
+  "serialize": [
+    {
+      "name": "simple",
+      "card": {
+        "id": "abc12345",
+        "attributes": [],
+        "front": "Q",
+        "back": "A"
+      },
+      "text": "```card id=abc12345\nQ\n---\nA\n```",
+      "reparsed": [
+        {
+          "id": "abc12345",
+          "front": "Q",
+          "back": "A"
+        }
+      ]
+    },
+    {
+      "name": "attributes",
+      "card": {
+        "id": "abc12345",
+        "attributes": [
+          {
+            "key": "deck",
+            "value": "two words"
+          },
+          {
+            "key": "id",
+            "value": "ignored"
+          },
+          {
+            "key": "Bad",
+            "value": "x"
+          },
+          {
+            "key": "nl",
+            "value": "a\nb"
+          },
+          {
+            "key": "empty",
+            "value": ""
+          }
+        ],
+        "front": "Q",
+        "back": "A"
+      },
+      "text": "```card id=abc12345 deck=\"two words\" empty=\"\"\nQ\n---\nA\n```",
+      "reparsed": [
+        {
+          "id": "abc12345",
+          "front": "Q",
+          "back": "A"
+        }
+      ]
+    },
+    {
+      "name": "empty back",
+      "card": {
+        "id": "x",
+        "attributes": [],
+        "front": "Q",
+        "back": ""
+      },
+      "text": "```card id=x\nQ\n---\n```",
+      "reparsed": [
+        {
+          "id": "x",
+          "front": "Q",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "both empty",
+      "card": {
+        "id": "x",
+        "attributes": [],
+        "front": "",
+        "back": ""
+      },
+      "text": "```card id=x\n---\n```",
+      "reparsed": [
+        {
+          "id": "x",
+          "front": "",
+          "back": ""
+        }
+      ]
+    },
+    {
+      "name": "blank edges",
+      "card": {
+        "id": "x",
+        "attributes": [],
+        "front": "\n\nQ\n \n",
+        "back": "\t\nA\n\n"
+      },
+      "text": "```card id=x\nQ\n---\nA\n```",
+      "reparsed": [
+        {
+          "id": "x",
+          "front": "Q",
+          "back": "A"
+        }
+      ]
+    },
+    {
+      "name": "backtick runs",
+      "card": {
+        "id": "x",
+        "attributes": [],
+        "front": "  ````\ncode\n  ````\n``inline``",
+        "back": "```\nok\n```"
+      },
+      "text": "`````card id=x\n  ````\ncode\n  ````\n``inline``\n---\n```\nok\n```\n`````",
+      "reparsed": [
+        {
+          "id": "x",
+          "front": "  ````\ncode\n  ````\n``inline``",
+          "back": "```\nok\n```"
+        }
+      ]
+    },
+    {
+      "name": "rules",
+      "card": {
+        "id": "x",
+        "attributes": [],
+        "front": "a\n---\n \\---\n```\n---\n```",
+        "back": "---\nb\n\\\\---"
+      },
+      "text": "````card id=x\na\n\\---\n \\\\---\n```\n---\n```\n---\n\\---\nb\n\\\\\\---\n````",
+      "reparsed": [
+        {
+          "id": "x",
+          "front": "a\n---\n \\---\n```\n---\n```",
+          "back": "---\nb\n\\\\---"
+        }
+      ]
+    },
+    {
+      "name": "open code block",
+      "card": {
+        "id": "x",
+        "attributes": [],
+        "front": "```\nx",
+        "back": "~~~~\ny\n---"
+      },
+      "text": "````card id=x\n```\nx\n```\n---\n~~~~\ny\n---\n~~~~\n````",
+      "reparsed": [
+        {
+          "id": "x",
+          "front": "```\nx\n```",
+          "back": "~~~~\ny\n---\n~~~~"
+        }
+      ]
+    }
+  ],
+  "normalize": [
+    {
+      "name": "basic",
+      "notes": "```card id=3f9a2c1e\nWhat is FTS5?\n---\nFull-text search.\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=3f9a2c1e\nWhat is FTS5?\n---\nFull-text search.\n```",
+      "changed": false
+    },
+    {
+      "name": "empty",
+      "notes": "",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "",
+      "changed": false
+    },
+    {
+      "name": "no cards",
+      "notes": "# Heading\n\nPlain notes.\n---\nMore.",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "# Heading\n\nPlain notes.\n---\nMore.",
+      "changed": false
+    },
+    {
+      "name": "surrounding text",
+      "notes": "Intro.\n```card id=aaaa1111\nq\n---\na\n```\nOutro.",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "Intro.\n```card id=aaaa1111\nq\n---\na\n```\nOutro.",
+      "changed": false
+    },
+    {
+      "name": "interrupts a paragraph",
+      "notes": "para line\n```card id=p1\nq\n---\na\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "para line\n```card id=p1\nq\n---\na\n```",
+      "changed": false
+    },
+    {
+      "name": "tildes",
+      "notes": "~~~card id=t1\nq\n---\na\n~~~~~",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "~~~card id=t1\nq\n---\na\n~~~~~",
+      "changed": false
+    },
+    {
+      "name": "case and spacing",
+      "notes": "```  CaRd   id=c1   \nq\n  ---  \na\n```   ",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```  CaRd   id=c1   \nq\n  ---  \na\n```   ",
+      "changed": false
+    },
+    {
+      "name": "longer card fence around code",
+      "notes": "````card id=code1\nWhat prints?\n\n```js\n---\nconsole.log('```')\n```\n---\nThree backticks.\n````",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "````card id=code1\nWhat prints?\n\n```js\n---\nconsole.log('```')\n```\n---\nThree backticks.\n````",
+      "changed": false
+    },
+    {
+      "name": "tilde code inside backtick card",
+      "notes": "```card id=t2\n~~~\n---\n~~~\n---\na\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=t2\n~~~\n---\n~~~\n---\na\n```",
+      "changed": false
+    },
+    {
+      "name": "closes at the first matching fence",
+      "notes": "```card id=early\nq\n```js\ncode\n```\nrest\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=early\nq\n```js\ncode\n```\nrest\n```",
+      "changed": false
+    },
+    {
+      "name": "escaped rules",
+      "notes": "```card id=esc1\nabove\n\\---\n  \\\\---  \n---\na\n---\n\\---\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=esc1\nabove\n\\---\n  \\\\---  \n---\na\n---\n\\---\n```",
+      "changed": false
+    },
+    {
+      "name": "no separator",
+      "notes": "```card id=nosep\n\nonly a front\n\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=nosep\n\nonly a front\n\n```",
+      "changed": false
+    },
+    {
+      "name": "empty sides",
+      "notes": "```card id=e1\n---\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=e1\n---\n```",
+      "changed": false
+    },
+    {
+      "name": "blank-line sentinel",
+      "notes": "```card id=s1\nq\n\n&nbsp;\n\nq2\n---\n \n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=s1\nq\n\n&nbsp;\n\nq2\n---\n \n```",
+      "changed": false
+    },
+    {
+      "name": "attributes",
+      "notes": "```card deck=\"Systems \\\"II\\\"\" id=attr1 junk x=1 id=ignored\nq\n---\na\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card deck=\"Systems \\\"II\\\"\" id=attr1 junk x=1 id=ignored\nq\n---\na\n```",
+      "changed": false
+    },
+    {
+      "name": "no id",
+      "notes": "```card\nq\n---\na\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=fresh001\nq\n---\na\n```",
+      "changed": true
+    },
+    {
+      "name": "unsafe id",
+      "notes": "```card id=\"a b\"\nq\n---\na\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=fresh001\nq\n---\na\n```",
+      "changed": true
+    },
+    {
+      "name": "not a card",
+      "notes": "```cards id=x\n```\n ```card id=indented\nq\n ```\n```card-x\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```cards id=x\n```\n ```card id=indented\nq\n ```\n```card-x\n```",
+      "changed": false
+    },
+    {
+      "name": "unterminated",
+      "notes": "````card id=open\nnever closed\n\n```card id=after\nq\n---\na\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "````card id=open\nnever closed\n\n```card id=after\nq\n---\na\n```",
+      "changed": false
+    },
+    {
+      "name": "unclosed code fence",
+      "notes": "```python\nx = 1\n\n~~~card id=after2\nq\n~~~",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```python\nx = 1\n\n~~~card id=after2\nq\n~~~",
+      "changed": false
+    },
+    {
+      "name": "example inside a code block",
+      "notes": "````markdown\n```card id=example\nq\n---\na\n```\n````\n\n```card id=real\nq\n---\na\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "````markdown\n```card id=example\nq\n---\na\n```\n````\n\n```card id=real\nq\n---\na\n```",
+      "changed": false
+    },
+    {
+      "name": "legacy",
+      "notes": "<card id=\"old00001\">\n<front>\nWhat is **x**?\n\n</front>\n<back>\n- a\n- b\n</back>\n</card>",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=old00001\nWhat is **x**?\n---\n- a\n- b\n```",
+      "changed": true
+    },
+    {
+      "name": "legacy fence-aware",
+      "notes": "```\n<card id=\"fake\">\n</card>\n```\n<card id=\"real0002\">\n<front>\n```\n</front>\n</card>\n```\n</front>\n<back>\nb\n</back>\n</card>",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```\n<card id=\"fake\">\n</card>\n```\n````card id=real0002\n```\n</front>\n</card>\n```\n---\nb\n````",
+      "changed": true
+    },
+    {
+      "name": "legacy missing back",
+      "notes": "<card id=\"nb\">\n<front>\nq\n</front>\n</card>",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=nb\nq\n---\n```",
+      "changed": true
+    },
+    {
+      "name": "legacy no id",
+      "notes": "<card>\n<front>\nq\n</front>\n</card>",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=fresh001\nq\n---\n```",
+      "changed": true
+    },
+    {
+      "name": "mixed",
+      "notes": "<card id=\"old00003\">\n<front>\nq1\n</front>\n<back>\na1\n</back>\n</card>\n\n```card id=new00003\nq2\n---\na2\n```",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=old00003\nq1\n---\na1\n```\n\n```card id=new00003\nq2\n---\na2\n```",
+      "changed": true
+    },
+    {
+      "name": "duplicates",
+      "notes": "```card id=dup1\nq1\n```\n~~~card id=dup1 deck=x\nq2\n~~~\n<card id=\"dup1\">\n<front>\nq3\n</front>\n<back>\na3\n</back>\n</card>",
+      "ids": [
+        "fresh001",
+        "fresh002",
+        "fresh003",
+        "fresh004"
+      ],
+      "result": "```card id=dup1\nq1\n```\n~~~card id=fresh001 deck=x\nq2\n~~~\n```card id=fresh002\nq3\n---\na3\n```",
+      "changed": true
+    }
+  ],
+  "replace": [
+    {
+      "notes": "intro\n<card id=\"aaaa1111\">\n<front>\nold front\n</front>\n<back>\nold back\n</back>\n</card>\nmiddle\n```card id=bbbb2222 deck=x\nkeep front\n---\nkeep back\n```\n````\n```card id=cccc3333\n```\n````\n```card id=cccc3333\nreal\n```\noutro",
+      "id": "aaaa1111",
+      "front": "new front",
+      "back": "new\nback",
+      "result": "intro\n```card id=aaaa1111\nnew front\n---\nnew\nback\n```\nmiddle\n```card id=bbbb2222 deck=x\nkeep front\n---\nkeep back\n```\n````\n```card id=cccc3333\n```\n````\n```card id=cccc3333\nreal\n```\noutro"
+    },
+    {
+      "notes": "intro\n<card id=\"aaaa1111\">\n<front>\nold front\n</front>\n<back>\nold back\n</back>\n</card>\nmiddle\n```card id=bbbb2222 deck=x\nkeep front\n---\nkeep back\n```\n````\n```card id=cccc3333\n```\n````\n```card id=cccc3333\nreal\n```\noutro",
+      "id": "bbbb2222",
+      "front": "f",
+      "back": "",
+      "result": "intro\n<card id=\"aaaa1111\">\n<front>\nold front\n</front>\n<back>\nold back\n</back>\n</card>\nmiddle\n```card id=bbbb2222 deck=x\nf\n---\n```\n````\n```card id=cccc3333\n```\n````\n```card id=cccc3333\nreal\n```\noutro"
+    },
+    {
+      "notes": "intro\n<card id=\"aaaa1111\">\n<front>\nold front\n</front>\n<back>\nold back\n</back>\n</card>\nmiddle\n```card id=bbbb2222 deck=x\nkeep front\n---\nkeep back\n```\n````\n```card id=cccc3333\n```\n````\n```card id=cccc3333\nreal\n```\noutro",
+      "id": "cccc3333",
+      "front": "```\n---\n```",
+      "back": "---",
+      "result": "intro\n<card id=\"aaaa1111\">\n<front>\nold front\n</front>\n<back>\nold back\n</back>\n</card>\nmiddle\n```card id=bbbb2222 deck=x\nkeep front\n---\nkeep back\n```\n````\n```card id=cccc3333\n```\n````\n````card id=cccc3333\n```\n---\n```\n---\n\\---\n````\noutro"
+    },
+    {
+      "notes": "intro\n<card id=\"aaaa1111\">\n<front>\nold front\n</front>\n<back>\nold back\n</back>\n</card>\nmiddle\n```card id=bbbb2222 deck=x\nkeep front\n---\nkeep back\n```\n````\n```card id=cccc3333\n```\n````\n```card id=cccc3333\nreal\n```\noutro",
+      "id": "missing",
+      "front": "f",
+      "back": "b",
+      "result": null
+    }
+  ]
+}

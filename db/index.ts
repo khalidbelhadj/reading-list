@@ -6,7 +6,16 @@ import { perfLog } from "@/lib/perf";
 
 import * as schema from "./schema";
 
-const client = postgres(process.env.DATABASE_URL!, { prepare: false });
+// One pool per process. Vite's dev server re-evaluates this module on reloads
+// (and per server environment); without the global, every evaluation opened a
+// fresh pool and abandoned the old one with its connections still open, until
+// Postgres ran out of slots and even auth sign-in failed. idle_timeout closes
+// idle connections, so a pool that does get orphaned drains itself.
+const globalForDb = globalThis as { readingListSql?: postgres.Sql };
+const client = (globalForDb.readingListSql ??= postgres(
+  process.env.DATABASE_URL!,
+  { prepare: false, idle_timeout: 20 },
+));
 
 // Dev-only query trace: logs every SQL statement with the time elapsed since
 // the previous one, making sequential round-trip chains visible in the server

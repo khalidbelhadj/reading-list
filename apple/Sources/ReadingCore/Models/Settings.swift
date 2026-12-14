@@ -1,0 +1,69 @@
+import Foundation
+
+/// The user's settings, the same blob the web keeps on the server. Keys this
+/// app does not model (the web's own) are kept in `extras` and sent back
+/// untouched.
+public struct Settings: Codable, Equatable, Sendable {
+    public enum Theme: String, Sendable, CaseIterable { case system, light, dark }
+    public enum GroupBy: String, Sendable, CaseIterable { case none, day }
+    public enum SortBy: String, Sendable, CaseIterable {
+        case createdDescending = "created-desc"
+        case createdAscending = "created-asc"
+        case updatedDescending = "updated-desc"
+        case updatedAscending = "updated-asc"
+
+        public var key: ItemSort.Key {
+            self == .createdDescending || self == .createdAscending ? .createdAt : .updatedAt
+        }
+        public var descending: Bool { self == .createdDescending || self == .updatedDescending }
+    }
+    public enum Density: String, Sendable, CaseIterable { case compact, cozy }
+
+    public var theme: Theme = .system
+    public var sounds = true
+    public var showRead = false
+    public var groupBy: GroupBy = .day
+    public var sortBy: SortBy = .createdDescending
+    public var density: Density = .cozy
+    public var extras: [String: JSONValue] = [:]
+
+    public init() {}
+
+    private static let knownKeys: Set<String> = ["theme", "sounds", "showRead", "groupBy", "sortBy", "density"]
+
+    /// The whole blob, known and unknown keys together.
+    var json: [String: JSONValue] {
+        var blob = extras
+        blob["theme"] = .string(theme.rawValue)
+        blob["sounds"] = .bool(sounds)
+        blob["showRead"] = .bool(showRead)
+        blob["groupBy"] = .string(groupBy.rawValue)
+        blob["sortBy"] = .string(sortBy.rawValue)
+        blob["density"] = .string(density.rawValue)
+        return blob
+    }
+
+    init(json blob: [String: JSONValue]) {
+        theme = blob["theme"]?.stringValue.flatMap(Theme.init) ?? .system
+        sounds = blob["sounds"]?.boolValue ?? true
+        showRead = blob["showRead"]?.boolValue ?? false
+        groupBy = blob["groupBy"]?.stringValue.flatMap(GroupBy.init) ?? .day
+        sortBy = blob["sortBy"]?.stringValue.flatMap(SortBy.init) ?? .createdDescending
+        density = blob["density"]?.stringValue.flatMap(Density.init) ?? .cozy
+        extras = blob.filter { !Self.knownKeys.contains($0.key) }
+    }
+
+    public init(from decoder: any Decoder) throws {
+        self.init(json: try [String: JSONValue](from: decoder))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        try json.encode(to: encoder)
+    }
+
+    /// The keys whose values differ, as the patch to send.
+    func changes(from old: Settings) -> [String: JSONValue] {
+        let before = old.json
+        return json.filter { before[$0.key] != $0.value }
+    }
+}

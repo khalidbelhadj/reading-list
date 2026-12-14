@@ -1,0 +1,147 @@
+# XcodeGen: `xcodegen generate` writes ReadingList.xcodeproj (gitignored).
+# The apps are thin shells; everything else is in the Swift package.
+name: ReadingList
+options:
+  bundleIdPrefix: com.khalidbelhadj
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Local.xcconfig
+  Release: Config/Local.xcconfig
+packages:
+  ReadingList:
+    path: .
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targetTemplates:
+  App:
+    type: application
+    settings:
+      base:
+        # The app's blue (Theme.primary) for system menus, checkmarks and
+        # focus rings, where the Mac's accent is Multicolor.
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        # No app icon yet; without this, an asset catalog makes iOS require one.
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+    dependencies:
+      - package: ReadingList
+        product: Features
+      - package: ReadingList
+        product: DesignKit
+      - package: ReadingList
+        product: ReadingCore
+      - package: ReadingList
+        product: NoteEditor
+    info:
+      properties:
+        CFBundleDisplayName: Reading List
+        RLSupabaseURL: $(RL_SUPABASE_URL)
+        RLSupabaseAnonKey: $(RL_SUPABASE_ANON_KEY)
+        RLAPIBase: $(RL_API_BASE)
+        RLURLScheme: $(RL_URL_SCHEME)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.khalidbelhadj.readinglist
+            CFBundleURLSchemes: [$(RL_URL_SCHEME)]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+targets:
+  ReadingListMac:
+    templates: [App]
+    platform: macOS
+    sources: [Apps/Mac]
+    info:
+      path: build/generated/Mac-Info.plist
+      properties:
+        LSApplicationCategoryType: public.app-category.productivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.mac
+        PRODUCT_NAME: Reading List
+  ReadingListiOS:
+    templates: [App]
+    platform: iOS
+    sources: [Apps/iOS]
+    dependencies:
+      - target: ReadingListWidgets
+        embed: true
+      - package: ReadingList
+        product: ReadingIntents
+      - package: ReadingList
+        product: ReadingWidgets
+    entitlements:
+      path: build/generated/iOS.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.khalidbelhadj.readinglist]
+    info:
+      path: build/generated/iOS-Info.plist
+      properties:
+        UILaunchScreen: {}
+        # A phone build (scripts/device.sh) syncs with the Mac's local stack over Wi-Fi.
+        NSLocalNetworkUsageDescription: Reading List syncs with the development server on your Mac.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    scheme:
+      testTargets: [ReadingListiOSUITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.ios
+        PRODUCT_NAME: Reading List
+        TARGETED_DEVICE_FAMILY: "1"
+  # Gesture and flow tests that drive the real iPhone app on the simulator:
+  # `scripts/ui-test.sh` runs them (with a screen recording).
+  ReadingListiOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Apps/iOSUITests]
+    dependencies:
+      - target: ReadingListiOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.ios.uitests
+        TEST_TARGET_NAME: ReadingListiOS
+        GENERATE_INFOPLIST_FILE: YES
+        # XCTest's base class is not main-actor isolated; keep the tests simple.
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+  # The widgets, Lock Screen widgets and Control Center controls. A thin
+  # bundle around the ReadingWidgets package target; it reads the app's
+  # database through the App Group.
+  ReadingListWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Apps/Widgets]
+    dependencies:
+      - package: ReadingList
+        product: ReadingWidgets
+      - package: ReadingList
+        product: ReadingIntents
+      - package: ReadingList
+        product: ReadingCore
+      - package: ReadingList
+        product: DesignKit
+    entitlements:
+      path: build/generated/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.khalidbelhadj.readinglist]
+    info:
+      path: build/generated/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: Reading List
+        RLURLScheme: $(RL_URL_SCHEME)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.ios.widgets
+        PRODUCT_NAME: ReadingListWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES

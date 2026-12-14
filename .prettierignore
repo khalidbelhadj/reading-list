@@ -33,3 +33,6 @@ app/routeTree.gen.ts
 openapi/openapi.json
 mac/Sources/ReadingListAPI/openapi.json
 mac/Tests/ReadingListTests/Fixtures/
+
+# Generated fixtures: their exact bytes are checked by gen:fixtures --check
+apple/

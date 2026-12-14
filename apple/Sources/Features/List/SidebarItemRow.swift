@@ -1,0 +1,40 @@
+import DesignKit
+import ReadingCore
+import SwiftUI
+
+/// An item in the Mac sidebar. While the pointer is on it, Star and Mark read
+/// cover the row's end; they sit over the row rather than inside its button,
+/// so each is its own control.
+struct SidebarItemRow: View {
+    let model: AppModel
+    let item: Item
+    var snippet: String?
+    var showsStar = true
+    let open: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: open) {
+            ItemListRow(
+                item: item, selected: model.destination == .item(item.id), snippet: snippet, showsStar: showsStar,
+                cardCount: model.cardCount(for: item.id), hidesTrailing: showsActions)
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .trailing) {
+            if showsActions {
+                RowQuickActions(
+                    starred: item.starred, read: item.read,
+                    onStar: { model.toggleStar(item.id) }, onRead: { model.toggleRead(item.id) }
+                )
+                .padding(.trailing, 4)
+                .transition(.opacity)
+            }
+        }
+        .onHover { hovering = $0 }
+        .animation(Theme.stateMotion, value: hovering)
+        .itemContextMenu(model: model, item: item)
+    }
+
+    /// Mac only: the iPhone's panel has swipes and long-press for these.
+    private var showsActions: Bool { hovering && !Theme.isPhone }
+}

@@ -1,0 +1,186 @@
+import SwiftUI
+
+/// How much an item row shows: `compact` is one line (the Mac's dense list),
+/// `comfortable` is a roomier line, `preview` adds a thumbnail with the
+/// domain beneath the title (the only row that shows the domain). `single` is the iPhone panel's row: a big favicon and
+/// the title on one line with a trailing ellipsis, nothing beneath it except
+/// an optional one-line `snippet` (a search match).
+public enum ItemRowDensity: String, CaseIterable, Sendable { case compact, comfortable, preview, single }
+
+/// An item in a list: favicon, title, domain, and the little state it
+/// carries (starred gold star, a muted read row, how many flashcards it
+/// has). Presentation only; selection, swipes and menus are the caller's.
+public struct ItemRow: View {
+    let title: String
+    let domain: String
+    let url: String
+    var storedFaviconURL: String?
+    var starred = false
+    var read = false
+    var cardCount = 0
+    /// "13m ago": whatever the caller wants said on the right.
+    var meta: String?
+    var density: ItemRowDensity = .compact
+    var selected = false
+    var snippet: String?
+    /// "Card" or "Notes": where the snippet came from, in muted text before it.
+    var snippetSource: String?
+    /// The search query, so matches in the title and snippet are emphasised.
+    var highlight: String?
+    /// The caller is drawing controls over the row's end (quick actions on hover).
+    var hidesTrailing = false
+    @State private var hovering = false
+
+    public init(
+        title: String, domain: String, url: String, storedFaviconURL: String? = nil, starred: Bool = false,
+        read: Bool = false, cardCount: Int = 0, meta: String? = nil, density: ItemRowDensity = .compact,
+        selected: Bool = false, snippet: String? = nil, snippetSource: String? = nil, highlight: String? = nil,
+        hidesTrailing: Bool = false
+    ) {
+        self.hidesTrailing = hidesTrailing
+        self.snippetSource = snippetSource
+        self.highlight = highlight
+        self.title = title
+        self.domain = domain
+        self.url = url
+        self.storedFaviconURL = storedFaviconURL
+        self.starred = starred
+        self.read = read
+        self.cardCount = cardCount
+        self.meta = meta
+        self.density = density
+        self.selected = selected
+        self.snippet = snippet
+    }
+
+    private var displayTitle: String { title.isEmpty ? "Untitled" : title }
+
+    public var body: some View {
+        HStack(alignment: .center, spacing: Theme.isPhone ? 12 : 8) {
+            leading
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titleText)
+                    .textStyle(.body)
+                    .foregroundStyle(read ? Theme.mutedForeground : Theme.foreground)
+                    .modifier(TitleLines(density: density))
+                if let snippet, density == .single || density == .compact {
+                    Text(snippetText(snippet))
+                        .textStyle(Theme.isPhone ? .small : .micro).foregroundStyle(Theme.mutedForeground)
+                        .lineLimit(1)
+                } else if density == .preview, !domain.isEmpty {
+                    detail
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if hidesTrailing {
+                // Room for the controls laid over the end, so the title fades out before them.
+                Color.clear.frame(width: RowQuickActions.width - 4, height: 1)
+            } else {
+                trailing
+            }
+        }
+        .foregroundStyle(Theme.foreground)
+        .padding(.horizontal, Theme.isPhone ? 12 : 8)
+        .padding(.vertical, verticalPadding)
+        .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 40 : nil)
+        .selectionBackground(selected: selected, hovering: hovering)
+        .animation(Theme.popMotion, value: starred)
+        // A read item only has a quieter title (still AA): the favicon and the row keep full strength.
+        .contentShape(Theme.controlShape)
+        .onHover { hovering = $0 }
+    }
+
+    private var titleText: AttributedString {
+        guard let highlight, !highlight.isEmpty else { return AttributedString(displayTitle) }
+        return .highlighting(displayTitle, matching: highlight)
+    }
+
+    private func snippetText(_ snippet: String) -> AttributedString {
+        var text = AttributedString(snippet)
+        if let highlight, !highlight.isEmpty { text = .highlighting(snippet, matching: highlight) }
+        guard let snippetSource else { return text }
+        var label = AttributedString(snippetSource + "  ")
+        label.font = nil
+        return label + text
+    }
+
+    private var verticalPadding: CGFloat {
+        switch density {
+        case .compact: snippet == nil ? 0 : 4
+        case .comfortable: Theme.isPhone ? 10 : 3
+        case .single: 4
+        case .preview: 6
+        }
+    }
+
+    @ViewBuilder
+    private var leading: some View {
+        switch density {
+        case .compact:
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 16)
+        case .comfortable:
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 18)
+        case .single:
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: 24)
+        case .preview:
+            ItemThumbnail(url: url, title: title)
+        }
+    }
+
+    private var detail: some View {
+        HStack(spacing: 6) {
+            Text(domain)
+                .lineLimit(1)
+            if let meta {
+                Text(meta).fixedSize()
+            }
+        }
+        .textStyle(Theme.isPhone ? .small : .micro)
+        .foregroundStyle(Theme.mutedForeground)
+    }
+
+    private var trailing: some View {
+        HStack(spacing: 8) {
+            if cardCount > 0 {
+                HStack(spacing: 3) {
+                    Icon(.cards, size: 12)
+                    Text(String(cardCount)).monospacedDigit()
+                        .contentTransition(.numericText(value: Double(cardCount)))
+                        .animation(Theme.stateMotion, value: cardCount)
+                }
+                .textStyle(.micro)
+                .foregroundStyle(Theme.mutedForeground)
+                .accessibilityLabel("\(cardCount) flashcards")
+            }
+            if starred {
+                Icon(.starFilled, size: 12).foregroundStyle(Theme.starred)
+                    .transition(.pop)
+                    .accessibilityLabel("Starred")
+            }
+            if let meta, density == .compact || density == .comfortable {
+                Text(meta)
+                    .textStyle(.small)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.mutedForeground)
+                    .fixedSize()
+            }
+        }
+    }
+}
+
+/// Compact titles fade out at the right edge; roomier rows wrap to two lines.
+private struct TitleLines: ViewModifier {
+    let density: ItemRowDensity
+
+    func body(content: Content) -> some View {
+        if density == .compact {
+            content.fadeRight()
+        } else if density == .single {
+            content.lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            // Two lines beside a thumbnail; one elsewhere on the Mac.
+            content.lineLimit(Theme.isPhone || density == .preview ? 2 : 1).frame(
+                maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}

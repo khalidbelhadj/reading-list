@@ -1,0 +1,184 @@
+import Foundation
+
+/// The block structure of a text: its lines, classified, and its fenced
+/// blocks. Cheap to rebuild on every edit (a line scan), so it is never
+/// patched.
+struct MarkdownDocument {
+    let length: Int
+    var lines: [MarkdownLine]
+    var blocks: [Block]
+
+    /// The line holding a character offset. The end of the text belongs to
+    /// the last line, which is empty when the text ends with a newline.
+    func lineIndex(at location: Int) -> Int {
+        var low = 0
+        var high = lines.count - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if lines[middle].fullRange.location <= location {
+                low = middle
+            } else {
+                high = middle - 1
+            }
+        }
+        return low
+    }
+
+    /// Every line a range touches. An empty range touches the line it is in.
+    func lineIndices(touching range: NSRange) -> ClosedRange<Int> {
+        let start = lineIndex(at: min(range.location, length))
+        let end = lineIndex(at: min(max(range.location, NSMaxRange(range) - (range.length > 0 ? 1 : 0)), length))
+        return start...max(start, end)
+    }
+
+    /// The enclosing card, when the line is inside one.
+    func card(at lineIndex: Int) -> Block? {
+        guard let blockIndex = lines[lineIndex].block, blocks[blockIndex].kind == .card else { return nil }
+        return blocks[blockIndex]
+    }
+
+    /// The card block whose opening fence carries `id=<id>`.
+    func cardBlock(id: String, in source: NSString) -> Block? {
+        let marker = "id=\(id)"
+        return blocks.first { block in
+            guard block.kind == .card else { return false }
+            let opening = source.substring(with: lines[block.lines.lowerBound].range)
+            guard let found = opening.range(of: marker) else { return false }
+            let next = opening[found.upperBound...].first
+            return next == nil || next == " " || next == "\t" || next == "}"
+        }
+    }
+
+    func text(of line: MarkdownLine, in source: NSString) -> String {
+        source.substring(with: line.range)
+    }
+}
+
+enum MarkdownParser {
+    static func parse(_ text: NSString) -> MarkdownDocument {
+        var lines = splitLines(text)
+        var blocks: [Block] = []
+        let units = lines.map { characters(of: $0, in: text) }
+        var index = 0
+        while index < lines.count {
+            if let fence = Fence(units[index]) {
+                if let end = blockEnd(from: index, fence: fence, units: units) {
+                    let kind: BlockKind = fence.isCard ? .card : .code
+                    blocks.append(
+                        annotate(
+                            &lines, kind: kind, from: index, to: end, fence: fence, blockIndex: blocks.count,
+                            units: units))
+                    index = end + 1
+                    continue
+                }
+            }
+            apply(LineClassifier.classify(units[index]), to: &lines[index])
+            index += 1
+        }
+        return MarkdownDocument(length: text.length, lines: lines, blocks: blocks)
+    }
+
+    // MARK: Lines
+
+    private static func splitLines(_ text: NSString) -> [MarkdownLine] {
+        var lines: [MarkdownLine] = []
+        var start = 0
+        let length = text.length
+        var location = 0
+        let newline = UInt16(0x0A)
+        while location < length {
+            if text.character(at: location) == newline {
+                lines.append(line(start, location, terminated: true))
+                start = location + 1
+            }
+            location += 1
+        }
+        lines.append(line(start, length, terminated: false))
+        return lines
+    }
+
+    private static func line(_ start: Int, _ end: Int, terminated: Bool) -> MarkdownLine {
+        MarkdownLine(
+            range: NSRange(location: start, length: end - start),
+            fullRange: NSRange(location: start, length: end - start + (terminated ? 1 : 0)),
+            contentStart: start)
+    }
+
+    private static func characters(of line: MarkdownLine, in text: NSString) -> [UInt16] {
+        var buffer = [UInt16](repeating: 0, count: line.range.length)
+        text.getCharacters(&buffer, range: line.range)
+        return buffer
+    }
+
+    private static func apply(_ result: LineClassifier.Result, to line: inout MarkdownLine) {
+        line.kind = result.kind
+        line.depth = result.depth
+        line.contentStart = line.range.location + result.contentOffset
+    }
+
+    // MARK: Blocks
+
+    /// The index of the line that ends a block starting at `start`, or nil
+    /// when it is not a block: an unclosed card is plain text, while an
+    /// unclosed code block runs to the end of the text.
+    private static func blockEnd(from start: Int, fence: Fence, units: [[UInt16]]) -> Int? {
+        if start + 1 < units.count {
+            for index in (start + 1)..<units.count where fence.isClosed(by: units[index]) { return index }
+        }
+        return fence.isCard ? nil : units.count - 1
+    }
+
+    private static func annotate(
+        _ lines: inout [MarkdownLine], kind: BlockKind, from start: Int, to end: Int, fence: Fence,
+        blockIndex: Int, units: [[UInt16]]
+    ) -> Block {
+        for index in start...end {
+            lines[index].block = blockIndex
+            lines[index].inCard = kind == .card
+        }
+        if kind == .card {
+            annotateCard(&lines, from: start, to: end, units: units)
+        } else {
+            lines[start].kind = .codeFence(opening: true, language: fence.language)
+            let closed = end > start && fence.isClosed(by: units[end])
+            if end > start {
+                for index in (start + 1)...end {
+                    lines[index].kind = closed && index == end ? .codeFence(opening: false, language: "") : .codeBody
+                }
+            }
+        }
+        let range = NSRange(
+            location: lines[start].fullRange.location,
+            length: NSMaxRange(lines[end].fullRange) - lines[start].fullRange.location)
+        return Block(kind: kind, lines: start..<(end + 1), range: range)
+    }
+
+    private static func annotateCard(_ lines: inout [MarkdownLine], from start: Int, to end: Int, units: [[UInt16]]) {
+        lines[start].kind = .cardOpen
+        lines[end].kind = .cardClose
+        var side = CardSide.front
+        var inner: Fence?
+        for index in (start + 1)..<end {
+            lines[index].cardSide = side
+            if let open = inner {
+                lines[index].kind =
+                    open.isClosed(by: units[index]) ? .codeFence(opening: false, language: "") : .codeBody
+                if open.isClosed(by: units[index]) { inner = nil }
+            } else if let fence = Fence(units[index]) {
+                inner = fence
+                lines[index].kind = .codeFence(opening: true, language: fence.language)
+            } else if side == .front, isSeparator(units[index]) {
+                lines[index].kind = .cardSeparator
+                side = .back
+                lines[index].cardSide = nil
+            } else {
+                apply(LineClassifier.classify(units[index]), to: &lines[index])
+            }
+        }
+    }
+
+    private static func isSeparator(_ line: [UInt16]) -> Bool {
+        let trimmed = line.filter { !Ch.isSpace($0) }
+        return trimmed == [Ch.dash, Ch.dash, Ch.dash]
+    }
+}

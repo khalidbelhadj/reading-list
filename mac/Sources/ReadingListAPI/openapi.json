@@ -167,7 +167,7 @@
     "/api/items/{id}": {
       "patch": {
         "operationId": "updateItem",
-        "summary": "Update an item's fields. Notes are reconciled into flashcards; urls are normalised.",
+        "summary": "Update an item's fields. Notes are reconciled into flashcards; urls are normalised. With baseUpdatedAt, a notes change to an item written since then answers 409 with the current item.",
         "parameters": [
           {
             "name": "id",
@@ -195,16 +195,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "title": {
-                      "nullable": true,
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "title"
-                  ]
+                  "$ref": "#/components/schemas/UpdatedItem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemConflict"
                 }
               }
             }
@@ -1413,8 +1414,47 @@
           },
           "refreshTitle": {
             "type": "boolean"
+          },
+          "baseUpdatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}(:?\\d{2})?)$"
           }
         }
+      },
+      "UpdatedItem": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "nullable": true,
+            "type": "string"
+          },
+          "updatedAt": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "updatedAt"
+        ]
+      },
+      "ItemConflict": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "conflict"
+            ]
+          },
+          "item": {
+            "$ref": "#/components/schemas/Item"
+          }
+        },
+        "required": [
+          "error",
+          "item"
+        ]
       },
       "Settings": {
         "type": "object",

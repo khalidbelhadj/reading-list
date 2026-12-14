@@ -1,0 +1,347 @@
+# Interaction design
+
+How the two apps feel to use. The iPhone app is built around the thumb and
+gestures; the Mac app around the keyboard. Both share screens from
+`Features`; only the shells and a few gestures differ.
+
+## iPhone
+
+### The side panel
+
+Modelled on the Claude iPhone app.
+
+- The panel is a page that already lives to the left of the item view; opening
+  pans across one canvas. The item view keeps its size and slides right by the
+  panel's width (a hairline shadow on its edge, no scaling, no rounded card),
+  and the panel drifts in with it from about 30% to the left. A swipe from the
+  left edge anywhere opens it, tracking the finger one to one and settling
+  with its velocity; a swipe left or a tap on the visible strip of the item
+  view closes it. With Reduce Motion the panel fades in instead.
+- Top: the app title, large, left aligned.
+- **Flashcards** row near the top, with the due count, opens the deck and
+  review.
+- **Starred** section, collapsible, then **Recent** (newest first), as plain
+  text rows, generous height. "Show all" expands the full list in place.
+- Bottom bar, on Liquid Glass: a round settings button, a capsule search
+  field, and a tinted round **New** button. Rows scroll on under it with the
+  system's soft edge (`safeAreaBar`). Typing in search filters the panel as you type
+  (titles, links, notes and card text); a matching card shows its front under
+  the item title.
+
+### Rows in the panel
+
+- One line each: favicon (28pt) and the title, cut with an ellipsis.
+  Never wrapped, no second line (a search match may add one truncated
+  snippet line). Rows are 56pt tall (68pt with a search snippet) and every
+  tap target is at least 44pt. Row glyphs are 26 to 28pt, the link chip's
+  favicon in the item view 20pt, and the round header and bottom bar buttons
+  carry glyphs of about 27pt. Tabler artwork only inks the middle three
+  quarters of its box, so iPhone sizes are set larger than they look: menu
+  icons render at 22pt.
+- **Swipe right:** star or unstar (gold fill, light haptic).
+- **Swipe left:** mark read or unread; a full swipe left deletes, with an
+  Undo notice for a few seconds.
+- **Long press:** a preview (title, domain, the first lines of notes, card
+  count) with Open link, Copy link, Star, Mark read, Hide from review, Delete.
+
+### The item view
+
+- A round glass menu button at the top left opens the panel; a round button
+  at the top right opens the item menu (Chat with Claude, star, read, share,
+  hide from review, delete). Opening the panel slides the whole screen
+  right; nothing fades or dims.
+- The title is large and editable in place. Under it, the link as a quiet
+  chip: tap opens it in an in-app browser sheet, long press copies it.
+- The title and chip scroll away with the notes (the editor hosts them above
+  the first line), so the page belongs to the notes. Once the title has gone
+  under the top buttons, a small title with its favicon fades up between
+  them, and the notes blur and fade under the bar (`ScrollEdgeFade`). At
+  rest the top of the page is plain.
+- The notes editor fills the rest and runs to the bottom edge of the screen;
+  only its last line stops above the home indicator. Its keyboard toolbar has bold, italic,
+  list, task, make card and dismiss.
+- Typing in the notes never moves the text around the caret: syntax that
+  shows on the caret's line (a bullet's "- ", a block's fences) takes the room
+  its drawn form had. Return after a just-typed opening fence (```` ```java ````)
+  adds the closing fence and puts the caret inside. Selections show over cards
+  and code blocks like anywhere else.
+- **Make card** (also right-click, edit menu and ⌘⇧K): a selection that
+  covers whole lines becomes the card's front in place; a selection inside a
+  paragraph leaves the paragraph alone and puts the card right after it. The
+  caret lands in the back either way.
+- Tapping the **Card** label on a card block opens a card sheet: front and
+  back fields, Review now, Delete card. Edits write back into the notes.
+
+### Capture
+
+The New button is not a form. It opens a small popover anchored to it with
+two choices:
+
+- **Paste**, enabled when the clipboard probably holds a web link (checked
+  without reading it, so there is no paste prompt). It is the system's paste
+  control, so tapping it reads the clipboard without the "Allow Paste"
+  prompt; the cost is that its label is the system's and the host cannot be
+  shown beforehand. It creates the item at once (local first) and opens it
+  with the caret in the notes. The title stays empty locally and shows as the
+  host until the server has fetched the page title; a title typed meanwhile
+  is a pending edit that goes out after the create, so it is never overwritten.
+- **New note** creates an empty item at once and opens it with the title
+  focused and the keyboard up. Return in the title moves the caret to the
+  notes.
+
+A light haptic marks the create. A New note item left completely empty (no
+title, no link, no notes) when you navigate away is deleted silently, so
+nothing litters the list. There is no long press shortcut on New: reading the
+clipboard without the paste control would raise the system prompt.
+
+`CaptureSheet` remains only for the iPhone's widget and intent deep link. The
+Mac has no capture dialog: New (the + button, ⌘N, the palette) calls
+`createNote()` and opens the item with the title focused, and ⌘V in the
+sidebar saves a copied link. Later: a share extension and a Control Center
+control.
+
+### Flashcards
+
+- The deck: the title, one full-width **Review** button with the due count
+  ("Review 103 cards"), a small Due / All filter with the count shown, then the
+  cards grouped by the item they came from. A group header is the item's
+  favicon (28pt) and title on one line, semibold; tapping it opens the item.
+  Under it, the item's cards: the question (up to two lines, markdown
+  rendered) and a quiet due label on the right ("Due", "3d", "2w", "New").
+  Groups are spaced generously, cards within a group tightly, with hairline
+  separators inset to the text. A group shows its first three cards, then
+  "Show N more".
+- Tap a card to open it in place: the answer appears beneath, muted, with an
+  "Open in notes" link; tap again to close. Long press: Open in notes, Review
+  this item's cards, Delete. Swipe left deletes the card (removes its block
+  from the notes, with Undo).
+- **Review** is a card stack: the current card on top, the next two
+  peeking out beneath it, slightly smaller and offset, so it reads as a deck.
+  Cards are clean surfaces with generous padding and the content font; the
+  item's title sits small and quiet at the bottom of the card.
+  - **Flip:** tap the card (or the Show answer button) and it turns over in
+    a quick 3D flip (about 300 ms, a spring without bounce) to show the back
+    under the front.
+  - **Rate by swiping:** after the reveal, drag the card. Right is Good,
+    left is Again, up is Easy, down is Hard. The card follows the finger and
+    tilts a few degrees with it; past a threshold, a soft tint of the
+    rating's colour and its label ("Good, 4d") fade in on the card, with one
+    selection tick as the threshold is crossed. Releasing past it throws the
+    card off screen in that direction with the release velocity and the next
+    card rises into place; releasing short springs it back.
+  - Before the reveal, a drag does nothing but a small rubber band, so a
+    card can't be rated unseen.
+  - The rating buttons stay along the bottom for taps, each with its next
+    interval ("10m", "1d", "4d"); tapping one throws the card the same way.
+  - **Undo:** a small button brings the last card back (it flies back in)
+    and restores its schedule.
+  - Skip is a small button. The header shows progress ("8 of 20") as a thin
+    line, not a number wall.
+  - The end: the deck empties, a short summary (reviewed, again) and Done.
+
+### Feel
+
+Haptics matter on the iPhone, and they are kept rare so each one means
+something. These are all of them:
+
+| Moment | Haptic |
+| --- | --- |
+| Card flips to the back | soft impact |
+| A swipe crosses a rating threshold | selection tick (once per crossing) |
+| A card is rated (swipe or button) | Again: rigid impact; Hard, Good, Easy: light impact, Easy slightly stronger |
+| Review finished | success notification |
+| A card is made in the notes | medium impact |
+| An item is created from the New menu | light impact |
+| Star, mark read (swipe or menu) | light impact |
+| A full swipe that deletes | warning notification |
+
+Nothing else vibrates: no haptics on scrolling, typing, opening the panel,
+or ordinary taps. UI sounds follow the settings switch. Animations are quick
+(under 300 ms) and never block input: the next card can be dragged while the
+last is still flying away.
+
+## Review and notes, back and forth (both)
+
+While reviewing, the card's item is one tap away and the review waits for
+you:
+
+- **iPhone:** tap the item title on the card (or swipe the card's back
+  face up into a sheet) and the item's notes open in a sheet over the
+  review, scrolled to that card's block, which is briefly highlighted. Edit
+  freely; swipe the sheet down and you are back on the same card, same side,
+  with any edit to it already applied.
+- **Mac:** ⌘O (or clicking the item title) opens the notes beside the card
+  in a split, at that card's block; Escape or ⌘O again closes it. ⌘[ also
+  returns from any item you navigated to.
+- The review session never resets for this: position, progress and undo
+  survive, and the queue is not rebuilt until you leave review.
+- From an item, "Review this item's cards" starts a short review of just
+  those cards; leaving it returns to the item.
+
+## Mac
+
+- A sidebar: New item, All items and Flashcards pinned at the top on the
+  sidebar itself, then Starred and the date groups in a list that fades out
+  under them. Rows are one line (favicon and title, no domain) with a
+  context menu; no swipes (the list is a lazy stack, not a List, which drew
+  a blue ring on right-click). The selection highlight slides from row to
+  row; rows close up over a deleted item; a star pops in; counts roll.
+  Hovering an item row swaps its trailing marks for Star and Mark read (or
+  unread), so neither needs the menu; the title fades out before them.
+- All items: every item with its preview, grouped as the sidebar is; title,
+  view menu and search in the title bar. Flashcards: title, due and total
+  counts, card search, a Due / All switch and Review in the title bar; cards
+  grouped by item, each its question and answer on a quiet fill, each group
+  with its own Review. Search looks through every card (question, answer,
+  item title); on iPhone it sits in the bottom bar.
+- Items without a preview image show their favicon on a plain tile.
+- The link pill under an item's title: clicking it opens the page in the
+  browser; hovering it shows a chevron that unfolds the pill into a small
+  window with a still picture of the page (one view growing, the picture
+  revealed as it opens, the notes sliding down with it). The window's top
+  row is the favicon and domain (still the link) and the chevron that folds
+  it back; Open in browser sits on the picture. While the picture is taken
+  the page area is a still surface saying so, and the picture fades in.
+  Open or closed is one choice for every item, kept across launches.
+  Right-click for Open and Copy link.
+- Settings groups are filled, borderless cards, as in System Settings.
+- The sidebar toggle sits beside the traffic lights. With the sidebar
+  hidden it moves to the detail toolbar, before back and forward.
+- The item view: title, link, Review n cards (when it has cards), notes; the
+  item menu in the toolbar. The title and link scroll with the notes, up
+  through the title bar while it is still clear. Once the large title has
+  left the window, the bar's glass and a one-line title with the favicon
+  arrive together, on the left where every page's title sits. The glass
+  never blurs a title the bar does not also show.
+- Review is a page like the others: "Reviewing due cards" (or new cards, or
+  the item's title) in the title bar with a faint "n left" under it, and
+  Notes, Undo and End on the right. A short card sits in the middle of the
+  page; a long one starts at its top and scrolls between the bar and the
+  ratings, fading at an edge while more lies beyond it. Skip and the
+  ratings never move.
+- Scroll bars are the thin overlay kind everywhere, shown only while
+  scrolling or hovering, whatever the Mac's setting or a mouse.
+- Deleting an item or a card is undone with ⌘Z (and redone with ⌘⇧Z), not a
+  notification. ⌘⌫ in a text field deletes to the line's start; elsewhere
+  it deletes the item.
+- Notes sit in a column of about 70 characters. Spelling is checked only
+  while writing: marks appear after the first edit and go when the editor
+  loses focus, so a note being read stays clean.
+- Keyboard: ⌘N new item, ⌘F search, ⌘[ and ⌘] back and forward, ⌘⇧K make a
+  card from the selection, ⌘⌥K link, ⌘⌫ delete item. In review: Space flips, 1 to 4
+  rate, S skips, Escape leaves.
+
+### Lists from the keyboard
+
+Every list moves the same way (`ListKey` in DesignKit): ↓ or ⌃N next, ↑ or
+⌃P previous, ⌘↑ or Home first, ⌘↓ or End last, Return opens, `/` searches,
+Escape goes back. Moves stop at the ends (the palette wraps, as VS Code's
+does).
+
+- **Sidebar.** Has the keyboard when the window opens. Moving opens the
+  row at once, as the Finder's sidebar does, so ↓ ↓ ↓ reads down the list.
+  Return goes into the page: the notes for an item, the list for All items
+  and Flashcards. `/` filters the sidebar.
+- **All items and Flashcards.** The row the keyboard is on gets the
+  selected fill. Return opens the item (for a card, the item whose notes
+  hold it) with the caret in its notes. `/` goes to the title bar's search;
+  typing there, ↓ and ↑ still move through the results and Return opens the
+  current one, or the first. Escape in the search clears it; Escape in the
+  list goes back to the sidebar.
+- **Notes.** Escape leaves the notes for the sidebar (when it is showing).
+- **Shortcuts settings.** ↓ and ↑ move over the commands that can be
+  rebound, from the list or the search field; Return starts recording the
+  current one. The list itself has an "In lists" group for these keys.
+- `/` is only a key in a list. In a text field it types a slash.
+
+### Commands
+
+Every action is a `Command` defined once in `Features/Commands`: an id, a
+title, an optional shortcut, a group, when it is available, and what it does.
+The menu bar, the command palette and the shortcuts page are all built from
+that one list, so they never disagree. Adding an action means adding a
+command; nothing else.
+
+### Command palette
+
+The centre of the Mac app, modelled on VS Code's.
+
+| Opens with | Mode | Finds |
+| --- | --- | --- |
+| ⌘K or ⌘P | Go to item | Items by fuzzy title and domain, recent first when empty |
+| `>` prefix, or ⌘⇧P | Commands | Every available command, with its shortcut |
+| `/` prefix, or ⌘⇧F | Search notes and cards | Full-text matches in notes and cards, with a snippet; opens the item at the match |
+
+Typing switches mode by prefix, which becomes a blue chip in the field;
+Backspace in an empty field removes the chip. The search button in the
+title bar opens the palette in search mode. Arrow keys or ⌃N and ⌃P move (the
+highlight slides), Return runs, ⌘Return opens an item's link, Escape closes. Matched characters are highlighted. The
+palette opens instantly: everything it searches is local. It drops in with
+a short scale and fade. Menus (the menu bar, context menus, the item menu)
+are system menus and animate the way macOS draws them.
+
+### Settings window
+
+A Settings window (⌘,) laid out like System Settings: a sidebar of sections,
+the chosen section beside it, one surface from the title down:
+
+- **General:** appearance, sounds, list options (show read, grouping, sort).
+- **Shortcuts:** every command and its shortcut, grouped, searchable by name
+  or by keys. Click a shortcut and type a new one (it needs ⌘, ⌥ or ⌃);
+  Backspace clears it, Escape cancels, a clash names the command that has
+  it. Custom shortcuts are kept on this Mac and drive the menu bar and the
+  palette.
+- **Connections:** a card each for Claude (MCP) and the Chrome extension, as
+  System Settings draws them: a brand tile, what it does, then the server
+  URL and numbered setup steps. Set apart by fill, no border.
+- **Account:** email, sign out, sign out everywhere.
+
+The shortcuts list is also under Help, Keyboard shortcuts. On iPhone,
+Settings is a sheet with the same sections.
+
+## Chat with Claude (both)
+
+"Chat with Claude" opens a new chat in the Claude app with the item as
+context, ready for you to ask anything. It is in the item menu, the command
+palette (⌘⇧L on the Mac) and the iPhone item view's menu.
+
+- The link is `claude://claude.ai/new?q=<text>`, the same one the web app
+  uses. If the Claude app is not installed, `https://claude.ai/new?q=<text>`
+  opens in the browser instead.
+- The text is context only, no instruction or question:
+
+  ```
+  From my reading list:
+
+  - Title: <title>
+  - Link: <url>
+  - Item id: <id>
+
+  Notes:
+
+  <notes>
+  ```
+
+  The item id lets Claude find the item through the MCP server when it is
+  connected. Lines without a value are left out.
+- Notes longer than 6,000 characters are cut at a paragraph break, followed
+  by "(Notes shortened. Ask me to read the rest from my reading list.)", so
+  the link stays within what the apps accept.
+- Built by `ChatWithClaude.url(for:)` in `ReadingCore`, a pure function with
+  tests.
+
+## Setup (both)
+
+1. Welcome: the app name, one line ("Save links, take notes, remember
+   them"), and Continue with Google. On the local stack, also the dev user's
+   email and password.
+2. Sign-in in the system browser sheet.
+3. First sync with a quiet progress line, then straight into the app.
+
+No tour, no permissions asked up front.
+
+## Settings and connections
+
+Settings holds appearance (system, light, dark), sounds, and Connections:
+Claude (MCP) with its status and how to connect, the Chrome extension, and
+sign out (this device, or everywhere).
