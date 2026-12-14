@@ -8,6 +8,7 @@ import { scanCards } from "@/lib/card-parse";
 import {
   createItems as createItemsLib,
   deleteItems as deleteItemsLib,
+  findItemsByUrl,
   updateItemWithCardSync,
 } from "@/lib/items.server";
 import { appendToNotes, applyNoteEdits } from "@/lib/notes-ops";
@@ -261,7 +262,7 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
 
   create_items: defineTool({
     description:
-      "Add items (title, url, optional notes); the first becomes the top of the list. Returns their ids. Add flashcards afterwards with add_flashcards.",
+      "Add items (title, url, optional notes, starred, read); the first becomes the top of the list. A URL already in the list is skipped and reported under existing (with its id) unless allow_duplicates is true. Card blocks in notes become flashcards. Returns the new ids.",
     inputSchema: {
       type: "object",
       properties: {
@@ -272,21 +273,42 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
             properties: {
               title: { type: "string" },
               url: { type: "string" },
-              notes: { type: "string", description: "Markdown." },
+              notes: {
+                type: "string",
+                description: "Markdown; card blocks become flashcards.",
+              },
+              starred: { type: "boolean" },
+              read: { type: "boolean" },
             },
             required: ["title", "url"],
           },
+        },
+        allow_duplicates: {
+          type: "boolean",
+          description: "Create items even when their URL is already saved.",
         },
       },
       required: ["items"],
     },
     schema: mcpCreateItemsSchema,
-    handle: async (parsed, userId) => {
-      const ids = await withUser(userId, (tx) =>
-        createItemsLib(tx, userId, parsed.items),
-      );
-      return jsonText<CreateItemsResponse>({ ids });
-    },
+    handle: async (parsed, userId) =>
+      jsonText<CreateItemsResponse>(
+        await withUser(userId, async (tx) => {
+          const existing = parsed.allow_duplicates
+            ? []
+            : await findItemsByUrl(
+                tx,
+                userId,
+                parsed.items.map((item) => item.url),
+              );
+          const existingUrls = new Set(existing.map((item) => item.url));
+          const fresh = parsed.items.filter(
+            (item) => !existingUrls.has(normalizeUrl(item.url) ?? item.url),
+          );
+          const ids = await createItemsLib(tx, userId, fresh);
+          return { ids, existing };
+        }),
+      ),
   }),
 
   update_items: defineTool({

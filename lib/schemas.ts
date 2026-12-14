@@ -113,10 +113,13 @@ export const mcpCreateItemsSchema = z.object({
         title: titleSchema,
         url: urlSchema,
         notes: notesSchema.optional(),
+        starred: z.boolean().optional(),
+        read: z.boolean().optional(),
       }),
     )
     .min(1, "Must provide at least one item")
     .max(50, "Cannot create more than 50 items at once"),
+  allow_duplicates: z.boolean().optional(),
 });
 
 export const mcpDeleteItemsSchema = z.object({

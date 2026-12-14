@@ -13,8 +13,12 @@ export type CreateItemInput = {
   faviconUrl?: string;
   notes?: string;
   id?: string;
+  starred?: boolean;
+  read?: boolean;
 };
 
+// Inserts items and, for any created with notes, builds their flashcards from
+// the `card` blocks so an item is never born with cards the table lacks.
 export const createItems = async (
   tx: Tx | typeof db,
   userId: string,
@@ -36,14 +40,46 @@ export const createItems = async (
       title: input.title,
       url: normalizeUrl(input.url) ?? input.url,
       faviconUrl: input.faviconUrl ?? null,
-      starred: false,
+      starred: input.starred ?? false,
+      read: input.read ?? false,
+      readAt: input.read ? now : null,
       notes: input.notes ?? null,
       createdAt: now,
       updatedAt: now,
     })),
   );
 
+  for (const { input, id } of withIds) {
+    if (!input.notes) continue;
+    const { normalizedNotes } = await syncFlashcardsFromNotes(
+      tx,
+      userId,
+      id,
+      input.notes,
+    );
+    if (normalizedNotes !== null) {
+      await tx
+        .update(items)
+        .set({ notes: normalizedNotes })
+        .where(eq(items.id, id));
+    }
+  }
+
   return ids;
+};
+
+// The user's items whose (normalized) URL is one of `urls`.
+export const findItemsByUrl = async (
+  tx: Tx | typeof db,
+  userId: string,
+  urls: string[],
+): Promise<{ url: string; id: string; title: string }[]> => {
+  const normalized = urls.map((url) => normalizeUrl(url) ?? url);
+  if (normalized.length === 0) return [];
+  return tx
+    .select({ url: items.url, id: items.id, title: items.title })
+    .from(items)
+    .where(and(eq(items.userId, userId), inArray(items.url, normalized)));
 };
 
 export type UpdateItemFields = {

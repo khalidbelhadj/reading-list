@@ -147,7 +147,10 @@ export type SearchItemsResponse = {
 };
 
 export type CreateItemsResponse = {
+  // Ids of the items created, in input order.
   ids: string[];
+  // Inputs skipped because an item with the same URL already exists.
+  existing: { url: string; id: string; title: string }[];
 };
 
 export type UpdateItemsResponse = {
