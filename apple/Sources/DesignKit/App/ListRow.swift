@@ -20,7 +20,7 @@ extension View {
 /// One row of a list: leading icon or favicon, title, optional meta on the
 /// right. A long title fades out at its right edge rather than ending in an
 /// ellipsis. `selected` is the keyboard cursor or open item; `muted` fades
-/// the whole row. 26pt on the Mac, a 52pt touch row on iPhone.
+/// the whole row. 26pt on the Mac, a 56pt touch row on iPhone.
 public struct ListRow<Leading: View, Trailing: View>: View {
     let title: String
     var meta: String?
@@ -50,7 +50,7 @@ public struct ListRow<Leading: View, Trailing: View>: View {
     public var body: some View {
         HStack(spacing: Theme.isPhone ? 12 : 8) {
             leading()
-                .frame(width: Theme.isPhone ? 20 : 14, height: Theme.isPhone ? 20 : 14)
+                .frame(width: Theme.isPhone ? 28 : 14, height: Theme.isPhone ? 28 : 14)
             Text(title)
                 .textStyle(.body)
                 .foregroundStyle(muted ? Theme.mutedForeground : Theme.foreground)
@@ -64,7 +64,7 @@ public struct ListRow<Leading: View, Trailing: View>: View {
             }
             trailing()
         }
-        .environment(\.iconSize, Theme.isPhone ? 18 : 14)
+        .environment(\.iconSize, Theme.isPhone ? 24 : 14)
         .foregroundStyle(Theme.foreground)
         .padding(.horizontal, Theme.isPhone ? 12 : 8)
         .frame(height: height)

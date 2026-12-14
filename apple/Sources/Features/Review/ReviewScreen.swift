@@ -36,7 +36,7 @@ private struct ReviewContent: View {
     private var stageWithNotes: some View {
         #if os(macOS)
             HStack(spacing: 0) {
-                ReviewStage(model: model, review: review)
+                MacReviewStage(model: model, review: review)
                 if review.showsNotes, let itemId = review.current?.itemId {
                     Rectangle().fill(Theme.hairline).frame(width: 1)
                     ItemView(model: model, itemId: itemId, isEmbedded: true)

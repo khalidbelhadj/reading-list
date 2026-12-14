@@ -16,7 +16,7 @@ public struct LinkChip: View {
 
     public var body: some View {
         HStack(spacing: 6) {
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 16 : 14)
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 20 : 14)
             Text(domain)
                 .textStyle(.small)
                 .lineLimit(1)
@@ -25,7 +25,7 @@ public struct LinkChip: View {
         }
         .foregroundStyle(Theme.foreground)
         .padding(.horizontal, 10)
-        .frame(height: Theme.isPhone ? 32 : 26)
+        .frame(height: Theme.isPhone ? 36 : 26)
         .background(Theme.fg(0.06), in: Capsule())
         .contentShape(Capsule())
         .accessibilityLabel("Link, \(domain)")

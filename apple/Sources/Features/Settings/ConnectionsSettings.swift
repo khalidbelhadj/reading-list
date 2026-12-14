@@ -19,7 +19,7 @@ public struct ConnectionsSettings: View {
     }
 
     public var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 24) {
             SettingsSection(
                 "Claude", footer: model.config?.isLocal == true ? "This is the local development server." : nil
             ) {

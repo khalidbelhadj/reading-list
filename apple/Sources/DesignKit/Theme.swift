@@ -110,7 +110,7 @@ public enum Theme {
 
     public static let menuRowHeight: CGFloat = 24
     /// A list row: dense on the Mac, a comfortable touch target on iPhone.
-    public static let listRowHeight: CGFloat = isPhone ? 52 : rowHeight
+    public static let listRowHeight: CGFloat = isPhone ? 56 : rowHeight
     /// The round icon buttons on iPhone (menu, compose, settings).
     public static let roundButtonSize: CGFloat = 48
     /// Where a list's text column starts, inside its row: every row, section

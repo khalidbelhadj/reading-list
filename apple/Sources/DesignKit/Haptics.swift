@@ -77,6 +77,14 @@ public enum Haptics {
         #endif
     }
 
+    /// An item is created from the New menu: a light impact.
+    public static func created() {
+        #if os(iOS)
+            light.impactOccurred()
+            light.prepare()
+        #endif
+    }
+
     /// An item is saved from the New sheet: a success notification.
     public static func saved() { succeed() }
 

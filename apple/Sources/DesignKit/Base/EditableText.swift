@@ -8,17 +8,23 @@ public struct EditableText: View {
     @Binding var text: String
     var placeholder = ""
     var multiline = false
+    /// Takes the keyboard when it appears.
+    var autofocus = false
+    /// Return: for a wrapping title, hands the caret on instead of adding a line.
+    var onReturn: (() -> Void)?
     var onCommit: (String) -> Void = { _ in }
     @State private var valueBeforeEdit = ""
     @FocusState private var focused: Bool
 
     public init(
-        text: Binding<String>, placeholder: String = "", multiline: Bool = false,
-        onCommit: @escaping (String) -> Void = { _ in }
+        text: Binding<String>, placeholder: String = "", multiline: Bool = false, autofocus: Bool = false,
+        onReturn: (() -> Void)? = nil, onCommit: @escaping (String) -> Void = { _ in }
     ) {
         _text = text
         self.placeholder = placeholder
         self.multiline = multiline
+        self.autofocus = autofocus
+        self.onReturn = onReturn
         self.onCommit = onCommit
     }
 
@@ -41,6 +47,28 @@ public struct EditableText: View {
                 focused = false
             }
         #endif
-        .onSubmit { if !multiline { focused = false } }
+        .onSubmit { returned() }
+        .onChange(of: text) { _, value in
+            // A multi-line field may insert the newline itself; treat it as Return.
+            if multiline, onReturn != nil, value.contains("\n") {
+                text = value.replacingOccurrences(of: "\n", with: "")
+                returned()
+            }
+        }
+        .task {
+            guard autofocus else { return }
+            // After the screen has settled, so the keyboard rises with the view.
+            try? await Task.sleep(for: .milliseconds(400))
+            focused = true
+        }
+    }
+
+    private func returned() {
+        if let onReturn {
+            focused = false
+            onReturn()
+        } else if !multiline {
+            focused = false
+        }
     }
 }

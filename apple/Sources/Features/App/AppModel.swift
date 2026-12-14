@@ -22,12 +22,20 @@ public final class AppModel {
     public let config: AppConfig?
     public let session: Session?
     public private(set) var library: Library?
-    public internal(set) var destination: Destination = .none
+    public internal(set) var destination: Destination = .none {
+        didSet { if oldValue != destination { discardUntouchedNote(leaving: oldValue) } }
+    }
     var backStack: [Destination] = []
     var forwardStack: [Destination] = []
 
     public var review: ReviewModel?
     public var isCapturing = false
+    /// iPhone: the New popover anchored to the panel's plus button.
+    public var isShowingNewMenu = false
+    /// Where the caret goes when the item just created opens (consumed by its view).
+    public var pendingFocus: PendingFocus?
+    /// The item made by "New note", until something is written in it or it is left.
+    @ObservationIgnored var freshNoteId: String?
     public var isShowingSettings = false
     /// The Settings tab to show when settings open (Mac Settings window).
     public var settingsTab: SettingsTab = .general
@@ -269,7 +277,19 @@ public final class AppModel {
         case "review": startDebugReview(revealed: route.argument == "revealed")
         case "deck": destination = .deck
         case "capture": isCapturing = true
-        case "panel": isPanelOpen = true
+        case "new-menu":
+            isPanelOpen = true
+            // A popover needs its anchor on screen first.
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                isShowingNewMenu = true
+            }
+        case "new-note": createNote()
+        case "panel":
+            isPanelOpen = true
+            #if DEBUG
+                if route.argument == "autoplay" { Task { await autoplayPanel() } }
+            #endif
         case "search":
             searchQuery = route.argument ?? ""
             isPanelOpen = true
@@ -289,6 +309,20 @@ public final class AppModel {
         }
     }
 }
+
+#if DEBUG
+    extension AppModel {
+        /// `-screen panel:autoplay`: opens and closes the panel slowly, for recording its motion.
+        func autoplayPanel() async {
+            while !Task.isCancelled {
+                isPanelOpen = false
+                try? await Task.sleep(for: .seconds(2))
+                isPanelOpen = true
+                try? await Task.sleep(for: .seconds(4))
+            }
+        }
+    }
+#endif
 
 enum DevUser {
     static let email = "dev@reading.local"

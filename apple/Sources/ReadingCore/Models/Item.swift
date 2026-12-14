@@ -50,7 +50,9 @@ public struct Item: Identifiable, Hashable, Codable, Sendable, FetchableRecord, 
         self.baseUpdatedAt = baseUpdatedAt
     }
 
-    public var displayTitle: String { title.isEmpty ? "Untitled" : title }
+    /// The title, else the link's host (a saved link whose page title has not
+    /// arrived yet), else "Untitled".
+    public var displayTitle: String { title.isEmpty ? (domain ?? "Untitled") : title }
 
     /// A title nobody wrote: empty, the placeholder, or the link's host.
     public var hasPlaceholderTitle: Bool {

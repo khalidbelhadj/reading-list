@@ -19,7 +19,7 @@ struct ItemListRow: View {
 
     var body: some View {
         ItemRow(
-            title: item.title, domain: item.domain ?? "", url: item.url, storedFaviconURL: item.faviconUrl,
+            title: item.displayTitle, domain: item.domain ?? "", url: item.url, storedFaviconURL: item.faviconUrl,
             starred: item.starred && showsStar && !Theme.isPhone, read: item.read,
             cardCount: Theme.isPhone ? 0 : cardCount,
             density: Theme.isPhone ? .single : density, selected: selected, snippet: snippet,

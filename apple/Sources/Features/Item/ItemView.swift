@@ -13,6 +13,9 @@ struct ItemView: View {
     @State private var title: String
     @State private var notes: String
     @State private var saveTask: Task<Void, Never>?
+    /// A new item opens with the caret in its title or its notes.
+    @State private var focusesTitle: Bool
+    @State private var notesFocusToken: Int
     @Environment(\.scenePhase) private var scenePhase
 
     init(model: AppModel, itemId: String, isEmbedded: Bool = false) {
@@ -22,6 +25,9 @@ struct ItemView: View {
         let item = model.library?.items.first { $0.id == itemId }
         _title = State(initialValue: item?.title ?? "")
         _notes = State(initialValue: item?.notes ?? "")
+        let pending = model.pendingFocus?.itemId == itemId ? model.pendingFocus?.field : nil
+        _focusesTitle = State(initialValue: pending == .title)
+        _notesFocusToken = State(initialValue: pending == .notes ? 1 : 0)
     }
 
     private var item: Item? { model.library?.items.first { $0.id == itemId } }
@@ -48,7 +54,8 @@ struct ItemView: View {
                 .padding(.top, topInset)
             NoteEditorView(
                 text: $notes, placeholder: "Write notes", onUploadImage: nil,
-                reveal: isEmbedded ? nil : model.reveal, contentInset: ReadingColumn.gutter
+                reveal: isEmbedded ? nil : model.reveal, contentInset: ReadingColumn.gutter,
+                focusToken: notesFocusToken
             )
             .padding(.top, 8)
             BacklinksFooter(model: model, itemId: item.id)
@@ -59,6 +66,7 @@ struct ItemView: View {
         #endif
         .frame(maxWidth: .infinity)
         .background(Theme.background)
+        .onAppear { if model.pendingFocus?.itemId == itemId { model.pendingFocus = nil } }
         .onChange(of: notes) { scheduleSave() }
         .onChange(of: item.notes) { _, stored in
             if saveTask == nil, let stored, stored != notes { notes = stored }
@@ -74,7 +82,8 @@ struct ItemView: View {
     private func header(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             EditableText(
-                text: $title, placeholder: "Untitled", multiline: true,
+                text: $title, placeholder: item.domain ?? "Untitled", multiline: true, autofocus: focusesTitle,
+                onReturn: { notesFocusToken += 1 },
                 onCommit: { model.rename(itemId, to: $0) }
             )
             .textStyle(Theme.isPhone ? .heading : .display, .semibold)

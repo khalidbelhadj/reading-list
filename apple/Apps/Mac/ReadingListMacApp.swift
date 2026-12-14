@@ -21,6 +21,7 @@ struct ReadingListMacApp: App {
                 }
             }
             .frame(minWidth: 820, minHeight: 560)
+            .transparentTitleBar()
             .preferredColorScheme(route.appearance)
         }
         .defaultSize(width: 1120, height: 760)

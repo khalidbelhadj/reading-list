@@ -1,0 +1,243 @@
+#if os(iOS)
+    import DesignKit
+    import ReadingCore
+    import SwiftUI
+
+    /// The iPhone's Flashcards screen: a title, one wide Review button with
+    /// the due count, a Due / All filter, then the cards grouped by the item
+    /// they came from. A card row is its question and a quiet due label; a
+    /// tap opens it in place to show the answer.
+    struct PhoneDeckView: View {
+        let model: AppModel
+        @State private var filter: Filter
+        @State private var expandedCardId: String?
+        /// Groups whose long list of cards is fully shown.
+        @State private var openedGroupIds: Set<String> = []
+
+        /// How many of a group's cards show before "Show more", so one big item does not bury the rest.
+        private static let cardLimit = 3
+
+        enum Filter: Hashable { case due, all }
+
+        init(model: AppModel) {
+            self.model = model
+            _filter = State(initialValue: model.dueCount > 0 ? .due : .all)
+        }
+
+        /// One item's cards, in the order they are shown.
+        private struct Group: Identifiable {
+            let id: String
+            let item: Item?
+            let cards: [Card]
+        }
+
+        private var groups: [Group] {
+            guard let library = model.library else { return [] }
+            let now = Date()
+            let dueIds = Set(
+                ReviewQueue(scope: .due, cards: library.cards, items: library.items, now: now).cards.map(\.id))
+            let shown = library.cards.filter { filter == .all || dueIds.contains($0.id) }
+            let items = Dictionary(uniqueKeysWithValues: library.items.map { ($0.id, $0) })
+            return Dictionary(grouping: shown, by: { $0.itemId ?? "" })
+                .map { id, cards in
+                    Group(id: id, item: items[id], cards: cards.sorted { $0.due < $1.due })
+                }
+                .sorted { ($0.cards.first?.due ?? .distantFuture) < ($1.cards.first?.due ?? .distantFuture) }
+        }
+
+        var body: some View {
+            let due = model.dueCount
+            let total = model.library?.cards.count ?? 0
+            let visible = groups
+            let shownCount = visible.reduce(0) { $0 + $1.cards.count }
+            List {
+                header(due: due, total: total, shown: shownCount)
+                if total == 0 {
+                    EmptyState(
+                        title: "No flashcards yet",
+                        description: "Select text in your notes and choose Make flashcard.", alignment: .start
+                    )
+                    .deckRow()
+                } else if visible.isEmpty {
+                    EmptyState(
+                        title: "Nothing due", description: "Switch to All to browse every card.", alignment: .start
+                    )
+                    .padding(.top, 24)
+                    .deckRow()
+                }
+                ForEach(Array(visible.enumerated()), id: \.element.id) { index, group in
+                    groupHeader(group).padding(.top, index == 0 ? 20 : 28).deckRow()
+                    let isOpen = openedGroupIds.contains(group.id)
+                    let shownCards = isOpen ? group.cards : Array(group.cards.prefix(Self.cardLimit))
+                    let hiddenCount = group.cards.count - shownCards.count
+                    ForEach(Array(shownCards.enumerated()), id: \.element.id) { position, card in
+                        cardRow(card, in: group, isLast: position == shownCards.count - 1 && hiddenCount == 0)
+                    }
+                    if hiddenCount > 0 { showMoreRow(group, hiddenCount) }
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .contentMargins(.top, 52, for: .scrollContent)
+            .contentMargins(.bottom, 32, for: .scrollContent)
+            .contentMargins(.horizontal, Theme.pageMargin, for: .scrollContent)
+            .background(Theme.background)
+            .accessibilityIdentifier("deck")
+        }
+
+        // MARK: Header
+
+        private func header(due: Int, total: Int, shown: Int) -> some View {
+            VStack(alignment: .leading, spacing: 16) {
+                LargeTitle("Flashcards")
+                if due > 0 {
+                    Button {
+                        model.startReview(scope: .due)
+                    } label: {
+                        Text(due == 1 ? "Review 1 card" : "Review \(due) cards").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.kit(.primary, .xl))
+                    .accessibilityIdentifier("deck-review")
+                } else if total > 0 {
+                    Text("Nothing due right now").textStyle(.body).foregroundStyle(Theme.mutedForeground)
+                }
+                if total > 0 {
+                    HStack {
+                        SegmentedControl(
+                            selection: $filter.animation(Theme.layoutMotion),
+                            options: [
+                                SegmentedOption(value: .due, label: "Due"), SegmentedOption(value: .all, label: "All"),
+                            ])
+                        Spacer(minLength: 0)
+                        Text(shown == 1 ? "1 card" : "\(shown) cards")
+                            .textStyle(.small).foregroundStyle(Theme.mutedForeground)
+                    }
+                }
+            }
+            .deckRow()
+        }
+
+        // MARK: Groups and cards
+
+        private func groupHeader(_ group: Group) -> some View {
+            Button {
+                if let item = group.item { model.openItem(item.id) }
+            } label: {
+                HStack(spacing: 12) {
+                    Favicon(url: group.item?.url ?? "", storedFaviconURL: group.item?.faviconUrl, size: 28)
+                    Text(group.item?.displayTitle ?? "Other cards")
+                        .textStyle(.body, .semibold)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Icon(.chevronRight, size: 16).foregroundStyle(Theme.mutedForeground)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("deck-group")
+        }
+
+        private func showMoreRow(_ group: Group, _ hiddenCount: Int) -> some View {
+            Button {
+                withAnimation(Theme.layoutMotion) { _ = openedGroupIds.insert(group.id) }
+            } label: {
+                Text("Show \(hiddenCount) more")
+                    .textStyle(.small, .medium)
+                    .foregroundStyle(Theme.mutedForeground)
+                    .padding(.leading, 40)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .deckRow()
+        }
+
+        private func cardRow(_ card: Card, in group: Group, isLast: Bool) -> some View {
+            let isExpanded = expandedCardId == card.id
+            let label = dueLabel(card)
+            return VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    MarkdownInline(text: card.front)
+                        .textStyle(.body)
+                        .foregroundStyle(Theme.foreground)
+                        .lineLimit(isExpanded ? nil : 2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(label).textStyle(.small).monospacedDigit().foregroundStyle(Theme.mutedForeground)
+                }
+                if isExpanded {
+                    MarkdownView(text: card.back, showsCards: false)
+                        .foregroundStyle(Theme.mutedForeground)
+                    if let itemId = card.itemId {
+                        TextLink("Open in notes", variant: .accent) { model.openItem(itemId) }
+                            .textStyle(.small, .medium)
+                            .frame(minHeight: 32)
+                    }
+                }
+            }
+            // The text column starts under the group's title, after its 28pt icon and 12pt gap.
+            .padding(.leading, 40)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation(Theme.layoutMotion) { expandedCardId = isExpanded ? nil : card.id }
+            }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("deck-card")
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(isLast ? .hidden : .visible, edges: .bottom)
+            .listRowSeparatorTint(Theme.fg(0.1))
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 40 }
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button(role: .destructive) {
+                    model.deleteCard(card)
+                } label: {
+                    SwipeLabel(.delete)
+                }
+                .tint(SwipeKind.delete.tint)
+            }
+            .contextMenu {
+                if let itemId = card.itemId {
+                    Button {
+                        model.openItem(itemId)
+                    } label: {
+                        MenuLabel("Open in notes", .fileText)
+                    }
+                    Button {
+                        model.startReview(scope: .item(itemId), cram: true)
+                    } label: {
+                        MenuLabel("Review this item's cards", .cards)
+                    }
+                }
+                Button(role: .destructive) {
+                    model.deleteCard(card)
+                } label: {
+                    MenuLabel("Delete card", .trash, destructive: true)
+                }
+            }
+        }
+
+        /// "Due" once it is due, else how long to wait: 5h, 3d, 2w, 4mo.
+        private func dueLabel(_ card: Card) -> String {
+            if card.state == .new { return "New" }
+            let seconds = card.due.timeIntervalSinceNow
+            if seconds <= 0 { return "Due" }
+            if seconds < 3600 { return "\(max(1, Int((seconds / 60).rounded())))m" }
+            if seconds < 86400 { return "\(Int((seconds / 3600).rounded()))h" }
+            let days = Int((seconds / 86400).rounded())
+            if days < 14 { return "\(days)d" }
+            if days < 60 { return "\(days / 7)w" }
+            if days < 365 { return "\(days / 30)mo" }
+            return "\(days / 365)y"
+        }
+    }
+
+    extension View {
+        fileprivate func deckRow() -> some View {
+            listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
+        }
+    }
+#endif

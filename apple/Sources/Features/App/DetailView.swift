@@ -13,7 +13,12 @@ public struct DetailView: View {
         Group {
             switch model.destination {
             case .item(let id): ItemView(model: model, itemId: id).id(id)
-            case .deck: DeckView(model: model, isScrolled: $isScrolled)
+            case .deck:
+                #if os(iOS)
+                    PhoneDeckView(model: model)
+                #else
+                    DeckView(model: model, isScrolled: $isScrolled)
+                #endif
             case .review: ReviewScreen(model: model)
             case .none: noSelection
             }

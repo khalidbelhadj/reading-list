@@ -80,7 +80,7 @@
                     active: model.destination == .deck || model.destination == .review
                 ) { model.showDeck() }
                 .accessibilityIdentifier("panel-flashcards")
-                .plainRow(height: 52)
+                .plainRow(height: 56)
                 if !starred.isEmpty {
                     CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
                         .padding(.horizontal, Theme.listInset)
@@ -138,7 +138,7 @@
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("panel-row")
-            .plainRow(height: snippet == nil ? 52 : 64)
+            .plainRow(height: snippet == nil ? 56 : 68)
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
                 Button {
                     model.toggleStar(item.id)
@@ -172,7 +172,12 @@
             } center: {
                 SearchField(text: $model.searchQuery, focusToken: model.searchFocusToken)
             } trailing: {
-                GlassIconButton(.plus, label: "New item", prominent: true) { model.isCapturing = true }
+                GlassIconButton(.plus, label: "New item", prominent: true) { model.isShowingNewMenu = true }
+                    .accessibilityIdentifier("panel-new")
+                    .popover(isPresented: $model.isShowingNewMenu, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom)
+                {
+                    NewItemMenu(model: model)
+                }
             }
         }
     }

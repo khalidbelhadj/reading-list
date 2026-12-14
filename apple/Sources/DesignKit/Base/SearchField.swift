@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A search field: magnifier, text, a clear button once there is text. On
-/// iPhone it is a 48pt glass capsule (it sits in the bottom bar between the
+/// iPhone it is a flat 48pt capsule (it sits in the bottom bar between the
 /// round buttons); on the Mac a quiet 28pt field in the Input register.
 public struct SearchField: View {
     @Binding var text: String
@@ -22,7 +22,7 @@ public struct SearchField: View {
 
     public var body: some View {
         HStack(spacing: 8) {
-            Icon(.search, size: Theme.isPhone ? 18 : 14)
+            Icon(.search, size: Theme.isPhone ? 22 : 14)
                 .foregroundStyle(Theme.mutedForeground)
             TextField(text: $text, prompt: Text(placeholder).foregroundStyle(Theme.mutedForeground)) {
                 Text(placeholder)
@@ -38,7 +38,7 @@ public struct SearchField: View {
                 Button {
                     text = ""
                 } label: {
-                    Icon(.x, size: Theme.isPhone ? 16 : 12)
+                    Icon(.x, size: Theme.isPhone ? 20 : 12)
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.mutedForeground)
@@ -54,7 +54,7 @@ public struct SearchField: View {
 private struct SearchFieldBackground: ViewModifier {
     func body(content: Content) -> some View {
         if Theme.isPhone {
-            content.glassEffect(.regular.interactive(), in: Capsule())
+            content.background(Theme.fg(0.06), in: Capsule())
         } else {
             content.background(Theme.fg(0.05), in: Theme.controlShape)
         }

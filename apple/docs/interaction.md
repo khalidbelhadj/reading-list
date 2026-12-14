@@ -10,10 +10,13 @@ gestures; the Mac app around the keyboard. Both share screens from
 
 Modelled on the Claude iPhone app.
 
-- The panel slides in from the left and pushes the item view aside (the item
-  view stays partly visible, dimmed, with rounded corners). A swipe from the
-  left edge anywhere opens it; a swipe left or a tap on the visible item view
-  closes it.
+- The panel is a page that already lives to the left of the item view; opening
+  pans across one canvas. The item view keeps its size and slides right by the
+  panel's width (a hairline shadow on its edge, no scaling, no rounded card),
+  and the panel drifts in with it from about 30% to the left. A swipe from the
+  left edge anywhere opens it, tracking the finger one to one and settling
+  with its velocity; a swipe left or a tap on the visible strip of the item
+  view closes it. With Reduce Motion the panel fades in instead.
 - Top: the app title, large, left aligned.
 - **Flashcards** row near the top, with the due count, opens the deck and
   review.
@@ -26,10 +29,12 @@ Modelled on the Claude iPhone app.
 
 ### Rows in the panel
 
-- One line each: favicon (about 24pt) and the title, cut with an ellipsis.
+- One line each: favicon (28pt) and the title, cut with an ellipsis.
   Never wrapped, no second line (a search match may add one truncated
-  snippet line). Rows are at least 48pt tall and every tap target is at
-  least 44pt.
+  snippet line). Rows are 56pt tall (68pt with a search snippet) and every
+  tap target is at least 44pt. Row glyphs are 26 to 28pt, the link chip's
+  favicon in the item view 20pt, and the round header and bottom bar buttons
+  carry glyphs of about 23pt.
 - **Swipe right:** star or unstar (gold fill, light haptic).
 - **Swipe left:** mark read or unread; a full swipe left deletes, with an
   Undo notice for a few seconds.
@@ -54,18 +59,45 @@ Modelled on the Claude iPhone app.
 
 ### Capture
 
-- The New button opens a short sheet: if the clipboard holds a link, a chip
-  offers it ("Paste link from clipboard: example.com"); otherwise a link field
-  and a notes field. Save creates the item at once (it is local) and opens it.
-  The title fills in when the server has fetched it.
-- Later: a share extension, a Control Center control and App Intents for the
-  same sheet (see Widgets).
+The New button is not a form. It opens a small popover anchored to it with
+two choices:
+
+- **Paste**, enabled when the clipboard probably holds a web link (checked
+  without reading it, so there is no paste prompt). It is the system's paste
+  control, so tapping it reads the clipboard without the "Allow Paste"
+  prompt; the cost is that its label is the system's and the host cannot be
+  shown beforehand. It creates the item at once (local first) and opens it
+  with the caret in the notes. The title stays empty locally and shows as the
+  host until the server has fetched the page title; a title typed meanwhile
+  is a pending edit that goes out after the create, so it is never overwritten.
+- **New note** creates an empty item at once and opens it with the title
+  focused and the keyboard up. Return in the title moves the caret to the
+  notes.
+
+A light haptic marks the create. A New note item left completely empty (no
+title, no link, no notes) when you navigate away is deleted silently, so
+nothing litters the list. There is no long press shortcut on New: reading the
+clipboard without the paste control would raise the system prompt.
+
+`CaptureSheet` remains for the Mac overlay, deep links and intents. The model
+methods `createNote()` and `createFromLink(_:)` are shared, so the Mac can
+adopt the same flow. Later: a share extension and a Control Center control.
 
 ### Flashcards
 
-- The deck: every card grouped by item, each row showing the front and when
-  it is next due. Swipe left deletes a card (removes its block from the
-  notes, with Undo). Tap opens the card sheet.
+- The deck: the title, one full-width **Review** button with the due count
+  ("Review 103 cards"), a small Due / All filter with the count shown, then the
+  cards grouped by the item they came from. A group header is the item's
+  favicon (28pt) and title on one line, semibold; tapping it opens the item.
+  Under it, the item's cards: the question (up to two lines, markdown
+  rendered) and a quiet due label on the right ("Due", "3d", "2w", "New").
+  Groups are spaced generously, cards within a group tightly, with hairline
+  separators inset to the text. A group shows its first three cards, then
+  "Show N more".
+- Tap a card to open it in place: the answer appears beneath, muted, with an
+  "Open in notes" link; tap again to close. Long press: Open in notes, Review
+  this item's cards, Delete. Swipe left deletes the card (removes its block
+  from the notes, with Undo).
 - **Review** is a card stack: the current card on top, the next two
   peeking out beneath it, slightly smaller and offset, so it reads as a deck.
   Cards are clean surfaces with generous padding and the content font; the
@@ -102,7 +134,7 @@ something. These are all of them:
 | A card is rated (swipe or button) | Again: rigid impact; Hard, Good, Easy: light impact, Easy slightly stronger |
 | Review finished | success notification |
 | A card is made in the notes | medium impact |
-| An item is saved from the New sheet | success notification |
+| An item is created from the New menu | light impact |
 | Star, mark read (swipe or menu) | light impact |
 | A full swipe that deletes | warning notification |
 

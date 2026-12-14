@@ -73,7 +73,7 @@ public struct ItemRow: View {
         .foregroundStyle(Theme.foreground)
         .padding(.horizontal, Theme.isPhone ? 12 : 8)
         .padding(.vertical, verticalPadding)
-        .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 52 : nil)
+        .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 56 : nil)
         .background(selected ? Theme.fg(0.07) : hovering ? Theme.fg(0.05) : .clear, in: Theme.controlShape)
         // A read item only has a quieter title (still AA): the favicon and the row keep full strength.
         .contentShape(Theme.controlShape)
@@ -107,11 +107,11 @@ public struct ItemRow: View {
     private var leading: some View {
         switch density {
         case .compact:
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 20 : 14)
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 14)
         case .comfortable:
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 24 : 18)
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 18)
         case .single:
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: 24)
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 24)
         case .preview:
             ItemThumbnail(url: url, title: title)
         }

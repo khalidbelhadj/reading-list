@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A titled group of settings rows on a quiet card, with hairlines between
-/// the rows and an optional footnote. Looks right in a macOS Settings tab
-/// and in an iPhone sheet: the card takes the width it is given.
+/// A titled group of settings rows with hairlines between them and an
+/// optional footnote. On iPhone the group is a quiet card; on the Mac it is
+/// flat: the rows sit on the window, divided by hairlines inset to the text.
 public struct SettingsSection<Content: View>: View {
     var title: String?
     var footer: String?
@@ -14,31 +14,42 @@ public struct SettingsSection<Content: View>: View {
         self.content = content
     }
 
+    #if os(macOS)
+        private let inset: CGFloat = 12
+        private let hairlineTrailing: CGFloat = 12
+    #else
+        private let inset: CGFloat = 4
+        private let hairlineTrailing: CGFloat = 0
+    #endif
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if let title {
                 Text(title)
                     .textStyle(.small, .medium)
                     .foregroundStyle(Theme.mutedForeground)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, inset)
             }
             Group(subviews: content()) { subviews in
                 VStack(spacing: 0) {
                     ForEach(subviews.indices, id: \.self) { index in
                         if index > 0 {
-                            Rectangle().fill(Theme.hairline).frame(height: 1).padding(.leading, 12)
+                            Rectangle().fill(Theme.hairline).frame(height: 1).padding(.leading, 12).padding(
+                                .trailing, hairlineTrailing)
                         }
                         subviews[index]
                     }
                 }
             }
-            .background(Theme.card, in: Theme.controlShape)
-            .overlay(Theme.controlShape.strokeBorder(Theme.hairline, lineWidth: 1))
+            #if os(iOS)
+                .background(Theme.card, in: Theme.controlShape)
+                .overlay(Theme.controlShape.strokeBorder(Theme.hairline, lineWidth: 1))
+            #endif
             if let footer {
                 Text(footer)
                     .textStyle(.small)
                     .foregroundStyle(Theme.mutedForeground)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, inset)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

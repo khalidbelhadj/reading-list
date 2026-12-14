@@ -58,6 +58,11 @@ public final class ReviewModel {
         return (live.front, live.back)
     }
 
+    /// Where the card's item lives, for its favicon.
+    func faviconSource(for card: Card) -> (url: String, stored: String?)? {
+        card.itemId.flatMap { id in library.items.first { $0.id == id } }.map { ($0.url, $0.faviconUrl) }
+    }
+
     /// The card after the current one, as the deck shows it beneath.
     var upcoming: (front: String, back: String, itemTitle: String)? {
         guard remaining.count > 1 else { return nil }

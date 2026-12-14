@@ -2,16 +2,29 @@ import DesignKit
 import Features
 import SwiftUI
 
-/// The iPhone shell, modelled on the Claude app: the side panel sits under
-/// the item view, and opening it pushes the item view aside, dimmed, with
-/// rounded corners. An edge swipe opens it; a swipe left or a tap on the
-/// visible item view closes it.
+/// The iPhone shell, modelled on the Claude app: the panel is a page that
+/// already lives to the left of the item view, and opening it pans across
+/// one wide canvas. The item view keeps its size and slides right by the
+/// panel's width; the panel moves with it, starting a little to the left and
+/// settling. An edge swipe opens it, tracking the finger one to one; a swipe
+/// left or a tap on the visible strip of the item view closes it.
 struct PhoneShell: View {
     @Bindable var model: AppModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var dragX: CGFloat = 0
 
     private static let peek: CGFloat = 64
-    private static let spring = Animation.spring(duration: 0.32, bounce: 0)
+    /// How far left of its resting place the closed panel waits, as a share of its width.
+    private static let parallax: CGFloat = 0.3
+
+    private var spring: Animation {
+        #if DEBUG
+            if model.route.name == "panel", model.route.argument == "autoplay" {
+                return .spring(duration: 2.4, bounce: 0)
+            }
+        #endif
+        return reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.38, bounce: 0)
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -23,24 +36,25 @@ struct PhoneShell: View {
                     .padding(.bottom, Self.windowInsets.bottom)
                     .frame(width: panelWidth)
                     .frame(maxHeight: .infinity)
-                    .offset(x: -40 * (1 - progress))
-                    .opacity(0.4 + 0.6 * progress)
+                    .offset(x: reduceMotion ? 0 : -Self.parallax * panelWidth * (1 - progress))
+                    .opacity(reduceMotion ? progress : 1)
                 main(progress: progress)
                     .padding(.top, Self.windowInsets.top)
                     .padding(.bottom, Self.windowInsets.bottom)
                     .frame(width: geometry.size.width)
                     .frame(maxHeight: .infinity)
                     .background(pageColor)
-                    .clipShape(Theme.shape(36 * progress))
-                    // The item view steps back: slightly smaller, dimmed, rounded, a soft shadow.
-                    .scaleEffect(1 - 0.06 * progress, anchor: .trailing)
-                    .shadow(color: .black.opacity(0.2 * progress), radius: 24, x: -4)
+                    // The seam is a single hairline, no shadow.
+                    .overlay(alignment: .leading) {
+                        Theme.fg(0.08).frame(width: 1).opacity(progress)
+                    }
                     .overlay { if progress > 0.01 { closeLayer(progress: progress, panelWidth: panelWidth) } }
-                    .offset(x: progress * panelWidth)
-                if !model.isPanelOpen { edgeStrip }
+                    // Reduce Motion: the panel fades in beneath instead of the page sliding.
+                    .offset(x: (reduceMotion ? (progress > 0.5 ? 1 : 0) : progress) * panelWidth)
+                if !model.isPanelOpen { edgeStrip(panelWidth: panelWidth) }
             }
-            .animation(Self.spring, value: model.isPanelOpen)
-            .animation(Self.spring, value: dragX == 0)
+            .animation(spring, value: model.isPanelOpen)
+            .animation(spring, value: dragX == 0)
         }
         .ignoresSafeArea(.container)
         .background(pageColor)
@@ -69,20 +83,20 @@ struct PhoneShell: View {
     /// While the panel is open the item view is a dimmed, inert surface:
     /// a tap or a swipe left brings it back.
     private func closeLayer(progress: CGFloat, panelWidth: CGFloat) -> some View {
-        Theme.foreground.opacity(0.22 * progress)
+        Theme.foreground.opacity(0.04 * progress)
             .contentShape(Rectangle())
             .onTapGesture { model.isPanelOpen = false }
             .gesture(
                 DragGesture(minimumDistance: 8)
                     .updating($dragX) { value, state, _ in state = min(0, value.translation.width) }
                     .onEnded { value in
-                        if value.translation.width < -60 || value.predictedEndTranslation.width < -panelWidth / 2 {
+                        if value.predictedEndTranslation.width < -panelWidth / 2 {
                             model.isPanelOpen = false
                         }
                     })
     }
 
-    private var edgeStrip: some View {
+    private func edgeStrip(panelWidth: CGFloat) -> some View {
         Color.clear
             .frame(width: 24)
             .frame(maxHeight: .infinity)
@@ -91,7 +105,7 @@ struct PhoneShell: View {
                 DragGesture(minimumDistance: 6)
                     .updating($dragX) { value, state, _ in state = max(0, value.translation.width) }
                     .onEnded { value in
-                        if value.translation.width > 60 || value.predictedEndTranslation.width > 200 {
+                        if value.predictedEndTranslation.width > panelWidth / 2 {
                             model.isPanelOpen = true
                         }
                     })
