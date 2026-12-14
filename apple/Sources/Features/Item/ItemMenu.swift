@@ -16,14 +16,15 @@ public struct ItemMenu: View {
                 #if os(iOS)
                     RoundGlassLabel(.dots)
                 #else
-                    Icon(.dots).foregroundStyle(Theme.mutedForeground)
+                    Icon(.dots)
                 #endif
             }
             #if os(iOS)
                 .buttonStyle(.plain)
             #else
                 .menuStyle(.button)
-                .buttonStyle(.plain)
+                // The ghost icon button: it answers the pointer before the click.
+                .buttonStyle(.kit(.ghost, .iconMd))
                 .menuIndicator(.hidden)
             #endif
             .accessibilityLabel("Item menu")

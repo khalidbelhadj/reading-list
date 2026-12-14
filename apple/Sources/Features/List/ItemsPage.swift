@@ -169,12 +169,17 @@ struct ItemsPage: View {
             #if os(iOS)
                 RoundGlassLabel(.arrowsSort)
             #else
-                Icon(.arrowsSort).foregroundStyle(Theme.mutedForeground)
+                Icon(.arrowsSort)
             #endif
         }
-        // A plain button style, or the toolbar draws its own empty label.
+        // A button style of our own, or the toolbar draws its own empty label.
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        #if os(iOS)
+            .buttonStyle(.plain)
+        #else
+            // The ghost icon button: it answers the pointer before the click.
+            .buttonStyle(.kit(.ghost, .iconMd))
+        #endif
         .menuIndicator(.hidden)
         .accessibilityLabel("Group and sort")
         .help("Group and sort")

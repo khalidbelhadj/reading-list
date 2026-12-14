@@ -20,12 +20,23 @@ struct MacShell: View {
         NavigationSplitView(columnVisibility: columns) {
             SidebarView(model: model)
                 .toolbar(removing: .sidebarToggle)
-                .overlay(alignment: .top) {
-                    sidebarBar
-                        .frame(height: Self.titleBarHeight)
-                        .padding(.leading, Self.trafficLightsWidth)
-                        .padding(.trailing, 10)
-                        .ignoresSafeArea(.container, edges: .top)
+                // Real toolbar items, not views drawn over the title bar: there the
+                // title bar takes the click as the start of a window drag.
+                .toolbar {
+                    // Automatic keeps them in the sidebar's part of the bar; navigation would move them to the page's.
+                    ToolbarItemGroup {
+                        sidebarToggle
+                        backButton
+                        forwardButton
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                    ToolbarSpacer(.flexible)
+                    ToolbarItem {
+                        barButton(.search, "Search notes and cards", enabled: true) {
+                            model.palette = PaletteRequest(mode: .search)
+                        }
+                    }
+                    .sharedBackgroundVisibility(.hidden)
                 }
                 .navigationSplitViewColumnWidth(min: 250, ideal: 280, max: 400)
         } detail: {
@@ -68,25 +79,6 @@ struct MacShell: View {
         }
     }
 
-    /// The title bar's height and where the traffic lights end, so the
-    /// sidebar toggle sits on their line just after them.
-    private static let titleBarHeight: CGFloat = 52
-    private static let trafficLightsWidth: CGFloat = 84
-
-    /// On the traffic lights' line: the toggle and history after them, search at the far end.
-    /// New is the first pinned row of the sidebar.
-    private var sidebarBar: some View {
-        HStack(spacing: 6) {
-            sidebarToggle
-            backButton
-            forwardButton
-            Spacer(minLength: 0)
-            barButton(.search, "Search notes and cards", enabled: true) {
-                model.palette = PaletteRequest(mode: .search)
-            }
-        }
-    }
-
     private var sidebarToggle: some View {
         barButton(.layoutSidebar, "Toggle sidebar", enabled: true) {
             withAnimation(.smooth(duration: 0.25)) { model.isSidebarVisible.toggle() }
@@ -104,9 +96,9 @@ struct MacShell: View {
     private func barButton(_ icon: TablerIcon, _ label: String, enabled: Bool, action: @escaping () -> Void)
         -> some View
     {
-        Button(action: action) { Icon(icon).frame(width: 24, height: 24).contentShape(Rectangle()) }
-            .buttonStyle(.plain)
-            .foregroundStyle(enabled ? Theme.mutedForeground : Theme.mutedForeground.opacity(0.4))
+        Button(action: action) { Icon(icon) }
+            // Ghost: the glyph darkens and a soft fill shows on hover.
+            .buttonStyle(.kit(.ghost, .iconMd))
             .disabled(!enabled)
             .accessibilityLabel(label)
             .tooltip(label)
