@@ -16,33 +16,42 @@ import os
 /// Still pictures of web pages, for the link preview under an item's title.
 /// A page is loaded once in an offscreen web view at a desktop window's
 /// size and photographed; the picture is kept on disk, so it is there at
-/// once the next time. Owned by the app model.
+/// once the next time. A picture over an hour old is taken again in the
+/// background and replaced only if that works. Owned by the app model.
 @MainActor
 @Observable
 final class PageSnapshots {
     private(set) var phases: [String: LinkPreviewPhase] = [:]
     @ObservationIgnored private var jobs: [String: SnapshotJob] = [:]
+    /// When each page was last photographed, or a retake last tried.
+    @ObservationIgnored private var takenAt: [String: Date] = [:]
+    private static let freshFor: TimeInterval = 60 * 60
     private static let log = Logger(subsystem: "ReadingList", category: "PageSnapshots")
 
     func phase(for url: String) -> LinkPreviewPhase { phases[url] ?? .loading }
 
-    /// Starts taking the page's picture, unless it is taken or being taken.
+    /// Shows the stored picture and takes a new one when there is none or
+    /// it is over an hour old, unless one is being taken.
     func load(_ url: String) {
-        guard phases[url] == nil else { return }
+        guard jobs[url] == nil else { return }
         guard let pageURL = URL(string: url), ["http", "https"].contains(pageURL.scheme?.lowercased() ?? "") else {
             phases[url] = .failed
             return
         }
-        if let image = Self.stored(for: url) {
+        if phases[url] == nil, let (image, date) = Self.stored(for: url) {
             phases[url] = .ready(Image(snapshot: image))
-            return
+            takenAt[url] = date
         }
-        phases[url] = .loading
+        if let taken = takenAt[url], Date.now.timeIntervalSince(taken) < Self.freshFor { return }
+        takenAt[url] = .now
+        if phases[url] == nil { phases[url] = .loading }
         let job = SnapshotJob(url: pageURL) { [weak self] image in
             guard let self else { return }
             jobs[url] = nil
             guard let image else {
                 Self.log.info("No picture of \(url, privacy: .private)")
+                // A picture already shown stays; only a page never photographed fails.
+                if case .ready = phases[url] { return }
                 phases[url] = .failed
                 return
             }
@@ -67,9 +76,11 @@ final class PageSnapshots {
         return folder.appending(path: "\(digest).jpg")
     }
 
-    private static func stored(for url: String) -> SnapshotImage? {
-        guard let data = try? Data(contentsOf: file(for: url)) else { return nil }
-        return SnapshotImage(data: data)
+    private static func stored(for url: String) -> (SnapshotImage, Date)? {
+        let file = file(for: url)
+        guard let data = try? Data(contentsOf: file), let image = SnapshotImage(data: data) else { return nil }
+        let date = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        return (image, date ?? .distantPast)
     }
 
     private static func store(_ image: SnapshotImage, for url: String) {

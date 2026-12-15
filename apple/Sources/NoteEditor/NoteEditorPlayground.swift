@@ -17,7 +17,8 @@ public struct NoteEditorPlayground: View {
             variant == "empty"
             ? ""
             : variant == "fence"
-                ? Self.shortSample + "\n\n```java" : (variant ?? "").hasPrefix("card") ? Self.shortSample : Self.sample
+                ? Self.shortSample + "\n\n```java"
+                : variant == "card-made" || variant == "card-empty" ? Self.shortSample : Self.sample
         let source = sample as NSString
         _text = State(initialValue: sample)
         switch variant {

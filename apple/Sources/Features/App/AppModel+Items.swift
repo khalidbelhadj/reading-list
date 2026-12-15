@@ -33,10 +33,22 @@ extension AppModel {
     public func openLink(_ item: Item) {
         guard let url = URL(string: item.url), !item.url.isEmpty else { return }
         #if os(iOS)
+            // A video plays better in the YouTube app; without the app it opens here like any link.
+            if Self.isYouTube(url) {
+                Platform.openInClaimingApp(url) { [weak self] opened in
+                    if !opened { self?.browserLink = url }
+                }
+                return
+            }
             browserLink = url
         #else
             Platform.open(url)
         #endif
+    }
+
+    static func isYouTube(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        return host == "youtu.be" || host == "youtube.com" || host.hasSuffix(".youtube.com")
     }
 
     public func copyLink(_ item: Item) {
