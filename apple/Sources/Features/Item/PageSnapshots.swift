@@ -45,6 +45,18 @@ final class PageSnapshots {
         if let taken = takenAt[url], Date.now.timeIntervalSince(taken) < Self.freshFor { return }
         takenAt[url] = .now
         if phases[url] == nil { phases[url] = .loading }
+        Task { [weak self] in
+            // Making the web view holds the main thread for a tenth of a second
+            // or more. Opening an item never photographed played its slide in
+            // a few frames; after the slide, the pause goes unseen.
+            try? await Task.sleep(for: Self.startDelay)
+            self?.photograph(pageURL, for: url)
+        }
+    }
+
+    private static let startDelay = Duration.milliseconds(500)
+
+    private func photograph(_ pageURL: URL, for url: String) {
         let job = SnapshotJob(url: pageURL) { [weak self] image in
             guard let self else { return }
             jobs[url] = nil
