@@ -19,7 +19,8 @@ public struct RootView<Shell: View>: View {
         screen
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.background)
-            .overlay { NotificationHost() }
+            // No toasts on iPhone: failures are logged and the screen speaks for itself.
+            .overlay { if !Theme.isPhone { NotificationHost() } }
             .preferredColorScheme(model.route.appearance ?? colorScheme)
             .onOpenURL { model.open($0) }
             .onChange(of: model.phase, initial: true) { if model.phase == .ready { model.enterReady() } }

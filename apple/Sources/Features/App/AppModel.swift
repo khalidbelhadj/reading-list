@@ -34,8 +34,6 @@ public final class AppModel {
 
     public var review: ReviewModel?
     public var isCapturing = false
-    /// iPhone: the New popover anchored to the panel's plus button.
-    public var isShowingNewMenu = false
     /// Where the caret goes when the item just created opens (consumed by its view).
     public var pendingFocus: PendingFocus?
     /// The item made by "New note", until something is written in it or it is left.
@@ -326,11 +324,6 @@ public final class AppModel {
         case "capture": isCapturing = true
         case "new-menu":
             isPanelOpen = true
-            // A popover needs its anchor on screen first.
-            Task {
-                try? await Task.sleep(for: .seconds(1))
-                isShowingNewMenu = true
-            }
         case "new-note": createNote()
         case "panel":
             isPanelOpen = true

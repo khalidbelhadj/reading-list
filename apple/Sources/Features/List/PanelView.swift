@@ -221,14 +221,18 @@
                     GlassIconButton(.x, label: "Close search") { model.endSearch() }
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
-                    GlassIconButton(.plus, label: "New item", prominent: true) { model.isShowingNewMenu = true }
-                        .accessibilityIdentifier("panel-new")
-                        .popover(
-                            isPresented: $model.isShowingNewMenu, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom
-                        ) {
-                            NewItemMenu(model: model)
+                    // A plain system menu: paste a link, or start a note.
+                    Menu {
+                        Button("Paste link", systemImage: "doc.on.clipboard") {
+                            if let link = Platform.clipboardLink() { model.createFromLink(link) }
                         }
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        Button("New note", systemImage: "square.and.pencil") { model.createNote() }
+                    } label: {
+                        RoundGlassLabel(.plus, prominent: true)
+                    }
+                    .accessibilityLabel("New item")
+                    .accessibilityIdentifier("panel-new")
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
             .padding(.horizontal, 16)

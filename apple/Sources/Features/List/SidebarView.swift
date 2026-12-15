@@ -170,7 +170,19 @@
         /// The main pages and New, as on the web.
         private var pinned: some View {
             VStack(spacing: 2) {
-                SidebarRow(icon: .circlePlus, label: "New item") { model.createNote() }
+                SidebarRow(icon: .circlePlus, label: "New item", action: model.createNote) { hovering in
+                    // As on the web: on hover, a link on the clipboard can be added in one click.
+                    if hovering, let link = Platform.clipboardLink() {
+                        Button {
+                            model.createFromLink(link)
+                        } label: {
+                            Icon(.clipboard, size: 14)
+                        }
+                        .buttonStyle(.kit(.ghost, .iconSm))
+                        .tooltip("Add from clipboard")
+                        .accessibilityLabel("Add from clipboard")
+                    }
+                }
                 SidebarRow(icon: .list, label: "All items", active: model.destination == .items) {
                     cursor = "items"
                     listFocused = true

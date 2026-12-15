@@ -14,7 +14,6 @@ extension AppModel {
     /// is left completely empty it is deleted again, so nothing litters the list.
     public func createNote() {
         guard let library else { return }
-        isShowingNewMenu = false
         let id = library.createItem(url: "")
         freshNoteId = id
         pendingFocus = PendingFocus(itemId: id, field: .title)
@@ -28,7 +27,6 @@ extension AppModel {
     /// typed meanwhile is a pending edit that goes out after the create.
     public func createFromLink(_ link: URL) {
         guard let library else { return }
-        isShowingNewMenu = false
         let id = library.createItem(url: link.absoluteString)
         pendingFocus = PendingFocus(itemId: id, field: .notes)
         Haptics.created()
