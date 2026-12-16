@@ -103,7 +103,9 @@ struct PhoneShell: View {
             HStack {
                 GlassIconButton(.layoutSidebar, label: "Open the list") { model.isPanelOpen = true }
                 Spacer()
-                ItemMenu(model: model)
+                // A new identity once the panel starts to open: the menu's button leaves, and the open
+                // menu goes with it rather than hanging over the panel.
+                ItemMenu(model: model).id(model.isPanelOpen || dragX != 0)
             }
             .padding(.horizontal, 16)
         }
