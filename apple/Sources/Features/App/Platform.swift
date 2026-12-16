@@ -74,15 +74,6 @@ enum Platform {
         #endif
     }
 
-    #if os(iOS)
-        /// Opens a web link in the app that claims it as a universal link
-        /// (YouTube's app for youtube.com); false when no app does.
-        static func openInClaimingApp(_ url: URL, completion: @escaping @MainActor (Bool) -> Void) {
-            UIApplication.shared.open(url, options: [.universalLinksOnly: true]) { success in
-                Task { @MainActor in completion(success) }
-            }
-        }
-    #endif
 }
 
 /// Turns what was typed or pasted into a link to save.

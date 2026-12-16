@@ -67,8 +67,6 @@ public final class AppModel {
     public private(set) var pageFocusToken = 0
     /// An item waiting for the delete confirmation.
     public var deleteRequest: String?
-    /// iPhone: a link to show in the in-app browser.
-    public var browserLink: URL?
 
     @ObservationIgnored private var openedUserId: String?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?

@@ -147,28 +147,7 @@
             .onAppear { model.rowAppeared(item) }
             .accessibilityIdentifier("panel-row")
             .plainRow(height: snippet == nil ? 40 : 54)
-            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                Button {
-                    model.toggleStar(item.id)
-                } label: {
-                    SwipeLabel(.star(isStarred: item.starred))
-                }
-                .tint(SwipeKind.star(isStarred: item.starred).tint)
-            }
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button(role: .destructive) {
-                    model.delete(item.id)
-                } label: {
-                    SwipeLabel(.delete)
-                }
-                .tint(SwipeKind.delete.tint)
-                Button {
-                    model.toggleRead(item.id)
-                } label: {
-                    SwipeLabel(.read(isRead: item.read))
-                }
-                .tint(SwipeKind.read(isRead: item.read).tint)
-            }
+            .itemSwipeActions(model: model, item: item)
             .itemContextMenu(model: model, item: item)
         }
 

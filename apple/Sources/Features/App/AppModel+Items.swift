@@ -32,18 +32,9 @@ extension AppModel {
 
     public func openLink(_ item: Item) {
         guard let url = URL(string: item.url), !item.url.isEmpty else { return }
-        #if os(iOS)
-            // A video plays better in the YouTube app; without the app it opens here like any link.
-            if isYouTubeLink(url) {
-                Platform.openInClaimingApp(url) { [weak self] opened in
-                    if !opened { self?.browserLink = url }
-                }
-                return
-            }
-            browserLink = url
-        #else
-            Platform.open(url)
-        #endif
+        // Straight out to the system: on iPhone the app that claims the link
+        // (YouTube's for a video), else the default browser.
+        Platform.open(url)
     }
 
     /// A row came into view: its preview is fetched ahead while previews are open.
