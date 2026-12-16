@@ -31,6 +31,7 @@ struct SidebarItemRow: View {
             }
         }
         .onHover { hovering = $0 }
+        .onAppear { model.rowAppeared(item) }
         .animation(Theme.stateMotion, value: hovering)
         .itemContextMenu(model: model, item: item)
     }

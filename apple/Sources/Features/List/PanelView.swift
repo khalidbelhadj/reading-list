@@ -144,6 +144,7 @@
                     snippetSource: source, highlight: highlight)
             }
             .buttonStyle(.plain)
+            .onAppear { model.rowAppeared(item) }
             .accessibilityIdentifier("panel-row")
             .plainRow(height: snippet == nil ? 40 : 54)
             .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -198,9 +199,12 @@
                 } label: {
                     Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                 }
+                .menuActionDismissBehavior(.enabled)
             } label: {
                 RoundGlassLabel(.settings)
             }
+            // Settings stay open while choosing; a tap away closes them.
+            .menuActionDismissBehavior(.disabled)
             .menuStyle(.button)
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")

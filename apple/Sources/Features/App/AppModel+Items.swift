@@ -46,6 +46,11 @@ extension AppModel {
         #endif
     }
 
+    /// A row came into view: its preview is fetched ahead while previews are open.
+    func rowAppeared(_ item: Item) {
+        if isLinkPreviewOpen { pageSnapshots.prefetch(item.url) }
+    }
+
     public func copyLink(_ item: Item) {
         guard !item.url.isEmpty else { return }
         Platform.copy(item.url)

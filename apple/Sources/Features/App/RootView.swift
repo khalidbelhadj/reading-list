@@ -21,7 +21,6 @@ public struct RootView<Shell: View>: View {
             .background(Theme.background)
             // No toasts on iPhone: failures are logged and the screen speaks for itself.
             .overlay { if !Theme.isPhone { NotificationHost() } }
-            .preferredColorScheme(model.route.appearance ?? colorScheme)
             .onOpenURL { model.open($0) }
             .onChange(of: model.phase, initial: true) { if model.phase == .ready { model.enterReady() } }
             .onChange(of: model.library?.settings.sounds, initial: true) {
@@ -64,14 +63,6 @@ public struct RootView<Shell: View>: View {
         case (_, .signedOut): WelcomeView(model: model)
         case (_, .firstSync): FirstSyncView()
         case (_, .ready): shell()
-        }
-    }
-
-    private var colorScheme: ColorScheme? {
-        switch model.library?.settings.theme {
-        case .light: .light
-        case .dark: .dark
-        default: nil
         }
     }
 }

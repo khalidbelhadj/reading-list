@@ -30,6 +30,15 @@ final class PageSnapshots {
 
     func phase(for url: String) -> LinkPreviewPhase { phases[url] ?? .loading }
 
+    /// A YouTube row came into view: fetch its thumbnail now, so opening it
+    /// slides in with the picture rather than an empty surface that fills in
+    /// after. Only videos: a page picture needs a web view, too costly to
+    /// make for rows that may never be opened.
+    func prefetch(_ url: String) {
+        guard phases[url] == nil, !youtubeThumbnailURLs(url).isEmpty else { return }
+        load(url)
+    }
+
     /// Shows the stored picture and takes a new one when there is none or
     /// it is over an hour old, unless one is being taken.
     func load(_ url: String) {

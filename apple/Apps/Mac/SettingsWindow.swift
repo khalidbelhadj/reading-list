@@ -32,7 +32,6 @@ struct SettingsWindow: View {
                 .scrollEdgeEffectStyle(.soft, for: .top)
         }
         .frame(width: 780, height: 560)
-        .preferredColorScheme(model.preferredColorScheme)
     }
 
     @ViewBuilder
