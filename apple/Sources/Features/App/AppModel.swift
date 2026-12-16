@@ -238,12 +238,23 @@ public final class AppModel {
     public func cardCount(for itemId: String) -> Int { library?.cardCount(for: itemId) ?? 0 }
 
     func navigate(to next: Destination) {
-        isPanelOpen = false
         reveal = nil
-        guard next != destination else { return }
-        if destination != .none { backStack.append(destination) }
-        forwardStack = []
-        destination = next
+        if next != destination {
+            if destination != .none { backStack.append(destination) }
+            forwardStack = []
+            destination = next
+        }
+        closePanel()
+    }
+
+    /// iPhone: the new page is built behind the panel first, and the slide
+    /// starts on the next frame. Swapping the page inside the slide's
+    /// transaction crossfaded the two pages, and building the new one (its
+    /// editor above all) took the slide's first frame, so the slide jumped
+    /// ahead. Tapping the open item, which builds nothing, was always smooth.
+    private func closePanel() {
+        guard isPanelOpen else { return }
+        DispatchQueue.main.async { [weak self] in self?.isPanelOpen = false }
     }
 
     /// Opens an item; with `query`, its notes scroll to the first match.

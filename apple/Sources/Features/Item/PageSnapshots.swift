@@ -15,7 +15,7 @@ import os
 
 /// Still pictures of web pages, for the link preview under an item's title.
 /// A page is loaded once in an offscreen web view at a desktop window's
-/// size and photographed; the picture is kept on disk, so it is there at
+/// size and photographed (a YouTube video uses its thumbnail); the picture is kept on disk, so it is there at
 /// once the next time. A picture over an hour old is taken again in the
 /// background and replaced only if that works. Owned by the app model.
 @MainActor
@@ -45,6 +45,15 @@ final class PageSnapshots {
         if let taken = takenAt[url], Date.now.timeIntervalSince(taken) < Self.freshFor { return }
         takenAt[url] = .now
         if phases[url] == nil { phases[url] = .loading }
+        // A video's own thumbnail says more than a picture of YouTube's page, and needs no web view.
+        let thumbnails = youtubeThumbnailURLs(url)
+        if !thumbnails.isEmpty {
+            Task { [weak self] in
+                let image = await Self.firstThumbnail(of: thumbnails)
+                self?.finished(image, for: url)
+            }
+            return
+        }
         Task { [weak self] in
             // Making the web view holds the main thread for a tenth of a second
             // or more. Opening an item never photographed played its slide in
@@ -58,20 +67,34 @@ final class PageSnapshots {
 
     private func photograph(_ pageURL: URL, for url: String) {
         let job = SnapshotJob(url: pageURL) { [weak self] image in
-            guard let self else { return }
-            jobs[url] = nil
-            guard let image else {
-                Self.log.info("No picture of \(url, privacy: .private)")
-                // A picture already shown stays; only a page never photographed fails.
-                if case .ready = phases[url] { return }
-                phases[url] = .failed
-                return
-            }
-            withAnimation(.easeOut(duration: 0.25)) { phases[url] = .ready(Image(snapshot: image)) }
-            Self.store(image, for: url)
+            self?.jobs[url] = nil
+            self?.finished(image, for: url)
         }
         jobs[url] = job
         job.start()
+    }
+
+    private func finished(_ image: SnapshotImage?, for url: String) {
+        guard let image else {
+            Self.log.info("No picture of \(url, privacy: .private)")
+            // A picture already shown stays; only a page never photographed fails.
+            if case .ready = phases[url] { return }
+            phases[url] = .failed
+            return
+        }
+        withAnimation(.easeOut(duration: 0.25)) { phases[url] = .ready(Image(snapshot: image)) }
+        Self.store(image, for: url)
+    }
+
+    /// The first of a video's thumbnails YouTube has; a missing size answers 404.
+    private static func firstThumbnail(of candidates: [URL]) async -> SnapshotImage? {
+        for candidate in candidates {
+            guard let (data, response) = try? await URLSession.shared.data(from: candidate),
+                (response as? HTTPURLResponse)?.statusCode == 200, let image = SnapshotImage(data: data)
+            else { continue }
+            return image
+        }
+        return nil
     }
 
     // MARK: Disk
@@ -84,7 +107,9 @@ final class PageSnapshots {
     }
 
     private static func file(for url: String) -> URL {
-        let digest = SHA256.hash(data: Data(url.utf8)).map { String(format: "%02x", $0) }.joined()
+        // Thumbnails under their own name, so a picture of the page taken before never stands in.
+        let key = youtubeThumbnailURLs(url).isEmpty ? url : "thumbnail " + url
+        let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
         return folder.appending(path: "\(digest).jpg")
     }
 
