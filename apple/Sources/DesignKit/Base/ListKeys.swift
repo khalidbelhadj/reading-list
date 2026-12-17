@@ -1,5 +1,9 @@
 import SwiftUI
 
+#if os(macOS)
+    import AppKit
+#endif
+
 /// What a key means in a list: the same keys in the sidebar, the pages'
 /// lists, Settings and the palette. Up and Down, or Control-P and
 /// Control-N as in every Mac text field; Home and End (or ⌘↑ and ⌘↓);
@@ -53,11 +57,55 @@ extension View {
     /// returns whether it used the key; an unused one goes on to the focused
     /// view (a search field still types "/").
     public func listKeys(_ handle: @escaping (ListKey) -> Bool) -> some View {
-        onKeyPress(phases: [.down, .repeat]) { press in
-            guard let key = ListKey(key: press.key, characters: press.characters, modifiers: press.modifiers) else {
-                return .ignored
-            }
-            return handle(key) ? .handled : .ignored
-        }
+        modifier(ListKeysModifier(handle: handle))
     }
+}
+
+private struct ListKeysModifier: ViewModifier {
+    let handle: (ListKey) -> Bool
+    #if os(macOS)
+        @State private var heldRepeat: Task<Void, Never>?
+    #endif
+
+    func body(content: Content) -> some View {
+        content
+            .onKeyPress(phases: [.down, .repeat]) { press in
+                guard let key = ListKey(key: press.key, characters: press.characters, modifiers: press.modifiers)
+                else { return .ignored }
+                #if os(macOS)
+                    if press.modifiers.contains(.control), key == .next || key == .previous {
+                        return controlMove(key, phase: press.phase)
+                    }
+                #endif
+                return handle(key) ? .handled : .ignored
+            }
+            #if os(macOS)
+                .onDisappear { heldRepeat?.cancel() }
+            #endif
+    }
+
+    #if os(macOS)
+        /// Control-N and -P held down never reached the list as repeats, so they
+        /// repeat here, at the system's key repeat rate, while the key is down.
+        private func controlMove(_ key: ListKey, phase: KeyPress.Phases) -> KeyPress.Result {
+            // Any repeat that does arrive is already covered by the loop.
+            guard phase == .down else { return .handled }
+            guard handle(key) else { return .ignored }
+            heldRepeat?.cancel()
+            guard let keyCode = NSApp.currentEvent.map({ CGKeyCode($0.keyCode) }) else { return .handled }
+            heldRepeat = Task { @MainActor in
+                try? await Task.sleep(for: .seconds(NSEvent.keyRepeatDelay))
+                while !Task.isCancelled, Self.isHeld(keyCode) {
+                    _ = handle(key)
+                    try? await Task.sleep(for: .seconds(NSEvent.keyRepeatInterval))
+                }
+            }
+            return .handled
+        }
+
+        private static func isHeld(_ keyCode: CGKeyCode) -> Bool {
+            CGEventSource.keyState(.combinedSessionState, key: keyCode)
+                && CGEventSource.flagsState(.combinedSessionState).contains(.maskControl)
+        }
+    #endif
 }

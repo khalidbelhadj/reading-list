@@ -96,17 +96,26 @@
         var hasFocus: Bool { isFirstResponder }
 
         func invalidateLayout(_ range: NSRange) {
-            guard let manager = textLayoutManager, let content = manager.textContentManager,
+            guard let textRange = textRange(for: range) else { return }
+            textLayoutManager?.invalidateLayout(for: textRange)
+        }
+
+        private func textRange(for range: NSRange) -> NSTextRange? {
+            guard let content = textLayoutManager?.textContentManager,
                 let start = content.location(content.documentRange.location, offsetBy: range.location),
-                let end = content.location(start, offsetBy: range.length),
-                let textRange = NSTextRange(location: start, end: end)
-            else { return }
-            manager.invalidateLayout(for: textRange)
+                let end = content.location(start, offsetBy: range.length)
+            else { return nil }
+            return NSTextRange(location: start, end: end)
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) { engine.focusChanged() }
 
-        func textViewDidEndEditing(_ textView: UITextView) { engine.focusChanged() }
+        func textViewDidEndEditing(_ textView: UITextView) {
+            // UIKit stops showing a selection the text view no longer edits; collapse it so
+            // card and code rows, which paint their own, stop showing it too.
+            if selectedRange.length > 0 { selectedRange = NSRange(location: selectedRange.location, length: 0) }
+            engine.focusChanged()
+        }
 
         func resetText(_ text: String) {
             guard self.text != text else { return }
@@ -242,6 +251,7 @@
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
+            layoutDelegate.selection = selectedRange.length > 0 ? textRange(for: selectedRange) : nil
             engine.selectionDidChange()
         }
 

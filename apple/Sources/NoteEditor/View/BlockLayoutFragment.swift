@@ -60,56 +60,68 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
         }
     }
 
-    /// The text view draws its selection behind the layout fragments, so a
-    /// card's or code block's surface would cover it: the fragment paints
-    /// the selected part of its own text over its surface instead, under the
-    /// text. `origin` maps text container coordinates into the context.
+    /// The text view draws its selection behind the layout fragments (on
+    /// both platforms), so a card's or code block's surface would cover it:
+    /// the fragment paints the selected part of its own text over its
+    /// surface instead, under the text. `origin` maps text container
+    /// coordinates into the context.
     @MainActor
     private func paintSelection(in context: CGContext, origin: CGPoint, column: CGRect) {
+        guard let manager = textLayoutManager else { return }
         #if os(macOS)
-            guard let manager = textLayoutManager, let textView = manager.textContainer?.textView else { return }
-            let ranges = manager.textSelections.flatMap(\.textRanges).compactMap { $0.intersection(rangeInElement) }
-            guard ranges.contains(where: { !$0.isEmpty }) else { return }
+            let selected = manager.textSelections.flatMap(\.textRanges)
+        #else
+            // UITextView keeps its selection to itself; the text view hands it over.
+            let selected = [(manager.delegate as? EditorLayoutDelegate)?.selection].compactMap { $0 }
+        #endif
+        let ranges = selected.compactMap { $0.intersection(rangeInElement) }
+        guard ranges.contains(where: { !$0.isEmpty }) else { return }
+        #if os(macOS)
+            guard let textView = manager.textContainer?.textView else { return }
             let active = textView.window?.isKeyWindow == true && textView.window?.firstResponder === textView
             let color = active ? EditorColors.selection : NSColor.unemphasizedSelectedTextBackgroundColor
-            let surface = decoration?.container == .code ? EditorColors.codeSurface : EditorColors.cardSurface
-            context.saveGState()
-            context.setFillColor(Self.blend(color, over: surface))
-            // Inside the block's padding, clear of its border. The clip comes
-            // first: clipping discards the path being built.
-            let inset = decoration?.container == .code ? Metrics.codeInset : Metrics.cardInset
-            context.clip(to: column.insetBy(dx: inset, dy: -2))
-            // Opaque and a point taller each way than its row, so neighbouring
-            // rows' selections meet without a seam.
-            for range in ranges where !range.isEmpty {
-                manager.enumerateTextSegments(in: range, type: .selection, options: .rangeNotRequired) {
-                    _, frame, _, _ in
-                    context.addRect(frame.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: 0, dy: -1))
-                    return true
-                }
-            }
-            context.fillPath()
-            context.restoreGState()
+        #else
+            // UIKit tints a selection with the text view's tint, the accent; the editor
+            // collapses its selection when it loses focus, so it is always the active one.
+            let color = EditorColors.accent.withAlphaComponent(Self.phoneSelectionAlpha)
         #endif
+        let surface = decoration?.container == .code ? EditorColors.codeSurface : EditorColors.cardSurface
+        context.saveGState()
+        context.setFillColor(Self.blend(color, over: surface))
+        // Inside the block's padding, clear of its border. The clip comes
+        // first: clipping discards the path being built.
+        let inset = decoration?.container == .code ? Metrics.codeInset : Metrics.cardInset
+        context.clip(to: column.insetBy(dx: inset, dy: -2))
+        // Opaque and a point taller each way than its row, so neighbouring
+        // rows' selections meet without a seam.
+        for range in ranges where !range.isEmpty {
+            manager.enumerateTextSegments(in: range, type: .selection, options: .rangeNotRequired) {
+                _, frame, _, _ in
+                context.addRect(frame.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: 0, dy: -1))
+                return true
+            }
+        }
+        context.fillPath()
+        context.restoreGState()
     }
 
-    #if os(macOS)
-        /// A translucent colour composited over an opaque one, in the current appearance.
-        @MainActor
-        private static func blend(_ top: NSColor, over bottom: NSColor) -> CGColor {
-            guard let top = top.usingColorSpace(.sRGB), let bottom = bottom.usingColorSpace(.sRGB) else {
-                return top.cgColor
-            }
-            let alpha = top.alphaComponent
-            func mix(_ front: CGFloat, _ back: CGFloat) -> CGFloat { front * alpha + back * (1 - alpha) }
-            return NSColor(
-                srgbRed: mix(top.redComponent, bottom.redComponent),
-                green: mix(top.greenComponent, bottom.greenComponent),
-                blue: mix(top.blueComponent, bottom.blueComponent),
-                alpha: 1
-            ).cgColor
-        }
-    #endif
+    /// How strongly UIKit tints a selection.
+    private static let phoneSelectionAlpha: CGFloat = 0.2
+
+    /// A translucent colour composited over an opaque one, in the current appearance.
+    @MainActor
+    private static func blend(_ top: PlatformColor, over bottom: PlatformColor) -> CGColor {
+        let front = EditorColors.cgColor(top)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let topParts = front.converted(to: space, intent: .defaultIntent, options: nil)?.components,
+            let bottomParts = EditorColors.cgColor(bottom).converted(to: space, intent: .defaultIntent, options: nil)?
+                .components,
+            topParts.count == 4, bottomParts.count == 4
+        else { return front }
+        let alpha = topParts[3]
+        func mix(_ index: Int) -> CGFloat { topParts[index] * alpha + bottomParts[index] * (1 - alpha) }
+        return CGColor(srgbRed: mix(0), green: mix(1), blue: mix(2), alpha: 1)
+    }
 
     /// The y of the first line's baseline, from the top of the fragment.
     private var firstBaseline: CGFloat {
@@ -120,6 +132,9 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
 
 /// Supplies `BlockLayoutFragment`s to the layout manager.
 final class EditorLayoutDelegate: NSObject, NSTextLayoutManagerDelegate {
+    /// iPhone: the text view's selection, for card and code rows to paint.
+    var selection: NSTextRange?
+
     func textLayoutManager(
         _ textLayoutManager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation,
         in textElement: NSTextElement

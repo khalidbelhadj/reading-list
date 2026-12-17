@@ -70,8 +70,9 @@ struct ItemsPage: View {
             // The list's own 44pt floor would space the headers out.
             .environment(\.defaultMinListRowHeight, 0)
             .contentMargins(.bottom, 24, for: .scrollContent)
-            // Rows close up over a deleted item.
+            // Rows close up over a deleted item, and a starred one slides into Starred.
             .animation(Theme.layoutMotion, value: model.library?.items.map(\.id))
+            .animation(Theme.layoutMotion, value: model.starredItems.map(\.id))
         #else
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -123,13 +124,18 @@ struct ItemsPage: View {
                 .padding(.top, 40)
                 .pageRow()
         } else {
+            // Sections: a starred item is listed twice, and a list keeps row identities
+            // apart only across sections. In one, the two rows were confused, and a newly
+            // starred one was left drawn over its neighbour.
             if !starred.isEmpty {
-                CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 12)
-                    .pageRow()
-                if starredExpanded {
-                    ForEach(starred) { row($0, entry: Self.starredPrefix + $0.id) }
+                Section {
+                    CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
+                        .padding(.horizontal, 8)
+                        .padding(.top, 12)
+                        .pageRow()
+                    if starredExpanded {
+                        ForEach(starred) { row($0, entry: Self.starredPrefix + $0.id) }
+                    }
                 }
             }
             groups(items, afterStarred: !starred.isEmpty)
@@ -142,12 +148,16 @@ struct ItemsPage: View {
         if let settings = model.library?.settings, settings.groupBy == .day {
             ForEach(DateGroup.sections(of: items, key: settings.sortBy.key, now: Date()), id: \.group.key) {
                 section in
-                header(section.group.label)
-                ForEach(section.items) { row($0) }
+                Section {
+                    header(section.group.label)
+                    ForEach(section.items) { row($0) }
+                }
             }
         } else {
-            if afterStarred { header("All") }
-            ForEach(items) { row($0) }
+            Section {
+                if afterStarred { header("All") }
+                ForEach(items) { row($0) }
+            }
         }
     }
 

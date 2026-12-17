@@ -63,8 +63,11 @@
             let starred = model.starredItems
             let recent = model.recentItems
             let shown = Array(recent.prefix(Self.recentLimit))
-            Group {
-                if !starred.isEmpty {
+            // Sections: a starred item is listed twice, and a list keeps row identities
+            // apart only across sections. In one, a newly starred row was left drawn
+            // over its neighbour.
+            if !starred.isEmpty {
+                Section {
                     CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
                         .padding(.horizontal, Theme.listInset)
                         .plainRow(height: 44)
@@ -72,6 +75,8 @@
                         ForEach(starred) { itemRow($0) }
                     }
                 }
+            }
+            Section {
                 Text("Recent")
                     .textStyle(.small, .medium)
                     .foregroundStyle(Theme.mutedForeground)
