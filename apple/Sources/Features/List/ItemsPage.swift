@@ -63,7 +63,7 @@ struct ItemsPage: View {
     private func list(_ trimmed: String) -> some View {
         #if os(iOS)
             List {
-                if trimmed.isEmpty { browse } else { results(trimmed) }
+                rows(trimmed)
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -76,7 +76,7 @@ struct ItemsPage: View {
         #else
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    if trimmed.isEmpty { browse } else { results(trimmed) }
+                    rows(trimmed)
                 }
                 .frame(maxWidth: Self.columnWidth)
                 // Rows close up over a deleted item.
@@ -99,11 +99,11 @@ struct ItemsPage: View {
                 })
         }
 
-        /// The rows in the order shown: the date groups one after another, or the matches.
+        /// The rows in the order shown: Starred, then the date groups one after another.
         private func visibleIds(_ trimmed: String) -> [String] {
-            guard trimmed.isEmpty else { return model.hits(for: trimmed).map(\.item.id) }
-            let starred = starredExpanded ? model.starredItems.map { Self.starredPrefix + $0.id } : []
-            let items = model.recentItems
+            let shown = shown(trimmed)
+            let starred = starredExpanded ? shown.starred.map { Self.starredPrefix + $0.id } : []
+            let items = shown.items
             guard let settings = model.library?.settings, settings.groupBy == .day else {
                 return starred + items.map(\.id)
             }
@@ -114,15 +114,31 @@ struct ItemsPage: View {
 
     // MARK: Lists
 
+    /// The list, filtered to the matches while searching: the same rows, Starred and groups.
+    private func shown(_ trimmed: String) -> (starred: [Item], items: [Item]) {
+        guard !trimmed.isEmpty else { return (model.starredItems, model.recentItems) }
+        let matches = Set(model.hits(for: trimmed).map(\.item.id))
+        return (
+            model.starredItems.filter { matches.contains($0.id) }, model.recentItems.filter { matches.contains($0.id) }
+        )
+    }
+
     @ViewBuilder
-    private var browse: some View {
-        let items = model.recentItems
-        let starred = model.starredItems
+    private func rows(_ trimmed: String) -> some View {
+        let (starred, items) = shown(trimmed)
         if items.isEmpty {
-            EmptyState(title: "No items yet", description: "Press New to save a link.", alignment: .center)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 40)
-                .pageRow()
+            Group {
+                if trimmed.isEmpty {
+                    EmptyState(title: "No items yet", description: "Press New to save a link.", alignment: .center)
+                } else {
+                    EmptyState(
+                        title: "No matches", description: "Titles, links, notes and cards are all searched.",
+                        alignment: .center)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 40)
+            .pageRow()
         } else {
             // Sections: a starred item is listed twice, and a list keeps row identities
             // apart only across sections. In one, the two rows were confused, and a newly
@@ -161,27 +177,6 @@ struct ItemsPage: View {
         }
     }
 
-    @ViewBuilder
-    private func results(_ trimmed: String) -> some View {
-        let hits = model.hits(for: trimmed)
-        if hits.isEmpty {
-            EmptyState(
-                title: "No matches", description: "Titles, links, notes and cards are all searched.", alignment: .center
-            )
-            .frame(maxWidth: .infinity)
-            .padding(.top, 40)
-            .pageRow()
-        } else {
-            header(hits.count == 1 ? "1 match" : "\(hits.count) matches")
-            // A match shows where it was found, so these rows are plain lines, not previews.
-            ForEach(hits) { hit in
-                row(
-                    hit.item, density: Theme.isPhone ? .single : .compact, snippet: hit.detail,
-                    snippetSource: hit.isCard ? "Card" : nil, highlight: trimmed)
-            }
-        }
-    }
-
     private func header(_ title: String) -> some View {
         Text(title)
             .textStyle(.small, .medium)
@@ -192,21 +187,15 @@ struct ItemsPage: View {
             .pageRow()
     }
 
-    private func row(
-        _ item: Item, entry: String? = nil, density: ItemRowDensity = .preview, snippet: String? = nil,
-        snippetSource: String? = nil,
-        highlight: String? = nil
-    ) -> some View {
+    private func row(_ item: Item, entry: String? = nil) -> some View {
         Button {
             model.openItem(item.id)
         } label: {
             ItemRow(
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
                 storedFaviconURL: item.faviconUrl, starred: item.starred, read: item.read,
-                cardCount: model.cardCount(for: item.id), meta: snippet == nil ? age(of: item) : nil,
-                density: density, selected: cursor == (entry ?? item.id), snippet: snippet,
-                snippetSource: snippetSource,
-                highlight: highlight)
+                cardCount: model.cardCount(for: item.id), meta: age(of: item), density: .preview,
+                selected: cursor == (entry ?? item.id))
         }
         .buttonStyle(.plain)
         #if os(iOS)

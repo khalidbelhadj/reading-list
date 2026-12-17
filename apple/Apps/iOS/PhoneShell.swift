@@ -63,7 +63,7 @@ struct PhoneShell: View {
                     .clipShape(
                         RoundedRectangle(cornerRadius: progress > 0 ? Self.screenCornerRadius : 0, style: .continuous)
                     )
-                    .shadow(color: .black.opacity(0.35 * progress), radius: 24, x: -4)
+                    .shadow(color: .black.opacity(0.25 * progress), radius: 20, x: -3)
                     .overlay { if model.isPanelOpen { closeLayer(panelWidth: panelWidth) } }
                     .offset(x: shift)
                     .zIndex(1)
