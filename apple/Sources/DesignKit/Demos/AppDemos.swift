@@ -210,6 +210,10 @@ private struct ChipsDemo: View {
                 url: "https://arxiv.org/abs/1908.01262", domain: "arxiv.org", phase: .failed,
                 expanded: $failedExpanded, width: 448, onOpen: {}, onCopy: {})
             ClipboardChip(domain: "example.com") {}
+            HStack(spacing: 8) {
+                StatusChip(icon: .starFilled, label: "Starred", tint: Theme.starred)
+                StatusChip(icon: .check, label: "Read")
+            }
         }
     }
 }
@@ -297,7 +301,8 @@ extension Demo {
         ) { SwipeDemo() },
         Demo(
             "Chips", section: .app,
-            description: "The link chip under an item title, and the clipboard offer in the capture sheet."
+            description:
+                "The link chip and status chips (starred, read) under an item title, and the clipboard offer in the capture sheet."
         ) { ChipsDemo() },
         Demo(
             "Rating bar", section: .app,

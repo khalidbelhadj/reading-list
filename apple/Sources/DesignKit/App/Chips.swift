@@ -30,6 +30,33 @@ public struct CardsChip: View {
     }
 }
 
+/// A state the item is in ("Starred", "Read"), beside the link chip. Shown
+/// only when it holds, and not a control: the star and read toggles live in
+/// the item menu and the keyboard.
+public struct StatusChip: View {
+    let icon: TablerIcon
+    let label: String
+    let tint: Color
+
+    public init(icon: TablerIcon, label: String, tint: Color = Theme.mutedForeground) {
+        self.icon = icon
+        self.label = label
+        self.tint = tint
+    }
+
+    public var body: some View {
+        HStack(spacing: 6) {
+            Icon(icon, size: 14).foregroundStyle(tint)
+            Text(label).textStyle(.small).lineLimit(1)
+        }
+        .foregroundStyle(Theme.foreground)
+        .padding(.horizontal, 10)
+        .frame(height: Theme.isPhone ? 32 : 26)
+        .background(Theme.fg(0.06), in: Capsule())
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// The capture sheet's offer when the clipboard holds a link: "Paste link
 /// from clipboard: example.com". A prominent capsule, the sheet's first
 /// choice.
