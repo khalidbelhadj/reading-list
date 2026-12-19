@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import OSLog
+import Security
 
 /// The device's copy of the library: items, cards, settings, the outbox and
 /// a full-text index, in one SQLite file. Screens never touch it directly;
@@ -37,14 +38,29 @@ public final class LocalStore: Sendable {
 
     static func directory() -> URL {
         let fileManager = FileManager.default
-        // An unsigned build is handed a container url it cannot write to.
-        if let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroup),
+        if hasAppGroup, let container = fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroup),
             (try? fileManager.createDirectory(at: container, withIntermediateDirectories: true)) != nil
         {
             return container
         }
         return fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appending(path: Bundle.main.bundleIdentifier ?? "ReadingList")
+    }
+
+    /// Whether this build is signed with the App Group. An ad hoc Mac build is
+    /// still handed the container's url, and once anything has created that
+    /// folder macOS refuses to open files in it (SQLite error 14, a blank
+    /// window), so the url alone is no proof.
+    private static var hasAppGroup: Bool {
+        #if os(macOS)
+            guard let task = SecTaskCreateFromSelf(nil),
+                let groups = SecTaskCopyValueForEntitlement(
+                    task, "com.apple.security.application-groups" as CFString, nil) as? [String]
+            else { return false }
+            return groups.contains(appGroup)
+        #else
+            return true
+        #endif
     }
 
     static func fileURL(userId: String) -> URL {
