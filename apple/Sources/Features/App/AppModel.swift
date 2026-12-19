@@ -34,8 +34,6 @@ public final class AppModel {
 
     public var review: ReviewModel?
     public var isCapturing = false
-    /// iPhone: the New popover anchored to the panel's plus button.
-    public var isShowingNewMenu = false
     /// Where the caret goes when the item just created opens (consumed by its view).
     public var pendingFocus: PendingFocus?
     /// The item made by "New note", until something is written in it or it is left.
@@ -69,8 +67,6 @@ public final class AppModel {
     public private(set) var pageFocusToken = 0
     /// An item waiting for the delete confirmation.
     public var deleteRequest: String?
-    /// iPhone: a link to show in the in-app browser.
-    public var browserLink: URL?
 
     @ObservationIgnored private var openedUserId: String?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
@@ -240,12 +236,23 @@ public final class AppModel {
     public func cardCount(for itemId: String) -> Int { library?.cardCount(for: itemId) ?? 0 }
 
     func navigate(to next: Destination) {
-        isPanelOpen = false
         reveal = nil
-        guard next != destination else { return }
-        if destination != .none { backStack.append(destination) }
-        forwardStack = []
-        destination = next
+        if next != destination {
+            if destination != .none { backStack.append(destination) }
+            forwardStack = []
+            destination = next
+        }
+        closePanel()
+    }
+
+    /// iPhone: the new page is built behind the panel first, and the slide
+    /// starts on the next frame. Swapping the page inside the slide's
+    /// transaction crossfaded the two pages, and building the new one (its
+    /// editor above all) took the slide's first frame, so the slide jumped
+    /// ahead. Tapping the open item, which builds nothing, was always smooth.
+    private func closePanel() {
+        guard isPanelOpen else { return }
+        DispatchQueue.main.async { [weak self] in self?.isPanelOpen = false }
     }
 
     /// Opens an item; with `query`, its notes scroll to the first match.
@@ -326,11 +333,6 @@ public final class AppModel {
         case "capture": isCapturing = true
         case "new-menu":
             isPanelOpen = true
-            // A popover needs its anchor on screen first.
-            Task {
-                try? await Task.sleep(for: .seconds(1))
-                isShowingNewMenu = true
-            }
         case "new-note": createNote()
         case "panel":
             isPanelOpen = true

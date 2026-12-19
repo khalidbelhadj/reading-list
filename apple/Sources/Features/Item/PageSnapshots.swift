@@ -15,42 +15,95 @@ import os
 
 /// Still pictures of web pages, for the link preview under an item's title.
 /// A page is loaded once in an offscreen web view at a desktop window's
-/// size and photographed; the picture is kept on disk, so it is there at
-/// once the next time. Owned by the app model.
+/// size and photographed (a YouTube video uses its thumbnail); the picture is kept on disk, so it is there at
+/// once the next time. A picture over an hour old is taken again in the
+/// background and replaced only if that works. Owned by the app model.
 @MainActor
 @Observable
 final class PageSnapshots {
     private(set) var phases: [String: LinkPreviewPhase] = [:]
     @ObservationIgnored private var jobs: [String: SnapshotJob] = [:]
+    /// When each page was last photographed, or a retake last tried.
+    @ObservationIgnored private var takenAt: [String: Date] = [:]
+    private static let freshFor: TimeInterval = 60 * 60
     private static let log = Logger(subsystem: "ReadingList", category: "PageSnapshots")
 
     func phase(for url: String) -> LinkPreviewPhase { phases[url] ?? .loading }
 
-    /// Starts taking the page's picture, unless it is taken or being taken.
+    /// A YouTube row came into view: fetch its thumbnail now, so opening it
+    /// slides in with the picture rather than an empty surface that fills in
+    /// after. Only videos: a page picture needs a web view, too costly to
+    /// make for rows that may never be opened.
+    func prefetch(_ url: String) {
+        guard phases[url] == nil, !youtubeThumbnailURLs(url).isEmpty else { return }
+        load(url)
+    }
+
+    /// Shows the stored picture and takes a new one when there is none or
+    /// it is over an hour old, unless one is being taken.
     func load(_ url: String) {
-        guard phases[url] == nil else { return }
+        guard jobs[url] == nil else { return }
         guard let pageURL = URL(string: url), ["http", "https"].contains(pageURL.scheme?.lowercased() ?? "") else {
             phases[url] = .failed
             return
         }
-        if let image = Self.stored(for: url) {
+        if phases[url] == nil, let (image, date) = Self.stored(for: url) {
             phases[url] = .ready(Image(snapshot: image))
+            takenAt[url] = date
+        }
+        if let taken = takenAt[url], Date.now.timeIntervalSince(taken) < Self.freshFor { return }
+        takenAt[url] = .now
+        if phases[url] == nil { phases[url] = .loading }
+        // A video's own thumbnail says more than a picture of YouTube's page, and needs no web view.
+        let thumbnails = youtubeThumbnailURLs(url)
+        if !thumbnails.isEmpty {
+            Task { [weak self] in
+                let image = await Self.firstThumbnail(of: thumbnails)
+                self?.finished(image, for: url)
+            }
             return
         }
-        phases[url] = .loading
+        Task { [weak self] in
+            // Making the web view holds the main thread for a tenth of a second
+            // or more. Opening an item never photographed played its slide in
+            // a few frames; after the slide, the pause goes unseen.
+            try? await Task.sleep(for: Self.startDelay)
+            self?.photograph(pageURL, for: url)
+        }
+    }
+
+    private static let startDelay = Duration.milliseconds(500)
+
+    private func photograph(_ pageURL: URL, for url: String) {
         let job = SnapshotJob(url: pageURL) { [weak self] image in
-            guard let self else { return }
-            jobs[url] = nil
-            guard let image else {
-                Self.log.info("No picture of \(url, privacy: .private)")
-                phases[url] = .failed
-                return
-            }
-            withAnimation(.easeOut(duration: 0.25)) { phases[url] = .ready(Image(snapshot: image)) }
-            Self.store(image, for: url)
+            self?.jobs[url] = nil
+            self?.finished(image, for: url)
         }
         jobs[url] = job
         job.start()
+    }
+
+    private func finished(_ image: SnapshotImage?, for url: String) {
+        guard let image else {
+            Self.log.info("No picture of \(url, privacy: .private)")
+            // A picture already shown stays; only a page never photographed fails.
+            if case .ready = phases[url] { return }
+            phases[url] = .failed
+            return
+        }
+        withAnimation(.easeOut(duration: 0.25)) { phases[url] = .ready(Image(snapshot: image)) }
+        Self.store(image, for: url)
+    }
+
+    /// The first of a video's thumbnails YouTube has; a missing size answers 404.
+    private static func firstThumbnail(of candidates: [URL]) async -> SnapshotImage? {
+        for candidate in candidates {
+            guard let (data, response) = try? await URLSession.shared.data(from: candidate),
+                (response as? HTTPURLResponse)?.statusCode == 200, let image = SnapshotImage(data: data)
+            else { continue }
+            return image
+        }
+        return nil
     }
 
     // MARK: Disk
@@ -63,13 +116,17 @@ final class PageSnapshots {
     }
 
     private static func file(for url: String) -> URL {
-        let digest = SHA256.hash(data: Data(url.utf8)).map { String(format: "%02x", $0) }.joined()
+        // Thumbnails under their own name, so a picture of the page taken before never stands in.
+        let key = youtubeThumbnailURLs(url).isEmpty ? url : "thumbnail " + url
+        let digest = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
         return folder.appending(path: "\(digest).jpg")
     }
 
-    private static func stored(for url: String) -> SnapshotImage? {
-        guard let data = try? Data(contentsOf: file(for: url)) else { return nil }
-        return SnapshotImage(data: data)
+    private static func stored(for url: String) -> (SnapshotImage, Date)? {
+        let file = file(for: url)
+        guard let data = try? Data(contentsOf: file), let image = SnapshotImage(data: data) else { return nil }
+        let date = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        return (image, date ?? .distantPast)
     }
 
     private static func store(_ image: SnapshotImage, for url: String) {

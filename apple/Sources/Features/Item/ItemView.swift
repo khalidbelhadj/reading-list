@@ -231,9 +231,18 @@ struct ItemView: View {
                         onOpen: { model.openLink(item) }, onCopy: { model.copyLink(item) },
                         onIntent: { model.pageSnapshots.load(item.url) })
                 }
-                if !isEmbedded, model.cardCount(for: itemId) > 0 {
-                    CardsChip(count: model.cardCount(for: itemId)) {
-                        model.startReview(scope: .item(itemId), cram: true)
+                // One row even when the open preview stacks the chips into a column.
+                HStack(spacing: 8) {
+                    if !isEmbedded, model.cardCount(for: itemId) > 0 {
+                        CardsChip(count: model.cardCount(for: itemId)) {
+                            model.startReview(scope: .item(itemId), cram: true)
+                        }
+                    }
+                    if item.starred {
+                        StatusChip(icon: .starFilled, label: "Starred", tint: Theme.starred)
+                    }
+                    if item.read {
+                        StatusChip(icon: .check, label: "Read")
                     }
                 }
             }

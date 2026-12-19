@@ -63,7 +63,7 @@ struct PhoneShell: View {
                     .clipShape(
                         RoundedRectangle(cornerRadius: progress > 0 ? Self.screenCornerRadius : 0, style: .continuous)
                     )
-                    .shadow(color: .black.opacity(0.35 * progress), radius: 24, x: -4)
+                    .shadow(color: .black.opacity(0.25 * progress), radius: 20, x: -3)
                     .overlay { if model.isPanelOpen { closeLayer(panelWidth: panelWidth) } }
                     .offset(x: shift)
                     .zIndex(1)
@@ -103,7 +103,9 @@ struct PhoneShell: View {
             HStack {
                 GlassIconButton(.layoutSidebar, label: "Open the list") { model.isPanelOpen = true }
                 Spacer()
-                ItemMenu(model: model)
+                // A new identity once the panel starts to open: the menu's button leaves, and the open
+                // menu goes with it rather than hanging over the panel.
+                ItemMenu(model: model).id(model.isPanelOpen || dragX != 0)
             }
             .padding(.horizontal, 16)
         }

@@ -45,6 +45,22 @@ public struct Favicon: View {
     }
 }
 
+/// Whether a link is YouTube's (a video, a channel, a short).
+public func isYouTubeLink(_ url: URL) -> Bool {
+    guard let host = url.host?.lowercased() else { return false }
+    return host == "youtu.be" || host == "youtube.com" || host.hasSuffix(".youtube.com")
+}
+
+/// A video's thumbnails, sharpest first. `maxresdefault` is missing for some
+/// videos and `hqdefault` is 4:3 with black bars, so the 16:9 sizes come
+/// before it. Empty when the link is not a video.
+public func youtubeThumbnailURLs(_ url: String) -> [URL] {
+    guard let id = youtubeVideoID(url) else { return [] }
+    return ["maxresdefault", "hq720", "sddefault", "mqdefault"].compactMap {
+        URL(string: "https://i.ytimg.com/vi/\(id)/\($0).jpg")
+    }
+}
+
 /// The id of a YouTube video URL, or nil.
 func youtubeVideoID(_ url: String) -> String? {
     guard let parsed = URL(string: url), var host = parsed.host?.lowercased() else { return nil }

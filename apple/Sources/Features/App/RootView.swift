@@ -19,8 +19,8 @@ public struct RootView<Shell: View>: View {
         screen
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.background)
-            .overlay { NotificationHost() }
-            .preferredColorScheme(model.route.appearance ?? colorScheme)
+            // No toasts on iPhone: failures are logged and the screen speaks for itself.
+            .overlay { if !Theme.isPhone { NotificationHost() } }
             .onOpenURL { model.open($0) }
             .onChange(of: model.phase, initial: true) { if model.phase == .ready { model.enterReady() } }
             .onChange(of: model.library?.settings.sounds, initial: true) {
@@ -37,7 +37,6 @@ public struct RootView<Shell: View>: View {
             #if os(iOS)
                 .sheet(isPresented: $model.isCapturing) { CaptureSheet(model: model) }
                 .sheet(isPresented: $model.isShowingSettings) { SettingsSheet(model: model) }
-                .sheet(item: $model.browserLink) { SafariSheet(url: $0).ignoresSafeArea() }
             #endif
             .confirmDestructive(
                 "Delete this item?", message: "Its notes and flashcards go with it. You can undo for a few seconds.",
@@ -63,14 +62,6 @@ public struct RootView<Shell: View>: View {
         case (_, .signedOut): WelcomeView(model: model)
         case (_, .firstSync): FirstSyncView()
         case (_, .ready): shell()
-        }
-    }
-
-    private var colorScheme: ColorScheme? {
-        switch model.library?.settings.theme {
-        case .light: .light
-        case .dark: .dark
-        default: nil
         }
     }
 }

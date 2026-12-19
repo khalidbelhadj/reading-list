@@ -63,8 +63,11 @@
             let starred = model.starredItems
             let recent = model.recentItems
             let shown = Array(recent.prefix(Self.recentLimit))
-            Group {
-                if !starred.isEmpty {
+            // Sections: a starred item is listed twice, and a list keeps row identities
+            // apart only across sections. In one, a newly starred row was left drawn
+            // over its neighbour.
+            if !starred.isEmpty {
+                Section {
                     CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
                         .padding(.horizontal, Theme.listInset)
                         .plainRow(height: 44)
@@ -72,6 +75,8 @@
                         ForEach(starred) { itemRow($0) }
                     }
                 }
+            }
+            Section {
                 Text("Recent")
                     .textStyle(.small, .medium)
                     .foregroundStyle(Theme.mutedForeground)
@@ -144,30 +149,10 @@
                     snippetSource: source, highlight: highlight)
             }
             .buttonStyle(.plain)
+            .onAppear { model.rowAppeared(item) }
             .accessibilityIdentifier("panel-row")
             .plainRow(height: snippet == nil ? 40 : 54)
-            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                Button {
-                    model.toggleStar(item.id)
-                } label: {
-                    SwipeLabel(.star(isStarred: item.starred))
-                }
-                .tint(SwipeKind.star(isStarred: item.starred).tint)
-            }
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button(role: .destructive) {
-                    model.delete(item.id)
-                } label: {
-                    SwipeLabel(.delete)
-                }
-                .tint(SwipeKind.delete.tint)
-                Button {
-                    model.toggleRead(item.id)
-                } label: {
-                    SwipeLabel(.read(isRead: item.read))
-                }
-                .tint(SwipeKind.read(isRead: item.read).tint)
-            }
+            .itemSwipeActions(model: model, item: item)
             .itemContextMenu(model: model, item: item)
         }
 
@@ -198,9 +183,12 @@
                 } label: {
                     Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                 }
+                .menuActionDismissBehavior(.enabled)
             } label: {
                 RoundGlassLabel(.settings)
             }
+            // Settings stay open while choosing; a tap away closes them.
+            .menuActionDismissBehavior(.disabled)
             .menuStyle(.button)
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")
@@ -221,14 +209,18 @@
                     GlassIconButton(.x, label: "Close search") { model.endSearch() }
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                 } else {
-                    GlassIconButton(.plus, label: "New item", prominent: true) { model.isShowingNewMenu = true }
-                        .accessibilityIdentifier("panel-new")
-                        .popover(
-                            isPresented: $model.isShowingNewMenu, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom
-                        ) {
-                            NewItemMenu(model: model)
+                    // A plain system menu: paste a link, or start a note.
+                    Menu {
+                        Button("Paste link", systemImage: "doc.on.clipboard") {
+                            if let link = Platform.clipboardLink() { model.createFromLink(link) }
                         }
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        Button("New note", systemImage: "square.and.pencil") { model.createNote() }
+                    } label: {
+                        RoundGlassLabel(.plus, prominent: true)
+                    }
+                    .accessibilityLabel("New item")
+                    .accessibilityIdentifier("panel-new")
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
             }
             .padding(.horizontal, 16)

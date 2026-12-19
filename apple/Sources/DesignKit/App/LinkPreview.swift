@@ -45,15 +45,18 @@ public struct LinkPreview: View {
 
     /// The window opens a little slower than a control changes, so the eye can follow it.
     static let motion = Animation.smooth(duration: 0.42, extraBounce: 0.02)
-    private static let pillHeight: CGFloat = Theme.isPhone ? 36 : 26
-    private static let barHeight: CGFloat = 34
-    private static let inset: CGFloat = 5
+    // On iPhone a thumb, not a pointer: 44pt rows, Apple's comfortable minimum.
+    private static let pillHeight: CGFloat = Theme.isPhone ? 44 : 26
+    private static let barHeight: CGFloat = Theme.isPhone ? 44 : 34
+    private static let inset: CGFloat = Theme.isPhone ? 6 : 5
+    private static let faviconSize: CGFloat = Theme.isPhone ? 20 : 14
+    private static let chevronSize: CGFloat = Theme.isPhone ? 32 : 22
     /// A desktop window's proportions, whatever the picture is doing.
     private static let pageAspect: CGFloat = 1.6
 
     private var pageWidth: CGFloat { max(width - Self.inset * 2, 0) }
     private var pageHeight: CGFloat { pageWidth / Self.pageAspect }
-    private var radius: CGFloat { expanded ? 13 : Self.pillHeight / 2 }
+    private var radius: CGFloat { expanded ? (Theme.isPhone ? 16 : 13) : Self.pillHeight / 2 }
     /// The chevron shows on hover (always on iPhone, which has none) and while open.
     private var showsChevron: Bool { expanded || hovering || Theme.isPhone }
 
@@ -95,15 +98,15 @@ public struct LinkPreview: View {
     private var topRow: some View {
         HStack(spacing: 4) {
             Button(action: onOpen) {
-                HStack(spacing: 6) {
-                    Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone && !expanded ? 20 : 14)
+                HStack(spacing: Theme.isPhone ? 8 : 6) {
+                    Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Self.faviconSize)
                     Text(domain)
-                        .textStyle(.small)
+                        .textStyle(Theme.isPhone ? .body : .small)
                         .foregroundStyle(Theme.foreground)
                         .lineLimit(1)
                         .fixedSize()
                     if !expanded {
-                        Icon(.externalLink, size: 12)
+                        Icon(.externalLink, size: Theme.isPhone ? 16 : 12)
                             .foregroundStyle(hovering ? Theme.foreground : Theme.mutedForeground)
                             .transition(.opacity)
                     }
@@ -118,7 +121,7 @@ public struct LinkPreview: View {
             if showsChevron {
                 RoundIconButton(
                     icon: expanded ? .chevronUp : .chevronDown, label: expanded ? "Hide preview" : "Show preview",
-                    size: Theme.isPhone && !expanded ? 28 : 22
+                    size: Self.chevronSize
                 ) {
                     // Explicit: the item header is hosted inside the notes editor, which replaces it on
                     // every change, so only a transaction carries the motion through (not .animation).
@@ -127,8 +130,8 @@ public struct LinkPreview: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
         }
-        .padding(.leading, expanded ? 12 : 10)
-        .padding(.trailing, showsChevron ? (expanded ? 6 : 2) : 10)
+        .padding(.leading, Theme.isPhone ? 14 : (expanded ? 12 : 10))
+        .padding(.trailing, showsChevron ? (expanded ? 6 : (Theme.isPhone ? 6 : 2)) : 10)
         .frame(height: rowHeight)
     }
 
@@ -152,7 +155,7 @@ public struct LinkPreview: View {
         .overlay(alignment: .bottomTrailing) {
             Button(action: onOpen) {
                 Icon(.externalLink)
-                Text("Open in browser")
+                Text(URL(string: url).map(isYouTubeLink) == true ? "Open in YouTube" : "Open in browser")
             }
             .buttonStyle(.kit(.glassProminent, .md))
             .padding(10)

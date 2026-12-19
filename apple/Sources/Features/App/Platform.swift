@@ -73,6 +73,7 @@ enum Platform {
             UIApplication.shared.open(url, options: [:]) { success in Task { @MainActor in completion(success) } }
         #endif
     }
+
 }
 
 /// Turns what was typed or pasted into a link to save.

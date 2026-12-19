@@ -20,7 +20,7 @@
             textView.engine.onUploadImage = onUploadImage
             textView.engine.load(text)
             if let header {
-                let host = UIHostingController(rootView: header)
+                let host = UIHostingController(rootView: Self.pinnedToTop(header))
                 // The header moves under the status bar as it scrolls; it must not pad itself for it.
                 host.safeAreaRegions = []
                 host.view.backgroundColor = .clear
@@ -48,14 +48,22 @@
             textView.engine.onUploadImage = onUploadImage
             if textView.text != text { textView.engine.load(text) }
             if let header, let host = context.coordinator.header {
-                host.rootView = header
-                textView.invalidateHeader()
+                host.rootView = Self.pinnedToTop(header)
+                textView.headerChanged()
             }
             textView.onScroll = onScroll
             if focusToken != context.coordinator.focusToken {
                 context.coordinator.focusToken = focusToken
                 if focusToken > 0 { focusAtEnd(textView) }
             }
+        }
+
+        /// The view is sized to the header's final height at once, while the header animates
+        /// toward it (the link preview opening); hosting centres its content, which moved the
+        /// whole header up or down partway through. At the top, it stays put. The text view
+        /// measures it with no height to spare, so the frame takes the header's own height.
+        private static func pinnedToTop(_ header: AnyView) -> AnyView {
+            AnyView(header.fixedSize(horizontal: false, vertical: true).frame(maxHeight: .infinity, alignment: .top))
         }
 
         /// After the screen has settled, so the keyboard rises with the view rather than before it.

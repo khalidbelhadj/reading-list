@@ -1,3 +1,4 @@
+import AppKit
 import DesignKit
 import Features
 import NoteEditor
@@ -24,7 +25,11 @@ struct ReadingListMacApp: App {
             }
             .frame(minWidth: 820, minHeight: 560)
             .transparentTitleBar()
-            .preferredColorScheme(route.appearance)
+            // The whole app, Settings window included. A window's preferredColorScheme lost to an
+            // outer nil, and SwiftUI does not take a Mac window back to the system's on nil.
+            .onChange(of: model.preferredColorScheme, initial: true) { _, scheme in
+                NSApp.appearance = scheme.map { NSAppearance(named: $0 == .dark ? .darkAqua : .aqua) } ?? nil
+            }
         }
         .defaultSize(width: 1120, height: 760)
         .commands {

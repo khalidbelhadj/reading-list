@@ -32,11 +32,14 @@ extension AppModel {
 
     public func openLink(_ item: Item) {
         guard let url = URL(string: item.url), !item.url.isEmpty else { return }
-        #if os(iOS)
-            browserLink = url
-        #else
-            Platform.open(url)
-        #endif
+        // Straight out to the system: on iPhone the app that claims the link
+        // (YouTube's for a video), else the default browser.
+        Platform.open(url)
+    }
+
+    /// A row came into view: its preview is fetched ahead while previews are open.
+    func rowAppeared(_ item: Item) {
+        if isLinkPreviewOpen { pageSnapshots.prefetch(item.url) }
     }
 
     public func copyLink(_ item: Item) {

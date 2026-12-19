@@ -9,7 +9,10 @@ final class WebAuthenticator: NSObject, ASWebAuthenticationPresentationContextPr
 
     func authenticate(url: URL, callbackScheme: String) async throws -> URL {
         try await withCheckedThrowingContinuation { continuation in
-            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) { callback, error in
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackScheme) {
+                // Called on a background queue: Sendable, so it doesn't inherit
+                // this class's main actor and trap when it runs off it.
+                @Sendable callback, error in
                 if let callback {
                     continuation.resume(returning: callback)
                 } else {

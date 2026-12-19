@@ -14,15 +14,28 @@
         /// The last touch landed on a checkbox or a link, so the tap must not
         /// start editing.
         private var touchWasOnControl = false
-        /// A view that scrolls above the text (the item's title and link).
+        /// A view that scrolls above the text (the item's title and link), hosted SwiftUI
+        /// pinned to its top.
         var headerView: UIView? {
             didSet {
                 oldValue?.removeFromSuperview()
-                if let headerView { addSubview(headerView) }
+                if let headerView { headerContainer.addSubview(headerView) }
+                if headerContainer.superview == nil { addSubview(headerContainer) }
                 invalidateHeader()
             }
         }
+        /// Holds the header at the header's height, so touches below it reach the notes. The
+        /// header itself sits on a canvas of a fixed height inside it: hosting centres its
+        /// content, so a view resized as the header animated (the link preview opening) carried
+        /// the whole header down and back up. At a fixed height, nothing but the header moves.
+        private let headerContainer = UIView()
+        private static let headerCanvasHeight: CGFloat = 2000
         private var headerHeight: CGFloat?
+        /// The notes' top edge following a header that changed height.
+        private lazy var headerFollow = FollowMotion(duration: Self.headerMotion) { [weak self] in
+            self?.setNeedsLayout()
+            self?.layoutIfNeeded()
+        }
         /// How far the content has scrolled, for a title that moves into the bar.
         var onScroll: ((CGFloat) -> Void)?
 
@@ -96,17 +109,26 @@
         var hasFocus: Bool { isFirstResponder }
 
         func invalidateLayout(_ range: NSRange) {
-            guard let manager = textLayoutManager, let content = manager.textContentManager,
+            guard let textRange = textRange(for: range) else { return }
+            textLayoutManager?.invalidateLayout(for: textRange)
+        }
+
+        private func textRange(for range: NSRange) -> NSTextRange? {
+            guard let content = textLayoutManager?.textContentManager,
                 let start = content.location(content.documentRange.location, offsetBy: range.location),
-                let end = content.location(start, offsetBy: range.length),
-                let textRange = NSTextRange(location: start, end: end)
-            else { return }
-            manager.invalidateLayout(for: textRange)
+                let end = content.location(start, offsetBy: range.length)
+            else { return nil }
+            return NSTextRange(location: start, end: end)
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) { engine.focusChanged() }
 
-        func textViewDidEndEditing(_ textView: UITextView) { engine.focusChanged() }
+        func textViewDidEndEditing(_ textView: UITextView) {
+            // UIKit stops showing a selection the text view no longer edits; collapse it so
+            // card and code rows, which paint their own, stop showing it too.
+            if selectedRange.length > 0 { selectedRange = NSRange(location: selectedRange.location, length: 0) }
+            engine.focusChanged()
+        }
 
         func resetText(_ text: String) {
             guard self.text != text else { return }
@@ -168,8 +190,9 @@
             super.layoutSubviews()
             let side = max(20, ((bounds.width - EditorScale.maxColumnWidth) / 2).rounded())
             let bottomSafeArea = homeIndicatorOverlap()
+            let header = layoutHeader()
             let insets = UIEdgeInsets(
-                top: layoutHeader() + 12, left: side, bottom: 48 + bottomSafeArea, right: side)
+                top: (headerFollow.value ?? header) + 12, left: side, bottom: 48 + bottomSafeArea, right: side)
             if textContainerInset != insets { textContainerInset = insets }
             if verticalScrollIndicatorInsets.bottom != bottomSafeArea {
                 verticalScrollIndicatorInsets.bottom = bottomSafeArea
@@ -190,16 +213,40 @@
             setNeedsLayout()
         }
 
+        /// The header changed and may animate its height (the link preview opening): the header
+        /// takes its new size at once, SwiftUI unfolding it inside, and the notes under it
+        /// follow over the same time, as on the Mac, instead of jumping to where they end.
+        /// Resized at once, before SwiftUI draws the new header: a header bigger than its view
+        /// for even a frame is centred in it, and the whole header sank and rose again.
+        func headerChanged() {
+            let before = headerHeight
+            headerHeight = nil
+            guard window != nil, let before else {
+                setNeedsLayout()
+                return
+            }
+            let after = layoutHeader()
+            if after != before { headerFollow.run(from: before, to: after) }
+            setNeedsLayout()
+        }
+
+        /// The link preview's own timing (`LinkPreview.motion`).
+        private static let headerMotion: TimeInterval = 0.42
+
         /// Sizes the header to its content at this width, measured once per change.
         private func layoutHeader() -> CGFloat {
             guard let headerView else { return 0 }
             if headerHeight == nil || headerView.frame.width != bounds.width {
                 headerHeight =
-                    headerView.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height
+                    headerView.sizeThatFits(CGSize(width: bounds.width, height: 0)).height
             }
             let height = headerHeight ?? 0
+            let canvas = CGRect(x: 0, y: 0, width: bounds.width, height: Self.headerCanvasHeight)
             let frame = CGRect(x: 0, y: 0, width: bounds.width, height: height)
-            if headerView.frame != frame { headerView.frame = frame }
+            UIView.performWithoutAnimation {
+                if headerView.frame != canvas { headerView.frame = canvas }
+                if headerContainer.frame != frame { headerContainer.frame = frame }
+            }
             return height
         }
 
@@ -216,8 +263,8 @@
         /// Touches on the header belong to it (its title field, its link chip);
         /// only the scroll pan may start there.
         override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            if let headerView, recognizer !== panGestureRecognizer,
-                recognizer.location(in: self).y < headerView.frame.maxY
+            if headerView != nil, recognizer !== panGestureRecognizer,
+                recognizer.location(in: self).y < headerContainer.frame.maxY
             {
                 return false
             }
@@ -242,6 +289,7 @@
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
+            layoutDelegate.selection = selectedRange.length > 0 ? textRange(for: selectedRange) : nil
             engine.selectionDidChange()
         }
 

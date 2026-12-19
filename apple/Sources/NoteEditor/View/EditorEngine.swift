@@ -58,15 +58,22 @@ final class EditorEngine {
         pendingEdit = nil
         restyle(dirty, reveal: reveal, text: text)
         onTextChange(text as String)
+        // The selection moved during the edit and was skipped then.
+        selectionDidChange()
     }
 
     func selectionDidChange() {
-        guard let host, !isStyling else { return }
+        // UIKit moves the selection inside an edit, before the change is
+        // reported: the text is already shorter but the document and the
+        // revealed range still describe the old one. `didChange` catches up.
+        guard let host, !isStyling, pendingEdit == nil else { return }
         let text = host.storage.string as NSString
         let reveal = revealLines(for: host.selection)
         if reveal.map(revealRange(for:)) != revealedRange {
             restyle(revealedRange.map { [$0] } ?? [], reveal: reveal, text: text)
-        } else if let range = revealedRange, text.range(of: "](", range: range).location != NSNotFound {
+        } else if let range = revealedRange, NSMaxRange(range) <= text.length,
+            text.range(of: "](", range: range).location != NSNotFound
+        {
             // A link's url shows only while the caret is at that link, so moving along its line restyles it.
             restyle([], reveal: reveal, text: text)
         }

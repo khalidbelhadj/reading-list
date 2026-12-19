@@ -22,7 +22,8 @@ struct ReadingListiOSApp: App {
                     RootView(model: model) { PhoneShell(model: model) }
                 }
             }
-            .preferredColorScheme(route.appearance)
+            // Once, at the window: an outer nil here overrode the setting applied inside.
+            .preferredColorScheme(model.preferredColorScheme)
             .onAppear { Haptics.prepare() }
         }
     }
