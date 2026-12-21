@@ -13,7 +13,7 @@ mock-user shim, no auth/RLS bypass.
 
 ```bash
 bunx supabase start          # boots the local stack (first run pulls images)
-bun run dev                  # the web dev server; local is the default backend
+bun run dev                  # the server; local is the default backend
 bun run db:push              # create tables from db/schema.ts
 bun run db:setup             # RLS, policies, grants, sync trigger, storage bucket
 bun run db:setup-local       # create the confirmed dev user
@@ -35,34 +35,8 @@ Connection config lives in two gitignored profile files:
 - `.env.local-stack` — local stack (uses `localhost`, see CSP note below)
 - `.env.prod` — hosted/production project
 
-### Launch an Electron window against either backend
-
-The `.claude/launch.json` configs **local** and **prod** each spin up their own
-Electron dev window:
-
-```bash
-bun run electron             # local stack window
-bun run electron --env=prod  # prod window (warns: writes hit PRODUCTION data)
-```
-
-These inject the chosen profile's env into the process (not into `.env.local`),
-so a local window and a prod window can run **at the same time** — Vite/Start
-lets process.env win, and electron-dev.ts isolates each window by port
-(userData dir + single-instance lock). Launcher: scripts/dev-electron.ts.
-
-### Switch the CLI / plain `bun dev`
-
-CLI tools (`db:push`, `db:setup`, `db:seed`) and a plain `bun dev` read
-`.env.local`. Swap which backend that points at with:
-
-```bash
-bun run dev                    # → local stack (the default everywhere)
-bun run dev --env=prod         # → hosted/prod
-bun run scripts/use-supabase.ts   # print the current target
-```
-
-The swap script (scripts/use-supabase.ts) `cp`s the chosen profile over
-`.env.local`. Restart the process after switching — env is read at start.
+Every command takes `--env=local|prod` (local by default) and injects that
+profile's values into its own process; nothing is copied over another file.
 
 ## Sign in
 
@@ -74,14 +48,14 @@ Google OAuth is not wired up locally — sign in with the email/password form on
 ## CSP note
 
 `lib/request-guard.ts` `buildCsp` already allows `http://localhost:*` and
-`ws://localhost:*` in development (for Vite HMR + React DevTools). The local
+`ws://localhost:*` in development (for Vite HMR). The local
 profile therefore uses `http://localhost:54321` (not `127.0.0.1`) so the auth
 fetch and Realtime WebSocket pass CSP with no code change. The stack binds
 `0.0.0.0`, so `localhost` resolves.
 
 ## Handy URLs
 
-- App (dev): http://localhost:3000
+- Server (dev): http://localhost:3000
 - Studio: http://localhost:54323
 - Inbucket/Mailpit (local email): http://localhost:54324
 - Stop everything: `bunx supabase stop`

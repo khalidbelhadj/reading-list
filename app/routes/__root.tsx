@@ -37,7 +37,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { title: "Reading List" },
       ],
-      links: [{ rel: "icon", href: "/favicon.ico" }],
+      links: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
       scripts: [{ children: THEME_SCRIPT }],
     }),
     shellComponent: RootDocument,

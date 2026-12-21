@@ -1,7 +1,25 @@
-# Reading list application with spaced repetition
+# Reading List
 
-https://reading-list.khalidbelhadj.com/
+Save links, take notes on them, turn the notes into flashcards and review
+them on a schedule. Native apps for Mac and iPhone, a Chrome extension for
+saving from the browser, and an MCP server so Claude can read and write the
+same library.
 
-An application to track bookmarks and reading list items, take notes, and create spaced-repetition cards. The main form of interaction is through the UI, but a fully integrated MCP server is available. The intent is to use this app as a source of truth for knowledge gathered from reading online material and chatting with an LLM about it.
+| Folder | What |
+| --- | --- |
+| `apple/` | The Mac and iPhone apps: one Swift package, two thin app shells, widgets and App Intents. Start with `apple/README.md`. |
+| `app/`, `lib/`, `db/` | The server (TanStack Start on Vercel, Supabase Postgres): the HTTP API the apps sync through, the MCP server, the extension endpoint, note-image storage, and the sign-in and consent pages. |
+| `extension/` | The Chrome extension: save the current page, see whether it is saved. |
+| `docs/` | The card format, what agents can do, and how to develop. |
+| `notes/` | Why things are the way they are: past bugs and decisions. |
 
-<img width="1211" height="1051" alt="Screenshot 2026-08-31 at 12 07 20 pm" src="https://github.com/user-attachments/assets/7765d435-ac4d-4dc1-969c-4bf7f7dd676b" />
+## Run it
+
+```bash
+bunx supabase start      # the local backend (Docker)
+bun install
+bun run dev              # the server on :3000, against the local stack
+apple/scripts/build.sh   # both apps
+```
+
+See [docs/dev.md](docs/dev.md) for backends, sign-in, checks and deploying.

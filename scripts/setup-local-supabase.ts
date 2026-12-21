@@ -4,7 +4,7 @@
  *
  * Full local setup:
  *   bunx supabase start          # boots local Postgres/Auth/Realtime/Storage
- *   bun run dev                  # the web dev server (local is the default backend)
+ *   bun run dev                  # the server (local is the default backend)
  *   bun run db:push              # create tables from db/schema.ts
  *   bun run db:setup             # RLS, policies, grants, sync trigger, bucket
  *   bun run scripts/setup-local-supabase.ts        # <- this: create dev user
