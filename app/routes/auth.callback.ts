@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Google OAuth code-exchange callback (web + Electron flows).
+// Google OAuth code-exchange callback for the browser sign-in.
 export const Route = createFileRoute("/auth/callback")({
   server: {
     handlers: {

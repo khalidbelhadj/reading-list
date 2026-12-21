@@ -22,5 +22,5 @@ for scheme in light dark; do
   shot popup-error popup "state=error" 360 220 $scheme
   shot popup-unsavable popup "state=unsavable" 360 220 $scheme
   shot options-web options "" 640 420 $scheme
-  shot options-mac-dev options "openin=app&dev=1" 640 500 $scheme
+  shot options-dev options "dev=1" 640 500 $scheme
 done

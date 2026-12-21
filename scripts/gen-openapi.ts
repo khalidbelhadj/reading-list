@@ -1,8 +1,8 @@
-// Derives the OpenAPI document from lib/api/contract.ts. The web shell never
-// reads it (it has the typed client); the native apps do — the Mac target
-// generates its Swift client from the copy in mac/Sources/ReadingListAPI.
+// Derives the OpenAPI document from lib/api/contract.ts. The apps generate
+// their Swift client from it at build time (apple/Sources/ReadingAPI links
+// to openapi/openapi.json).
 //
-//   bun run gen:openapi          write openapi/openapi.json (+ the Swift copy)
+//   bun run gen:openapi          write openapi/openapi.json
 //   bun run gen:openapi --check  fail when the files on disk are stale
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -18,20 +18,13 @@ import {
   itemConflictSchema,
   itemSchema,
   type RouteKey,
-  searchResultSchema,
-  semanticCardResultSchema,
-  semanticItemResultSchema,
   updatedItemSchema,
   updateItemFieldsSchema,
-  versionInfoSchema,
 } from "@/lib/api/contract";
 import { settingsPatchSchema, settingsSchema } from "@/lib/settings";
 
 const ROOT = join(import.meta.dir, "..");
-const OUTPUTS = [
-  join(ROOT, "openapi", "openapi.json"),
-  join(ROOT, "mac", "Sources", "ReadingListAPI", "openapi.json"),
-];
+const OUTPUTS = [join(ROOT, "openapi", "openapi.json")];
 
 type JsonSchema = Record<string, unknown>;
 
@@ -40,14 +33,9 @@ type JsonSchema = Record<string, unknown>;
 const namedSchemas: Record<string, z.ZodType> = {
   Item: itemSchema,
   Flashcard: flashcardSchema,
-  SearchResult: searchResultSchema,
-  SemanticItemResult: semanticItemResultSchema,
-  SemanticCardResult: semanticCardResultSchema,
-  VersionInfo: versionInfoSchema,
   CreateItemInput: contract.createItem.input,
   RateCardInput: contract.rateCard.input,
   RequestImageUploadInput: contract.requestImageUpload.input,
-  UpdateFlashcardInput: contract.updateFlashcard.input,
   CreatedItem: createdItemSchema,
   DuplicateItem: duplicateItemSchema,
   CreateItemResult: createItemResultSchema,
@@ -220,7 +208,7 @@ const document = {
     title: "Reading List API",
     version: packageJson.version,
     description:
-      "The reading list's HTTP API. Authenticate with a Supabase access token as a bearer, or the web session cookie.",
+      "The reading list's HTTP API, used by the Mac and iPhone apps. Authenticate with a Supabase access token as a bearer.",
   },
   servers: [{ url: "/" }],
   security: [{ bearerAuth: [] }],

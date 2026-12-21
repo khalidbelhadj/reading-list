@@ -73,7 +73,7 @@ let pendingSave = null;
 const openCurrentItem = async () => {
   if (pendingSave) await pendingSave;
   if (!ctx.item) return;
-  await openItem(ctx.appUrl, ctx.item.id);
+  await openItem(ctx.item.id);
   window.close();
 };
 

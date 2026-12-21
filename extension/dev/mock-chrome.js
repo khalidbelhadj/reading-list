@@ -4,12 +4,10 @@
 //
 // ?state=unsaved | saved | signedout | error | unsavable | long | nofavicon
 // &click=1  clicks the primary action after load (shows the just-saved state)
-// &openin=app  starts the options page on "Mac app"
 (() => {
   const params = new URLSearchParams(location.search);
   const state = params.get("state") || "unsaved";
   const store = {};
-  if (params.get("openin")) store.openIn = params.get("openin");
   if (params.get("dev")) {
     store.devMode = true;
     store.appUrl = "http://localhost:3000";

@@ -41,7 +41,7 @@ export type CardBlock = {
 // Ids round-trip through markdown and DOM attributes; anything outside this
 // alphabet counts as no id, and the card gets a fresh one on the next save.
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-export const safeCardId = (id: unknown): string | null =>
+const safeCardId = (id: unknown): string | null =>
   typeof id === "string" && SAFE_ID.test(id) ? id : null;
 
 const trimSpaces = (line: string) => line.replace(/^[ \t]+|[ \t]+$/g, "");
@@ -179,10 +179,6 @@ const LEGACY_OPEN = /^<card(?:[ \t]([^>]*))?>$/i;
 const LEGACY_ID = /\bid\s*=\s*"([^"]+)"/i;
 const ESCAPED_RULE = /^([ \t]*)\\(\\*---[ \t]*)$/;
 
-/** Whether a line could open a card (cheap pre-check for the editor). */
-export const looksLikeCardOpener = (line: string): boolean =>
-  FENCED_OPEN.test(line) || LEGACY_OPEN.test(trimSpaces(line));
-
 const readFenced = (
   lines: string[],
   start: number,
@@ -251,10 +247,7 @@ const readLegacy = (
 };
 
 /** The card that opens at `lines[index]`, or null when none does. */
-export const matchCardAt = (
-  lines: string[],
-  index: number,
-): CardBlock | null => {
+const matchCardAt = (lines: string[], index: number): CardBlock | null => {
   const line = lines[index] ?? "";
   const fenced = FENCED_OPEN.exec(line);
   if (fenced) {

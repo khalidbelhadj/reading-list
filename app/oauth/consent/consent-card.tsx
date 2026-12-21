@@ -1,10 +1,7 @@
-import { IconBookmarkFilled } from "@tabler/icons-react";
-import type React from "react";
-
+import { NoticeFrame } from "@/components/notice";
 import { Button } from "@/components/system/button";
 import { TextLink } from "@/components/system/link";
 import { Spinner } from "@/components/system/spinner";
-import { Surface } from "@/components/system/surface";
 
 type ConsentCardProps = {
   // The MCP client asking for access, as it registered itself.
@@ -19,33 +16,6 @@ type ConsentCardProps = {
   onSwitchAccount: () => void;
 };
 
-type ConsentNoticeProps = {
-  title: string;
-  description: string;
-  action?: React.ReactNode;
-};
-
-const AppMark = () => (
-  <div
-    aria-hidden
-    className="flex size-10 items-center justify-center rounded-surface bg-primary text-primary-foreground shadow-depth-button-primary"
-  >
-    <IconBookmarkFilled className="size-5" />
-  </div>
-);
-
-const ConsentFrame = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex min-h-dvh items-center justify-center px-5">
-    <Surface
-      padding="lg"
-      className="flex w-full max-w-sm flex-col items-center gap-6 text-center"
-    >
-      <AppMark />
-      {children}
-    </Surface>
-  </div>
-);
-
 /** The one-screen "allow this app to connect" prompt for MCP clients. */
 export const ConsentCard = ({
   clientName,
@@ -56,7 +26,7 @@ export const ConsentCard = ({
   onCancel,
   onSwitchAccount,
 }: ConsentCardProps) => (
-  <ConsentFrame>
+  <NoticeFrame>
     <div className="flex flex-col gap-2">
       <h1 className="font-content text-title font-medium text-balance">
         {clientName} wants to connect to your reading list
@@ -92,22 +62,5 @@ export const ConsentCard = ({
         </TextLink>
       </p>
     )}
-  </ConsentFrame>
-);
-
-/** Error and expired states, in the same card as the prompt. */
-export const ConsentNotice = ({
-  title,
-  description,
-  action,
-}: ConsentNoticeProps) => (
-  <ConsentFrame>
-    <div className="flex flex-col gap-2">
-      <h1 className="font-content text-title font-medium text-balance">
-        {title}
-      </h1>
-      <p className="text-body text-muted-foreground">{description}</p>
-    </div>
-    {action}
-  </ConsentFrame>
+  </NoticeFrame>
 );

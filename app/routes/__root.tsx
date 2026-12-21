@@ -1,11 +1,8 @@
 // Side-effect import (not ?url): in dev Vite owns the stylesheet through the
-// module graph (the SSR-injected dev-styles link is removed after hydration,
-// so a bare <link> would go dead after the first client-side navigation); in
-// prod the build collects it into the route CSS assets automatically.
+// module graph; in prod the build collects it into the route CSS assets.
 import "../globals.css";
 
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
   createRootRouteWithContext,
   HeadContent,
@@ -14,20 +11,11 @@ import {
 } from "@tanstack/react-router";
 import type React from "react";
 
-import { AuthWatcher } from "@/components/auth-watcher";
-import { DevBanner } from "@/components/dev-banner";
-import { ElectronZoomWatcher } from "@/components/electron-zoom-watcher";
-import { ItemsSyncWatcher } from "@/components/items-sync-watcher";
-import { LocalSyncWatcher } from "@/components/local-sync-watcher";
 import { NotFound } from "@/components/not-found";
 import { RouteError } from "@/components/route-error";
-import { ScrollbarVisibilityWatcher } from "@/components/scrollbar-visibility-watcher";
-import { SettingsEffects } from "@/components/settings-effects";
-import { Toaster } from "@/components/system/toast";
-import { TooltipProvider } from "@/components/system/tooltip";
-import { loadSettings } from "@/lib/settings-loader";
-import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme-bootstrap";
-import { useDevDevtools } from "@/lib/use-dev-devtools";
+
+// The pages follow the system appearance; the apps own the theme setting.
+const THEME_SCRIPT = `(function(){try{if(matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark")}catch(e){}})()`;
 
 const RootDocument = ({ children }: { children: React.ReactNode }) => (
   <html lang="en" suppressHydrationWarning>
@@ -41,37 +29,8 @@ const RootDocument = ({ children }: { children: React.ReactNode }) => (
   </html>
 );
 
-const DevQueryDevtools = () => {
-  const [devtoolsEnabled] = useDevDevtools();
-  if (process.env.NODE_ENV !== "development" || !devtoolsEnabled) return null;
-  return <ReactQueryDevtools initialIsOpen={false} />;
-};
-
-const RootComponent = () => {
-  return (
-    <>
-      <AuthWatcher />
-      <ElectronZoomWatcher />
-      <ItemsSyncWatcher />
-      <LocalSyncWatcher />
-      <ScrollbarVisibilityWatcher />
-      <SettingsEffects />
-      <TooltipProvider>
-        <Outlet />
-      </TooltipProvider>
-      <Toaster />
-      <DevBanner />
-      <DevQueryDevtools />
-    </>
-  );
-};
-
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
-    // "data-only": the loader (settings prefetch) runs server-side on first
-    // load, but the component tree renders client-only like the rest of the
-    // app. Child routes inherit defaultSsr: false from the router.
-    ssr: "data-only",
     head: () => ({
       meta: [
         { charSet: "utf-8" },
@@ -79,34 +38,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { title: "Reading List" },
       ],
       links: [{ rel: "icon", href: "/favicon.ico" }],
-      scripts: [
-        // Connects to the standalone React DevTools (`bun x react-devtools`)
-        // listening on localhost:8097. Dev-only so it never ships to prod; a
-        // synchronous head script loads before React (the body entry is a
-        // deferred module script), which is the ordering the hook needs. The
-        // framework stamps the CSP nonce on every head asset, so this passes
-        // the strict CSP. When DevTools isn't running the request fails fast
-        // and is harmless.
-        ...(process.env.NODE_ENV === "development"
-          ? [{ src: "http://localhost:8097" }]
-          : []),
-        // Applies the theme from localStorage before paint, so
-        // hydration never flashes the wrong theme.
-        { children: THEME_BOOTSTRAP_SCRIPT },
-      ],
+      scripts: [{ children: THEME_SCRIPT }],
     }),
-    // Prefetch settings server-side so density/groupBy/etc. seed the React
-    // Query cache at hydration — no skeleton flash once the client mounts.
-    loader: ({ context }) =>
-      context.queryClient.prefetchQuery({
-        queryKey: ["settings"],
-        queryFn: () => loadSettings(),
-      }),
     shellComponent: RootDocument,
-    component: RootComponent,
-    // Error/404 pages use the big fullPage NonIdealState layout (title,
-    // faint description, action buttons) — the same design the old Next
-    // error.tsx/not-found.tsx pages had.
+    component: Outlet,
     errorComponent: RouteError,
     notFoundComponent: NotFound,
   },

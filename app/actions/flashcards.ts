@@ -1,12 +1,10 @@
-// Server-only implementations — see ./index.ts for the RPC layer.
+// Server-only implementations behind the HTTP API.
 import { desc, eq } from "drizzle-orm";
 
 import { flashcards, items } from "@/db/schema";
 import { flashcardItemJoin, withCurrentUser } from "@/lib/db-helpers.server";
-import { updateFlashcards as updateFlashcardsLib } from "@/lib/flashcards.server";
 import { time } from "@/lib/perf";
 import { safeAction } from "@/lib/safe-action";
-import { parseInput, updateFlashcardSchema } from "@/lib/schemas";
 
 export const getAllFlashcards = safeAction(async function getAllFlashcards() {
   return time("action:getAllFlashcards", async () => {
@@ -38,13 +36,3 @@ export const getAllFlashcards = safeAction(async function getAllFlashcards() {
     );
   });
 }, "Could not load flashcards. Please try again.");
-
-export const updateFlashcard = safeAction(async function updateFlashcard(
-  id: string,
-  fields: { front?: string; back?: string },
-) {
-  parseInput(updateFlashcardSchema, { id, fields });
-  await withCurrentUser((tx, userId) =>
-    updateFlashcardsLib(tx, userId, [{ id, ...fields }]),
-  );
-}, "Could not update flashcard. Please try again.");

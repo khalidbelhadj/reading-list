@@ -1,15 +1,18 @@
-// Applies db/setup.sql — the post-schema DDL (extensions, search indexes,
-// row-level security, policies, grants, Realtime sync trigger) that
-// `drizzle-kit push` does not manage. Run after `bun run db:push`.
+// Applies a SQL file to the backend's database. With no file, db/setup.sql:
+// the post-schema DDL (extensions, search indexes, row-level security,
+// policies, grants, Realtime sync trigger) that `drizzle-kit push` does not
+// manage. A migration in db/migrations/ is applied the same way.
 //
-//   bun run db:setup
-//
-// Idempotent and safe to re-run.
+//   bun run db:setup [--env=local|prod]
+//   bun run db:sql db/migrations/<file>.sql [--env=local|prod]
 import postgres from "postgres";
 
 import { applyBackend } from "../scripts/profiles";
 
 applyBackend();
+
+const target =
+  process.argv.slice(2).find((arg) => arg.endsWith(".sql")) ?? "db/setup.sql";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -24,10 +27,10 @@ if (!url) {
 const sql = postgres(url, { prepare: false, max: 1, onnotice: () => {} });
 
 try {
-  await sql.file("db/setup.sql");
-  console.log("✓ db/setup.sql applied");
+  await sql.file(target);
+  console.log(`✓ ${target} applied`);
 } catch (error) {
-  console.error("✗ Failed to apply db/setup.sql:", error);
+  console.error(`✗ Failed to apply ${target}:`, error);
   process.exitCode = 1;
 } finally {
   await sql.end();

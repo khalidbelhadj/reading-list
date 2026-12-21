@@ -1,9 +1,10 @@
 import { and, eq } from "drizzle-orm";
 
-import { createItem, fetchPageTitle } from "@/app/actions/items";
+import { createItem } from "@/app/actions/items";
 import { withUser } from "@/db";
 import { items } from "@/db/schema";
 import { getCurrentUserId, UnauthorizedError } from "@/lib/auth";
+import { fetchPageTitleForUrl } from "@/lib/page-title.server";
 import { ActionError } from "@/lib/safe-action";
 import { normalizeUrl } from "@/lib/url";
 
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
   let resolvedTitle =
     typeof title === "string" && title.trim() ? title.trim() : "";
   if (!resolvedTitle) {
-    resolvedTitle = (await fetchPageTitle(url)) ?? url;
+    resolvedTitle = (await fetchPageTitleForUrl(url)) ?? url;
   }
   // createItemSchema caps titles at 500 chars.
   resolvedTitle = resolvedTitle.slice(0, 500);

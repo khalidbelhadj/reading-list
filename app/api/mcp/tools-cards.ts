@@ -4,7 +4,6 @@
 // Cards without an item have no block and change on the row directly.
 import { and, asc, eq, inArray, type SQL, sql } from "drizzle-orm";
 
-import { standingReviewQueue } from "@/components/shell/review-order";
 import { type Tx, withUser } from "@/db";
 import { flashcards, items } from "@/db/schema";
 import { replaceCardInNotes, scanCards } from "@/lib/card-parse";
@@ -13,6 +12,7 @@ import { updateFlashcards } from "@/lib/flashcards.server";
 import { addCardsToNotes, removeCardsFromNotes } from "@/lib/notes-ops";
 import { rewriteNotes } from "@/lib/notes-write.server";
 import { rateFlashcard } from "@/lib/review.server";
+import { standingReviewQueue } from "@/lib/review-order";
 import { ActionError } from "@/lib/safe-action";
 import { mcpSearchFlashcardsSchema } from "@/lib/schemas";
 import { searchFlashcards } from "@/lib/search.server";

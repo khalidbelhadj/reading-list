@@ -1,8 +1,7 @@
-// Server-only port of the old Next.js middleware.ts: CORS + auth for /api/*,
-// session refresh + login redirect for pages, per-request CSP nonce, and the
-// static security headers that used to live in next.config.ts. Invoked by the
-// global request middleware in app/start.ts (via dynamic import so none of
-// this reaches the client bundle).
+// Every request passes here: CORS + auth for /api/*, session refresh + login
+// redirect for pages, a per-request CSP nonce, and the static security
+// headers. Invoked by the global request middleware in app/start.ts (via
+// dynamic import so none of this reaches the client bundle).
 
 import {
   createServerClient,
@@ -17,12 +16,10 @@ import {
 // anything those scripts load (route chunks) is allowed too — everything
 // else is blocked.
 const buildCsp = (nonce: string): string => {
-  // Standalone React DevTools (`bun x react-devtools`) serves its agent over
-  // http://localhost:8097 and the page then opens a WebSocket back to it.
-  // Vite's HMR client also needs a same-host WebSocket in dev. Dev-only.
+  // Vite's HMR client needs a same-host WebSocket in dev. Dev-only.
   const devConnect =
     process.env.NODE_ENV === "development"
-      ? " http://localhost:8097 ws://localhost:8097 ws://localhost:* http://localhost:*"
+      ? " ws://localhost:* http://localhost:*"
       : "";
   // React dev tooling can rely on eval() to reconstruct call stacks; dev-only
   // — the production CSP stays eval-free.
@@ -47,8 +44,7 @@ const buildCsp = (nonce: string): string => {
   return directives.join("; ");
 };
 
-// Static security headers, applied to every response (they lived in
-// next.config.ts headers() before).
+// Static security headers, applied to every response.
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",

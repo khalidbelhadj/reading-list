@@ -46,7 +46,7 @@ const notify = (title, message, open) => {
 const openFromNotification = (notificationId) => {
   const open = pendingOpens.get(notificationId);
   if (open) {
-    void openItem(open.appUrl, open.itemId);
+    void openItem(open.itemId);
     pendingOpens.delete(notificationId);
     chrome.notifications.clear(notificationId);
   }

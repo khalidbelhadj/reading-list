@@ -22,7 +22,7 @@ export const sanitizeRedirect = (next: string | undefined | null): string => {
   return next;
 };
 
-export const getYouTubeVideoId = (raw: string): string | null => {
+const getYouTubeVideoId = (raw: string): string | null => {
   try {
     const url = new URL(raw);
     const host = url.hostname.replace(/^www\./, "").toLowerCase();

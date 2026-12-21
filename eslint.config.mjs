@@ -12,23 +12,16 @@ import tseslint from "typescript-eslint";
 const config = [
   {
     ignores: [
-      // The native apps: Swift, plus the built editor page under its resources
-      // and, under apple/, Swift package checkouts that ship JS.
-      "mac/**",
+      // The native apps: Swift, plus Swift package checkouts that ship JS.
       "apple/**",
       "node_modules/",
       "extension/",
-      // Both contain a directory literally named "Bun Next.js" — ESLint's
-      // file walker treats the .js suffix as a lintable file and crashes
-      // (EISDIR).
-      ".agents/",
       ".claude/",
       "dist/",
       ".output/",
       ".vercel/",
       ".tanstack/",
       ".nitro/",
-      "dist-electron/",
       "app/routeTree.gen.ts",
     ],
   },
@@ -50,8 +43,7 @@ const config = [
       "unused-imports": unusedImports,
     },
     rules: {
-      // `catch {}` is an established pattern here for best-effort
-      // localStorage/URL probing; the old next lint baseline allowed it.
+      // `catch {}` is an established pattern here for best-effort URL probing.
       "no-empty": ["error", { allowEmptyCatch: true }],
       // stripAnsi-style regexes legitimately match the ESC control character.
       "no-control-regex": "off",
@@ -101,16 +93,7 @@ const config = [
     },
   },
   {
-    // Jest only accepts a CommonJS config here (package.json is not
-    // "type": "module").
-    files: ["jest.config.js"],
-    rules: {
-      "@typescript-eslint/no-require-imports": "off",
-    },
-  },
-  {
-    // Client-side code must go through the RPC layer — never touch the db or
-    // server-only modules directly.
+    // Page code renders in the browser: never the db or server-only modules.
     files: [
       "components/**/*.{ts,tsx}",
       "app/routes/**/*.tsx",
@@ -134,21 +117,20 @@ const config = [
                 "postgres",
               ],
               allowTypeImports: true,
-              message: "Server-only. Go through @/app/actions.",
+              message: "Server-only. Pages call server functions instead.",
             },
             {
               group: ["**/*.server"],
               allowTypeImports: true,
-              message: "Server-only module. Import the RPC wrapper instead.",
+              message: "Server-only module.",
             },
             {
               // The action impls under app/actions/* don't end in .server.ts;
               // importing one would pull db code into the client bundle with
-              // no other lint error. Client code talks to them over HTTP.
+              // no other lint error.
               group: ["@/app/actions", "@/app/actions/*"],
               allowTypeImports: true,
-              message:
-                "Server-only. Call the API through @/lib/api/client instead.",
+              message: "Server-only.",
             },
           ],
         },
@@ -170,103 +152,6 @@ const config = [
     files: ["lib/url.server.ts"],
     rules: {
       complexity: "off",
-    },
-  },
-  {
-    // components/system holds the base primitives of the design system:
-    // presentation only, and no knowledge of the app (it may not even import
-    // the app-shaped compositions in components/app).
-    files: ["components/system/**/*.{ts,tsx}"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["@/app/actions", "@/app/actions/*", "@/components/app/*"],
-              allowTypeImports: true,
-              message:
-                "components/system is the base kit: presentation only, no app knowledge.",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    // components/app holds the app-shaped compositions (rows, sidebar
-    // entries). Built from components/system; still presentation only.
-    files: ["components/app/**/*.{ts,tsx}"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["@/app/actions", "@/app/actions/*"],
-              allowTypeImports: true,
-              message:
-                "components/app is presentation-only: compose components/system, take data as props.",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    // Code written against the new kit never hand-rolls a control. When a
-    // control is missing, add it to components/system (with a demo).
-    files: [
-      "components/system/**/*.demo.tsx",
-      "components/app/**/*.demo.tsx",
-      "components/shell/**/*.{ts,tsx}",
-      "components/design-board/**/*.{ts,tsx}",
-    ],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            "JSXOpeningElement[name.name=/^(button|input|textarea|select)$/]",
-          message:
-            "Use the kit component from components/system instead of a raw control.",
-        },
-      ],
-    },
-  },
-  {
-    // Window-resize handling belongs in a shared hook, not scattered raw
-    // listeners — coalescing and cleanup are easy to get subtly wrong.
-    files: ["components/**/*.{ts,tsx}", "app/**/*.{ts,tsx}", "lib/**/*.ts"],
-    ignores: [
-      // Anchored-popover repositioning owns its own listener bundle.
-      "lib/editor/use-anchored-popover.ts",
-    ],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            'CallExpression[callee.object.name="window"][callee.property.name="addEventListener"][arguments.0.value="resize"]',
-          message:
-            "Window-resize handling belongs in a shared lib hook, not a raw listener.",
-        },
-      ],
-    },
-  },
-  {
-    // The shell keeps view state in memory; the router owns the URL. No
-    // component writes history state by hand.
-    files: ["components/**/*.{ts,tsx}", "app/**/*.{ts,tsx}", "lib/**/*.ts"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector:
-            "MemberExpression[property.name=/^(pushState|replaceState)$/]",
-          message: "Don't write URL state by hand — go through the router.",
-        },
-      ],
     },
   },
 ];

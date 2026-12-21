@@ -11,9 +11,8 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
-// Port of the old Next.js middleware.ts + next.config.ts headers: CORS and
-// auth for /api/*, session refresh + login redirect for pages, per-request
-// CSP nonce, static security headers. The implementation is dynamically
+// CORS and auth for /api/*, session refresh + login redirect for pages,
+// per-request CSP nonce, static security headers (lib/request-guard.ts). The implementation is dynamically
 // imported so supabase/env code never enters the client bundle.
 const requestGuard = createMiddleware({ type: "request" }).server(
   async ({ request, pathname, next, handlerType }) => {
@@ -23,9 +22,8 @@ const requestGuard = createMiddleware({ type: "request" }).server(
 );
 
 export const startInstance = createStart(() => ({
-  // Route components stay client-rendered — parity with the previous
-  // ssr:false SPA shell under Next. The root route opts into "data-only" SSR
-  // so the settings prefetch still happens server-side.
+  // Page components render in the browser; the routes that need data on
+  // first load (login, consent, the signed-in page) opt into "data-only".
   defaultSsr: false,
   requestMiddleware: [csrfMiddleware, requestGuard],
 }));

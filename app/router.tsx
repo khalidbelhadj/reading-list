@@ -7,7 +7,7 @@ import { makeQueryClient } from "@/lib/query-client";
 import { routeTree } from "./routeTree.gen";
 
 // Called once per browser session on the client, and once per request on the
-// server (SSR). React Query owns all data; the router only swaps panels.
+// server (SSR).
 export const getRouter = () => {
   // The request middleware (app/start.ts → lib/request-guard.ts) generates a
   // per-request CSP nonce; handing it to the router makes every SSR-emitted

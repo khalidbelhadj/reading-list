@@ -13,10 +13,6 @@ package-lock.json
 yarn.lock
 out/
 
-# electron
-dist-electron/
-release/
-
 # build
 *.tsbuildinfo
 
@@ -51,8 +47,6 @@ db/*.db-journal
 # Local rollback backup from the flashcard→notes migration (contains user notes)
 scripts/flashcard-migration-snapshot*.json
 
-# Generated output of the code-complexity analyzer (bun run analyze)
-analysis/code/
 
 # Built Chrome extension bundle (run extension/build.sh to regenerate)
 reading-list-extension.zip
@@ -60,11 +54,6 @@ reading-list-extension.zip
 # Local-only profiling notes (kept out of the repo)
 notes/performance-profile-2026-07-02.md
 
-# mac app (SwiftPM output + the assembled dev bundle, see mac/README.md)
-mac/.build/
-mac/build/
-# the hosted markdown editor page, built by `bun run build:editor`
-mac/Sources/ReadingList/Resources/Editor/
 
 # Production snapshots (scripts/backup-prod.sh)
 /backups/

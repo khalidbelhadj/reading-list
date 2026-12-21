@@ -24,8 +24,7 @@
   "exclude": [
     "node_modules",
     "apple",
-    "electron",
-    "dist-electron",
+    "extension",
     ".output",
     ".tanstack",
     ".nitro"

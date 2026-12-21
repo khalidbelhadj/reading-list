@@ -1,9 +1,22 @@
-// Page-title resolution engine behind the fetchPageTitle action: YouTube
-// oEmbed, PDF title extraction, then a capped HTML fetch parsed for
-// og:title / <title>.
-import { extractPdfTitleOnly } from "@/lib/pdf-preview.server";
-import { getPdfUrl } from "@/lib/pdf-url";
+// Page titles for items saved without one: YouTube oEmbed, then a capped
+// HTML fetch parsed for og:title / <title>. An arXiv link is read from its
+// abstract page, whose og:title is the paper's title even when the link
+// points at the PDF.
 import { readCapped, safeFetch } from "@/lib/url.server";
+
+// arXiv id from /abs/<id> or /pdf/<id>: "2103.00020v2", or the older
+// "cs/0112017" style.
+const getArxivId = (raw: string): string | null => {
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.replace(/^www\./, "").toLowerCase();
+    if (host !== "arxiv.org") return null;
+    const match = url.pathname.match(/^\/(?:abs|pdf)\/(.+?)(?:\.pdf)?\/?$/);
+    return match?.[1] ?? null;
+  } catch {
+    return null;
+  }
+};
 
 const fromCodePoint = (code: number): string =>
   Number.isFinite(code) && code >= 0 && code <= 0x10ffff
@@ -67,19 +80,9 @@ export const fetchPageTitleForUrl = async (
       if (title) return title;
     }
 
-    // PDF short-circuit: if the URL clearly points at a PDF (suffix or
-    // arxiv abs/pdf), extract title straight from the document. This
-    // beats HTML parsing because arxiv's <title> includes the paper id
-    // prefix, and direct PDFs have no HTML at all.
-    const pdfUrl = getPdfUrl(url);
-    if (pdfUrl) {
-      const pdfTitle = await extractPdfTitleOnly(pdfUrl);
-      if (pdfTitle) return pdfTitle;
-      // Fall through to HTML parse on miss — some arxiv abs pages have
-      // useful <title> tags even when the PDF extraction fails.
-    }
-
-    const res = await safeFetch(url, {
+    const arxivId = getArxivId(url);
+    const pageUrl = arxivId ? `https://arxiv.org/abs/${arxivId}` : url;
+    const res = await safeFetch(pageUrl, {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
