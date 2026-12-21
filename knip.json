@@ -20,7 +20,8 @@
     "@fontsource-variable/dm-sans",
     "@fontsource/dm-mono",
     "tailwindcss",
-    "supabase"
+    "supabase",
+    "cookie-es"
   ],
   "rules": {
     "exports": "warn",

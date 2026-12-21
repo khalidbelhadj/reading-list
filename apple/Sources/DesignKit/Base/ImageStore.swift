@@ -43,9 +43,9 @@ enum ImageStore {
     static func refreshed(_ url: URL) async -> PlatformImage? {
         if let checked = checkedAt[url], Date.now.timeIntervalSince(checked) < freshFor { return nil }
         if let running = fetches[url] { return await running.value }
-        let fetch = Task { await fetch(url) }
-        fetches[url] = fetch
-        let image = await fetch.value
+        let task = Task { await fetch(url) }
+        fetches[url] = task
+        let image = await task.value
         fetches[url] = nil
         return image
     }
