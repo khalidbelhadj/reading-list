@@ -40,10 +40,6 @@ export const deleteItemSchema = z.object({
   itemId: idSchema,
 });
 
-export const fetchPageTitleSchema = z.object({
-  url: urlSchema,
-});
-
 export const createItemSchema = z.object({
   title: titleSchema,
   url: optionalUrlSchema,
@@ -65,36 +61,12 @@ export const updateItemSchema = z.object({
   }),
 });
 
-export const setItemReadSchema = z.object({
-  itemId: idSchema,
-  read: z.boolean(),
-});
-
-export const updateFlashcardSchema = z.object({
-  id: idSchema,
-  fields: z.object({
-    front: flashcardTextSchema.optional(),
-    back: flashcardTextSchema.optional(),
-  }),
-});
-
 export const rateCardSchema = z.object({
   flashcardId: idSchema,
   rating: z.enum(["again", "hard", "good", "easy"], {
     message: "Rating must be 1-4 (again, hard, good, easy)",
   }),
   affectsSchedule: z.boolean(),
-});
-
-export const reindexItemSchema = z.object({
-  itemId: idSchema,
-});
-
-export const semanticSearchSchema = z.object({
-  model: z.string().min(1).max(200),
-  vector: z.array(z.number()).min(1).max(4096),
-  scope: z.enum(["items", "cards"]),
-  limit: z.number().int().min(1).max(40),
 });
 
 // MCP tool schemas

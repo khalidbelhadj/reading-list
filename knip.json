@@ -5,31 +5,23 @@
     "app/server.ts",
     "app/router.tsx",
     "app/start.ts",
-    "electron/main.ts",
-    "electron/*preload*.ts",
     "scripts/**/*.ts",
-    "db/setup.ts",
     "db/seed.ts"
   ],
   "project": [
     "app/**/*.{ts,tsx}",
-    "editor-host/**/*.{ts,tsx}",
     "components/**/*.{ts,tsx}",
     "lib/**/*.{ts,tsx}",
     "db/**/*.ts",
-    "electron/**/*.ts",
     "types/**/*.ts"
   ],
   "ignore": ["app/routeTree.gen.ts"],
   "ignoreDependencies": [
     "@fontsource-variable/dm-sans",
-    "cookie-es",
     "@fontsource/dm-mono",
     "tailwindcss",
-    "tw-animate-css",
-    "react-devtools",
-    "shadcn",
-    "supabase"
+    "supabase",
+    "cookie-es"
   ],
   "rules": {
     "exports": "warn",
@@ -37,6 +29,5 @@
     "enumMembers": "warn",
     "duplicates": "warn",
     "unresolved": "warn"
-  },
-  "ignoreBinaries": ["screencapture", "sips", "swift"]
+  }
 }

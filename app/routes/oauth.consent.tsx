@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 
-import { ConsentNotice } from "@/app/oauth/consent/consent-card";
 import { ConsentFlow } from "@/app/oauth/consent/consent-flow";
+import { Notice } from "@/components/notice";
 
 type AuthorizationDetails =
   | { status: "unauthenticated" }
@@ -54,7 +54,7 @@ const ConsentPage = () => {
 
   if (data.status === "missing") {
     return (
-      <ConsentNotice
+      <Notice
         title="This link is incomplete"
         description="Go back to the app and connect again."
       />
@@ -64,7 +64,7 @@ const ConsentPage = () => {
   if (data.status === "error") {
     const expired = EXPIRED.test(data.message);
     return (
-      <ConsentNotice
+      <Notice
         title={expired ? "This request has expired" : "Couldn't connect"}
         description={
           expired

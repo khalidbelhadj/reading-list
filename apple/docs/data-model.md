@@ -61,15 +61,15 @@ front and back. The format is in `../../docs/card-format.md`.
 ## Settings the apps use
 
 `theme` (system, light, dark), `sounds` (on or off), `showRead`, `groupBy`
-(none, day), `sortBy`, `density`. Unknown keys from the web are kept and sent
-back untouched.
+(none, day), `sortBy`, `density`. Unknown keys (old Mental maths history) are
+kept and sent back untouched, and the server keeps them too.
 
 ## The HTTP API the apps call
 
-Generated from `openapi/openapi.json`. The apps use: list items, create item,
-update item, delete item, set read, list flashcards, rate card, get and patch
-settings, page title, storage upload, version. The AI endpoints
-(semantic search, re-index) are not used.
+Generated from `openapi/openapi.json`, which holds only what the apps use:
+list, create, update and delete items, list flashcards, rate a card, get and
+patch settings, and a signed upload url for a note image (not wired to the
+editor yet).
 
 ## What the widgets and intents read
 

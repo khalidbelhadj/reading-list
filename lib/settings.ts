@@ -1,31 +1,9 @@
 import { z } from "zod";
 
-import { DURATIONS, OPERATIONS } from "@/lib/mental-maths";
-
-// How many Mental maths runs the blob keeps; the oldest fall off.
-export const MATHS_RUNS_LIMIT = 300;
-
-const mathsRunSchema = z.object({
-  at: z.string(),
-  settings: z.object({
-    digits: z.number().int().min(1).max(4),
-    operations: z.array(z.enum(OPERATIONS)),
-    durationSeconds: z.union([
-      z.literal(DURATIONS[0]),
-      z.literal(DURATIONS[1]),
-      z.literal(DURATIONS[2]),
-      z.literal(DURATIONS[3]),
-    ]),
-  }),
-  solved: z.number().int().min(0),
-  attempts: z.number().int().min(0),
-  averageMs: z.number().min(0),
-});
-
 // Stored values keep their historical names (`density: "cozy"` is what the
 // UI calls "preview") so existing rows parse without migration; unknown or
 // removed values fall back via `.catch`.
-export const settingsSchema = z.object({
+const settingsFields = {
   theme: z.enum(["system", "light", "dark"]).catch("system"),
   density: z.enum(["compact", "cozy"]).catch("cozy"),
   groupBy: z.enum(["none", "day"]).catch("day"),
@@ -33,15 +11,12 @@ export const settingsSchema = z.object({
     .enum(["created-desc", "created-asc", "updated-desc", "updated-asc"])
     .catch("created-desc"),
   showRead: z.boolean().catch(false),
-  // Desktop only: surface items that are open in a browser tab right now.
-  showOpenTabs: z.boolean().catch(true),
-  // The UI sounds (lib/sounds.ts).
   sounds: z.boolean().catch(true),
-  // The Mental maths place in the sidebar.
-  showMentalMaths: z.boolean().catch(true),
-  // Finished Mental maths runs, oldest first (components/shell/mental-maths-pane.tsx).
-  mathsRuns: z.array(mathsRunSchema).max(MATHS_RUNS_LIMIT).catch([]),
-});
+};
+
+// Loose: keys the apps don't know yet (or no longer use, such as Mental
+// maths history) stay in the blob instead of being dropped on the next save.
+export const settingsSchema = z.looseObject(settingsFields);
 
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -51,10 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   groupBy: "day",
   sortBy: "created-desc",
   showRead: false,
-  showOpenTabs: true,
   sounds: true,
-  showMentalMaths: true,
-  mathsRuns: [],
 };
 
 // Let zod own the whole decision: every field already `.catch`es to its
@@ -89,7 +61,6 @@ const unwrapLegacy = (raw: unknown): unknown => {
 export const parseSettings = (raw: unknown): Settings =>
   totalSettingsSchema.parse(unwrapLegacy(raw));
 
-export const settingsPatchSchema = settingsSchema.partial();
+// A patch names only known keys.
+export const settingsPatchSchema = z.object(settingsFields).partial();
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
-
-export const SETTINGS_STORAGE_KEY = "settings";

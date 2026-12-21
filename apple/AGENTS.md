@@ -1,9 +1,9 @@
 # Reading List for Mac and iPhone: working rules
 
 This folder is the native rebuild: one Swift package (`Package.swift`) and two
-thin app shells (`project.yml`, generated with XcodeGen). It replaces `mac/`
-and the Electron wrapper. The web app in the repo root stays the server: it
-serves the HTTP API, the MCP server and the extension endpoint.
+thin app shells (`project.yml`, generated with XcodeGen). These are the
+product. The repo root is the server they sync through: the HTTP API, the
+MCP server and the extension endpoint.
 
 Read `docs/architecture.md`, `docs/data-model.md` and `docs/sync.md` before
 changing anything in `ReadingCore`. Record any decision a future reader would
@@ -85,11 +85,11 @@ Never declare UI work done from reading the code. Build it, run it, look:
 
 The local Supabase stack runs in Docker (`bunx supabase start` from the repo
 root) with a copy of production data under the dev user
-`dev@reading.local` / `devpassword123`. The web server must be running on
+`dev@reading.local` / `devpassword123`. The server must be running on
 port 3000 (`bun run dev` from the repo root). Never point a development build
 at production.
 
 On a real iPhone, `scripts/device.sh` builds, signs (with the Apple ID added
 in Xcode) and installs the app pointed at this Mac's Bonjour name, since the
-phone can't reach `localhost`. Start the web server listening on the network
+phone can't reach `localhost`. Start the server listening on the network
 for it: `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=.local bun run dev --host`.

@@ -7,6 +7,11 @@ describe("parseSettings", () => {
     expect(parseSettings({ showRead: true }).showRead).toBe(true);
   });
 
+  test("keeps keys the apps don't know", () => {
+    const settings = parseSettings({ showRead: true, mathsRuns: [1, 2] });
+    expect(settings.mathsRuns).toEqual([1, 2]);
+  });
+
   test("falls back to defaults for junk", () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings("nope")).toEqual(DEFAULT_SETTINGS);

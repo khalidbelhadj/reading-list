@@ -1,27 +1,21 @@
-// Shared helpers for talking to the reading-list app.
-// Auth rides the user's existing Supabase cookie session (credentials: include),
-// so there's no separate login in the extension — just be signed in on the web app.
+// Shared helpers for talking to the reading-list server.
+// Auth rides the Supabase cookie session from signing in on the server's
+// /login page in this browser (credentials: include).
 
 export const PRODUCTION_URL = "https://reading-list.khalidbelhadj.com";
 const DEFAULT_DEV_URL = "http://localhost:3000";
-// Where "Open notes" sends the user: "web" (the web app in a browser tab) or
-// "app" (the Mac app, via its readinglist-app:// URL scheme).
-const DEFAULT_OPEN_IN = "web";
 
 const trim = (url) => url.replace(/\/+$/, "");
 
-// Returns { devMode, appUrl, openIn } as stored (appUrl is the dev override).
+// Returns { devMode, appUrl } as stored (appUrl is the dev override).
 export const getSettings = async () => {
-  const {
-    devMode = false,
-    appUrl = DEFAULT_DEV_URL,
-    openIn = DEFAULT_OPEN_IN,
-  } = await chrome.storage.sync.get(["devMode", "appUrl", "openIn"]);
-  return { devMode, appUrl, openIn };
+  const { devMode = false, appUrl = DEFAULT_DEV_URL } =
+    await chrome.storage.sync.get(["devMode", "appUrl"]);
+  return { devMode, appUrl };
 };
 
-export const setSettings = async ({ devMode, appUrl, openIn }) => {
-  await chrome.storage.sync.set({ devMode, appUrl: trim(appUrl), openIn });
+export const setSettings = async ({ devMode, appUrl }) => {
+  await chrome.storage.sync.set({ devMode, appUrl: trim(appUrl) });
 };
 
 // The effective base url: the dev override when dev mode is on, else production.
@@ -72,19 +66,13 @@ export const writeCache = async (url, item) => {
   });
 };
 
-export const itemUrl = (appUrl, itemId) =>
-  `${appUrl}/?item=${encodeURIComponent(itemId)}`;
-
-// Deep link the Mac app's URL scheme resolves to a specific item.
+// Deep link the Mac and iPhone apps resolve to a specific item.
 export const itemDeepLink = (itemId) =>
   `readinglist-app://item/${encodeURIComponent(itemId)}`;
 
-// Open a saved item in a new tab, honoring the "Open links in" setting:
-// the Mac app (via readinglist-app://) or the web app.
-export const openItem = async (appUrl, itemId) => {
-  const { openIn } = await getSettings();
-  const url = openIn === "app" ? itemDeepLink(itemId) : itemUrl(appUrl, itemId);
-  await chrome.tabs.create({ url });
+// Open a saved item in the app (the browser hands the url to it).
+export const openItem = async (itemId) => {
+  await chrome.tabs.create({ url: itemDeepLink(itemId) });
 };
 
 // Look up whether the given url is already saved. Returns { item, appUrl }

@@ -2,27 +2,15 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "web",
+      "name": "server",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
     },
     {
-      "name": "web-prod",
+      "name": "server-prod",
       "runtimeExecutable": "bun",
       "runtimeArgs": ["run", "dev", "--env=prod"],
-      "port": 3000
-    },
-    {
-      "name": "electron",
-      "runtimeExecutable": "bun",
-      "runtimeArgs": ["run", "electron"],
-      "port": 3000
-    },
-    {
-      "name": "electron-prod",
-      "runtimeExecutable": "bun",
-      "runtimeArgs": ["run", "electron", "--env=prod"],
       "port": 3000
     }
   ]

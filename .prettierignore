@@ -1,18 +1,13 @@
 # Build output / generated
-.next/
-out/
-dist-electron/
-next-env.d.ts
+dist/
+.output/
+.tanstack/
+.nitro/
 *.tsbuildinfo
-
-# Next.js manages (and re-formats) tsconfig.json itself
-tsconfig.json
+app/routeTree.gen.ts
 
 # Lockfiles
 bun.lock
-
-# Drizzle migrations + meta (generated; read by drizzle-kit)
-drizzle/
 
 # Separate uv/Python subproject
 analysis/
@@ -21,18 +16,10 @@ analysis/
 .claude/
 .husky/
 
-# Docs & large data files (opt into markdown formatting later if desired)
+# Docs (opt into markdown formatting later if desired)
 *.md
-dist/
-.tanstack/
-.nitro/
-app/routeTree.gen.ts
 
-# Generated for the Mac app (bun run gen:openapi / gen:fixtures); the
-# generators own the formatting and `bun run check` fails on drift
+# Generated: the generators own the formatting and `bun run check` fails on
+# drift. apple/ also holds fixtures whose exact bytes are checked.
 openapi/openapi.json
-mac/Sources/ReadingListAPI/openapi.json
-mac/Tests/ReadingListTests/Fixtures/
-
-# Generated fixtures: their exact bytes are checked by gen:fixtures --check
 apple/

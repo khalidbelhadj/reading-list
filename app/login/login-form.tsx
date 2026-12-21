@@ -1,9 +1,8 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useState } from "react";
 
 import { Button } from "@/components/system/button";
 import { Input } from "@/components/system/input";
 import { Spinner } from "@/components/system/spinner";
-import { isElectron } from "@/lib/platform";
 import { createClient } from "@/lib/supabase/client";
 
 const IS_LOCAL_BACKEND = /localhost|127\.0\.0\.1/.test(
@@ -18,7 +17,7 @@ export const LoginForm = ({
   redirectTo?: string;
 }) => {
   const [isLoading, setIsLoading] = useState(false);
-  const [electronError, setElectronError] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -46,98 +45,30 @@ export const LoginForm = ({
 
   const handleGoogleLogin = useCallback(async () => {
     setIsLoading(true);
-    setElectronError(null);
-    // Any failure below must reset the spinner and surface an error — an
-    // unhandled rejection here would otherwise leave the button spinning
-    // forever (e.g. a desktop build that predates a bridge method the web
-    // now calls).
+    setErrorMessage(null);
     try {
-      const supabase = createClient();
       const callback = new URL("/auth/callback", window.location.origin);
       if (redirectTo) callback.searchParams.set("next", redirectTo);
-
-      if (isElectron() && window.readingList) {
-        // Get the OAuth URL but don't navigate the Electron renderer to it —
-        // Google blocks embedded browser flows. The /auth/callback route
-        // detects ?from=desktop and bounces back to a <scheme>:// deep link so
-        // the renderer (which already owns the PKCE verifier) can complete the
-        // exchange itself.
-        callback.searchParams.set("from", "desktop");
-        // getProtocol was added to the preload bridge after some shipped
-        // desktop builds, which now load this (newer) web bundle. When it's
-        // absent, omit the scheme and let /auth/return-to-app fall back to the
-        // default "readinglist" scheme — the packaged app's own — instead of
-        // throwing and hanging the spinner.
-        const scheme = await window.readingList.getProtocol?.();
-        if (scheme) callback.searchParams.set("scheme", scheme);
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: callback.toString(),
-            skipBrowserRedirect: true,
-          },
-        });
-        if (error || !data.url) {
-          setIsLoading(false);
-          setElectronError(error?.message ?? "Could not start sign-in");
-          return;
-        }
-        await window.readingList.openExternal(data.url);
-        // Loading state remains until the deep-link arrives and the
-        // exchange-handler completes (see useEffect below).
-        return;
-      }
-
-      await supabase.auth.signInWithOAuth({
+      const { error } = await createClient().auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: callback.toString() },
       });
+      if (error) throw error;
     } catch (error) {
       setIsLoading(false);
-      setElectronError(
+      setErrorMessage(
         error instanceof Error ? error.message : "Could not start sign-in",
       );
     }
   }, [redirectTo]);
-
-  const handleCancel = useCallback(() => {
-    setIsLoading(false);
-    setElectronError(null);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || !window.readingList) return;
-    return window.readingList.onDeepLink(async (url) => {
-      let parsed: URL;
-      try {
-        parsed = new URL(url);
-      } catch {
-        return;
-      }
-      // Expect <scheme>://auth/callback?code=...&next=... (the same path the
-      // native app receives from Supabase directly).
-      if (parsed.hostname !== "auth" || parsed.pathname !== "/callback") return;
-      const code = parsed.searchParams.get("code");
-      const next = parsed.searchParams.get("next") ?? "/";
-      if (!code) return;
-      const supabase = createClient();
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) {
-        setIsLoading(false);
-        setElectronError(error.message);
-        return;
-      }
-      window.location.href = next;
-    });
-  }, []);
 
   return (
     <div className="flex w-full max-w-md flex-col items-start gap-4">
       <div className="flex flex-col gap-1">
         <h1 className="font-content text-lg">Sign in</h1>
         <p className="text-sm text-muted-foreground">
-          Sign in to save items, sync across your devices, and review
-          flashcards.
+          Sign in to connect the browser extension or Claude to your reading
+          list.
         </p>
       </div>
       <div className="flex w-full items-center gap-2">
@@ -160,11 +91,6 @@ export const LoginForm = ({
           )}
           Continue with Google
         </Button>
-        {isLoading && (
-          <Button variant="ghost" onClick={handleCancel}>
-            Cancel
-          </Button>
-        )}
       </div>
       {IS_LOCAL_BACKEND && (
         <>
@@ -213,9 +139,9 @@ export const LoginForm = ({
           </form>
         </>
       )}
-      {(error || electronError) && (
+      {(error || errorMessage) && (
         <p className="text-xs text-destructive">
-          {electronError ?? "Authentication failed."}
+          {errorMessage ?? "Authentication failed."}
         </p>
       )}
     </div>

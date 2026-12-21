@@ -180,7 +180,6 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
       const result = await withUser(userId, async (tx) => {
         const url = parsed.url ? (normalizeUrl(parsed.url) ?? parsed.url) : "";
         const item = await tx.query.items.findFirst({
-          columns: { previewImageUrl: false },
           where: and(
             eq(items.userId, userId),
             parsed.id

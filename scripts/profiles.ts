@@ -1,6 +1,6 @@
-// Which backend a dev process talks to, decided once for every shell: the
-// web dev server, the Electron window and the Mac app all take the same
-// `--env=local|prod` and read the same two files.
+// Which backend a dev process talks to: the server, the database scripts and
+// the apps' build scripts all take the same `--env=local|prod` and read the
+// same two files.
 //
 //   .env.local-stack   the local Supabase stack (bunx supabase start)
 //   .env.prod          the hosted project — real data

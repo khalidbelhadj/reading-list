@@ -6,17 +6,18 @@ Each entry says what was decided, why, and what it costs. Entries marked
 ## 1. One Swift package for Mac and iPhone (December 2026)
 
 Both apps are SwiftUI on macOS 26 and iOS 26, sharing everything except
-their navigation shells. The old `mac/` app and the Electron wrapper are
-retired once this reaches parity. **Cost:** no Windows or Linux desktop app;
-the web app covers those. Older OS versions are not supported, because
-Liquid Glass needs 26.
+their navigation shells. The old `mac/` app, the Electron wrapper and the
+web app were removed on 2026-12-21. **Cost:** no Windows, Linux or browser
+client at all; the extension and Claude (MCP) are the only ways in from
+elsewhere. Older OS versions are not supported, because Liquid Glass needs
+26.
 
 ## 2. The apps talk to the HTTP API, not to the database directly
 
-Writes go through the web server's `/api/*`, which already normalises urls,
-catches duplicates, fetches titles and reconciles cards from notes. MCP, the
-extension and the web use the same code, so every client behaves the same.
-**Cost:** a running web server is required, locally too.
+Writes go through the server's `/api/*`, which normalises urls, catches
+duplicates, fetches titles and reconciles cards from notes. MCP and the
+extension use the same code, so every client behaves the same. **Cost:** a
+running server is required, locally too.
 
 ## 3. Local first: a full copy in SQLite plus an outbox
 

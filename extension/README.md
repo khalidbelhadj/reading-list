@@ -7,11 +7,11 @@ outside the popup.
 ## How it works
 
 - The extension POSTs to `/api/extension/items` on your reading-list app.
-- Auth rides your **existing Supabase cookie session** — there's no separate
-  login. Just be signed in to the app in the same browser. (Requests use
-  `credentials: include`; the app's middleware allows the `chrome-extension://`
-  origin with credentials.)
-- New items open at `/?item=<id>` (web app) or `readinglist-app://item/<id>` (Mac app), chosen by **Open links in** in settings.
+- Auth rides a **Supabase cookie session**: sign in once at the server's
+  `/login` page in the same browser. (Requests use `credentials: include`;
+  the server allows the `chrome-extension://` origin with credentials.)
+- **Open notes** opens the item in the Mac app through
+  `readinglist-app://item/<id>`.
 
 ## Build a distributable zip
 
@@ -27,7 +27,7 @@ Store. The zip is gitignored — rebuild it from source any time.
 
 1. Open `chrome://extensions`, enable **Developer mode**.
 2. **Load unpacked** → select this `extension/` folder (or drag in the zip).
-3. Sign in to the app in the same browser.
+3. Sign in at `https://reading-list.khalidbelhadj.com/login` in the same browser.
 
 By default the extension talks to **production**
 (`https://reading-list.khalidbelhadj.com`). To point it at a local server,
@@ -43,7 +43,7 @@ open the extension's settings (popup gear), turn on
 - **Popup** (toolbar icon): one contextual button.
   - Page not saved yet: **Save to reading list** (or press Enter).
   - Page saved or just saved: **Open notes**, which jumps to the item.
-  - Signed out: **Sign in** opens the app.
+  - Signed out: **Sign in** opens the server's sign-in page.
 - **Right-click** a link or page → "Save … to reading list". A notification
   confirms the save and offers an **Open** button.
 

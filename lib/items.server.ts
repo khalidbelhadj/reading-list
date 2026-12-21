@@ -138,7 +138,6 @@ const getItem = async (
   itemId: string,
 ): Promise<Item | null> => {
   const row = await tx.query.items.findFirst({
-    columns: { previewImageUrl: false },
     where: and(eq(items.id, itemId), eq(items.userId, userId)),
   });
   if (!row) return null;

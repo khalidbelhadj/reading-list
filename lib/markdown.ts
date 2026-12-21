@@ -1,15 +1,8 @@
-// Empty paragraphs have no representation in standard markdown — CommonMark
-// collapses any run of blank lines into a single paragraph separator. To keep
-// intentional blank lines alive across the storage round-trip, the notes /
-// flashcard editor serializes each empty paragraph to a literal "&nbsp;" line
-// (see ParagraphWithBlankLines in components/editor/markdown-editor.tsx); markdown-it
-// parses it back into a paragraph on load.
-//
-// That sentinel is an internal storage device. It renders invisibly inside the
-// editor, but leaks as literal text anywhere the stored markdown is exported as
-// plain text (clipboard copy, Chat with Claude, etc.). Strip it at every such
-// boundary via `stripBlankLineSentinel`.
-export const BLANK_LINE_SENTINEL = "&nbsp;";
+// Empty paragraphs have no representation in standard markdown. The old web
+// editor kept intentional blank lines alive by writing each empty paragraph
+// as a literal "&nbsp;" line; notes it wrote still hold them. The sentinel is
+// a storage device, not text, so card parsing strips it via
+// `stripBlankLineSentinel`.
 
 // The sentinel is written as the literal "&nbsp;" entity, but it round-trips
 // through the editor as an actual non-breaking space (U+00A0): markdown-it
