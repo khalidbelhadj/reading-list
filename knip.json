@@ -6,7 +6,8 @@
     "app/router.tsx",
     "app/start.ts",
     "scripts/**/*.ts",
-    "db/seed.ts"
+    "db/seed.ts",
+    "db/setup.ts"
   ],
   "project": [
     "app/**/*.{ts,tsx}",
