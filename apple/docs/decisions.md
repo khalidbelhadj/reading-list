@@ -289,3 +289,15 @@ highlighted row of every native menu, glass tints, toggles), and white on
 that pale blue read as washed out, worst on a red Delete. The native apps
 use oklch 0.62 0.19 257 (#2b83f5, close to the system's own dark blue) for
 `Theme.primary` and the AccentColor asset in dark, with white on it.
+
+## The app icon is an Icon Composer document
+
+`Icon/AppIcon.icon` is the only icon source, compiled by Xcode for both apps:
+a blue gradient (`Theme.primary`) under one glass bookmark layer. Dark mode
+swaps to a warm near-black ground with the bookmark in the dark-mode blue,
+the way Apple's own icons do; tinted and clear are derived by the system.
+Edit it in Icon Composer and check every rendition with `ictool` (inside
+Icon Composer.app) before committing. It replaced hand-made PNG sets, which
+had no dark, tinted or glass versions. **Watch:** XcodeGen gives the bundle
+the type `wrapper.icon`; actool compiles it, but if a new XcodeGen changes
+that, the icon silently falls back to none.
