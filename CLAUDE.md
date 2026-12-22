@@ -84,7 +84,7 @@ migration to prove it landed.
 - **`cookie-es` stays a direct dependency**: nitro bundles TanStack's
   server entry against the root copy; without it the build fails.
 - Server-only modules end in `.server.ts`; page code (`pages/`,
-  `app/routes/*.tsx`) may not import the db, `api/`, `mcp/` or `*.server`
+  `app/routes/*.tsx`) may not import the db, `http/`, `mcp/` or `*.server`
   modules (lint-enforced).
 - Size budgets (lint-enforced): 500 lines per file, 250 per function,
   complexity 25. Split, don't raise the limit.
