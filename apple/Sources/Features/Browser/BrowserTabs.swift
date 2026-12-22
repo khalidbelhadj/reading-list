@@ -16,6 +16,8 @@
     final class BrowserTabs {
         struct Tab: Hashable, Sendable {
             let browser: Browser
+            /// The copy of the browser it is in: two can run at once.
+            let pid: pid_t
             /// What the browser finds the tab by again: Chrome's tab id, Safari's url.
             let handle: String
             let url: String
@@ -73,9 +75,9 @@
 
         /// Brings the tab and its browser forward. False when the tab has closed since the last read.
         func focus(_ tab: Tab) async -> Bool {
-            guard let source = tab.browser.focusScript(handle: tab.handle) else { return false }
             do {
-                return try await AppleScript.run(source) == "true"
+                return try await AutomationScript.run(tab.browser.focusScript(pid: tab.pid, handle: tab.handle))
+                    == "true"
             } catch {
                 Self.logger.error(
                     "could not focus a \(tab.browser.name, privacy: .public) tab: \(error, privacy: .public)")
@@ -105,29 +107,33 @@
             guard isEnabled, !isReading else { return }
             isReading = true
             defer { isReading = false }
-            let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+            // Every running copy, by process id: a script addressed by name reaches only one,
+            // and addressing one that is not running would launch it.
+            let running = NSWorkspace.shared.runningApplications
             var found: [Tab] = []
-            for browser in Browser.allCases
-            where running.contains(browser.bundleIdentifier) && !denied.contains(browser) {
-                found += await read(browser)
+            for browser in Browser.allCases {
+                for copy in running where copy.bundleIdentifier == browser.bundleIdentifier {
+                    guard !denied.contains(browser) else { break }
+                    found += await read(browser, pid: copy.processIdentifier)
+                }
             }
             guard isEnabled else { return }
             apply(found)
         }
 
-        private func read(_ browser: Browser) async -> [Tab] {
+        private func read(_ browser: Browser, pid: pid_t) async -> [Tab] {
             do {
-                let output = try await AppleScript.run(browser.listScript)
+                let output = try await AutomationScript.run(browser.listScript(pid: pid))
                 return output.split(separator: Browser.recordSeparator).compactMap { record in
                     let fields = record.split(separator: Browser.unitSeparator, omittingEmptySubsequences: false)
                     guard fields.count == 2, !fields[0].isEmpty, !fields[1].isEmpty else { return nil }
-                    return Tab(browser: browser, handle: String(fields[0]), url: String(fields[1]))
+                    return Tab(browser: browser, pid: pid, handle: String(fields[0]), url: String(fields[1]))
                 }
-            } catch let failure as AppleScript.Failure where failure.isDenied {
+            } catch let failure as AutomationScript.Failure where failure.isDenied {
                 Self.logger.info("not allowed to read \(browser.name, privacy: .public) tabs")
                 denied.insert(browser)
-            } catch let failure as AppleScript.Failure where failure.isNotRunning {
-                // Quit between the check and the script.
+            } catch let failure as AutomationScript.Failure where failure.isUnreachable {
+                // Quit between the check and the script, or a copy that takes no Apple Events.
             } catch {
                 Self.logger.error("could not read \(browser.name, privacy: .public) tabs: \(error, privacy: .public)")
             }
@@ -150,7 +156,10 @@
             func showFake(_ urls: [String]) {
                 readLoop?.cancel()
                 readLoop = nil
-                apply(urls.enumerated().map { Tab(browser: .chrome, handle: String($0.offset + 1), url: $0.element) })
+                apply(
+                    urls.enumerated().map {
+                        Tab(browser: .chrome, pid: 0, handle: String($0.offset + 1), url: $0.element)
+                    })
             }
         #endif
     }

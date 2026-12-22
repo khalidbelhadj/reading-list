@@ -302,15 +302,22 @@ had no dark, tinted or glass versions. **Watch:** XcodeGen gives the bundle
 the type `wrapper.icon`; actool compiles it, but if a new XcodeGen changes
 that, the icon silently falls back to none.
 
-## Open tabs are read from the browsers with AppleScript, on the Mac
+## Open tabs are read from the browsers with Apple Events, on the Mac
 
 The sidebar's Open tabs section lists items open in a browser tab, and
 Open link goes to that tab instead of opening a second copy
-(`Features/Browser/`). Tabs are read with AppleScript in `osascript`, off the
-main thread: NSAppleScript is not safe off it, and on it a busy browser
-stalls the window. Reads happen when the app comes to the front and every
-10 s while it stays there, never in the background. A browser is only
-addressed while it is running (`tell application` launches one that is not).
+(`Features/Browser/`). Tabs are read with JavaScript for Automation in
+`osascript`, off the main thread: NSAppleScript is not safe off it, and on
+it a busy browser stalls the window. Reads happen when the app comes to the
+front and every 10 s while it stays there, never in the background.
+
+Each running copy of a browser is addressed by process id
+(`Application(pid)`), which is why the scripts are JavaScript and not
+AppleScript: AppleScript can only name an app, and with two copies of Chrome
+open (Playwright's beside yours) macOS picked the test one, so the section
+stayed empty. Addressing by pid also never launches a browser. A copy that
+takes no Apple Events (Playwright's answers -2700) is skipped. `osascript`
+is killed after 4 s, since JavaScript has no `with timeout`.
 
 It is off until turned on in Connections, so the Automation prompt appears
 when asked for, not on launch; the choice is per Mac (UserDefaults), not in
@@ -320,7 +327,7 @@ Chrome, Brave, Edge and Chromium share one dictionary; Safari has its own
 and no tab ids, so its tabs are found again by url. Firefox and Zen have no
 `tab` class, so they would need a browser extension. Two traps from the
 Electron version: a Chrome tab id compared bare never equals anything (coerce
-it to text), and a script that matches nothing still exits 0. Matching uses
+it to a string), and a script that matches nothing still exits 0. Matching uses
 `URLMatchKey` (ReadingCore), looser than duplicate detection.
 
 **Watch:** release builds are ad hoc signed, and macOS keys the Automation
