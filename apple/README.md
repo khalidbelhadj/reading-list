@@ -8,10 +8,10 @@ that syncs in the background, so nothing waits on the network.
 
 You need Xcode 26, XcodeGen (`brew install xcodegen`) and Docker.
 
-1. Start the local backend from the repo root:
+1. Start the local backend from `server/`:
 
    ```bash
-   bunx supabase start
+   cd server && bunx supabase start
    ```
 
    ```bash
@@ -66,5 +66,5 @@ the callback URL added to Supabase's redirect allow list (see
 - `docs/sync.md`: the outbox, pulls, conflicts.
 - `docs/interaction.md`: gestures, keyboard, palette, review, haptics.
 - `docs/decisions.md`: the choices worth questioning.
-- `../docs/card-format.md`: the flashcard format.
-- `../docs/agents.md`: what agents can do through the MCP server.
+- `../server/docs/card-format.md`: the flashcard format.
+- `../server/docs/agents.md`: what agents can do through the MCP server.

@@ -2,7 +2,7 @@ import Foundation
 import ReadingCore
 
 /// Making, removing and unwrapping flashcards in the notes. A card is a
-/// fenced block (docs/card-format.md); ReadingCore writes it.
+/// fenced block (server/docs/card-format.md); ReadingCore writes it.
 enum CardCommands {
     /// True when a card can be made at the selection: not inside a card or a
     /// code block.

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "app/routes/**/*.{ts,tsx}",
+    "app/server.ts",
+    "app/router.tsx",
+    "app/start.ts",
+    "scripts/**/*.ts",
+    "db/seed.ts",
+    "db/setup.ts"
+  ],
+  "project": [
+    "app/**/*.{ts,tsx}",
+    "http/**/*.ts",
+    "mcp/**/*.ts",
+    "pages/**/*.{ts,tsx}",
+    "lib/**/*.ts",
+    "db/**/*.ts"
+  ],
+  "ignore": ["app/routeTree.gen.ts"],
+  "ignoreDependencies": [
+    "@fontsource-variable/dm-sans",
+    "@fontsource/dm-mono",
+    "tailwindcss",
+    "supabase",
+    "cookie-es",
+    "lint-staged"
+  ],
+  "rules": {
+    "exports": "warn",
+    "types": "warn",
+    "enumMembers": "warn",
+    "duplicates": "warn",
+    "unresolved": "warn"
+  }
+}

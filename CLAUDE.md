@@ -5,34 +5,44 @@ Guidance for Claude Code in this repository.
 ## What this is
 
 Reading List: save links, take notes, turn notes into flashcards, review
-them. The product is the **Mac and iPhone apps in `apple/`** (SwiftUI, one
-package). The rest of the repo is what they need:
+them. Three folders:
 
-- **The server** (`app/`, `lib/`, `db/`): TanStack Start on Vercel over
+- **`apple/`**: the product, the Mac and iPhone apps (SwiftUI, one package).
+  Read `apple/AGENTS.md` (also `apple/CLAUDE.md`) before working there.
+- **`server/`**: everything TypeScript. TanStack Start on Vercel over
   Supabase Postgres. It serves the HTTP API the apps sync through
-  (`/api/*`), the MCP server (`/api/mcp`), the Chrome extension's endpoint
-  (`/api/extension/items`), note-image storage (`/api/storage/*`), and four
-  small pages: `/login`, `/oauth/consent` (MCP clients), `/` (signed in)
-  and the 404. There is no web app.
-- **The extension** (`extension/`): plain JS, rides the cookie session from
-  `/login`, opens items in the app via `readinglist-app://item/<id>`.
+  (`/api/*`), the MCP server (`/api/mcp`), the extension's endpoint, note
+  image storage, and four small pages (`/login`, `/oauth/consent`, `/`,
+  404). There is no web app.
+- **`extension/`**: the Chrome extension, plain JS. Rides the cookie session
+  from `/login`; opens items in the app via `readinglist-app://item/<id>`.
 
-Working in `apple/`? Read `apple/AGENTS.md` (also `apple/CLAUDE.md`) first;
-it has its own rules, scripts and docs.
+## Server layout
+
+| Folder | Holds |
+| --- | --- |
+| `app/` | TanStack's entry files and `routes/` (thin: each hands off below) |
+| `http/` | The HTTP API: `contract.ts` (zod schemas + route table), `dispatch`, `handlers`, one module per resource, the extension, storage and auth callback |
+| `mcp/` | The MCP server and its tools |
+| `pages/` | The four pages and `ui/` (Button, Input, TextLink, Surface, Spinner) |
+| `lib/` | Domain logic: items, card format and sync, scheduler, search, urls, settings, auth |
+| `db/` | Schema, `setup.sql`, `migrations/` |
+| `scripts/` | Generators, backend profiles, backups |
+| `docs/` | The card format, the agents guide (both served over MCP), `notes/` |
 
 ## Commands
 
-All commands use `bun` (never npm/npx).
+Run in `server/`, always with `bun` (never npm/npx).
 
 - `bun run dev [--env=local|prod]`: the server on :3000. `local` (the
   Supabase stack in Docker) is the default; production is always explicit.
   If asked to run it, run it in the background and read its output.
 - `bun run check`: **run before declaring a change done.** `check:server`
   (OpenAPI and fixture drift, `tsc`, `eslint --max-warnings 0`, `bun test`,
-  `knip`) then `check:apple` (`apple/scripts/lint.sh`, `swift test`).
+  `knip`) then `check:apple` (`../apple/scripts/lint.sh`, `swift test`).
   Zero errors and zero warnings.
-- `bun run gen:openapi`: regenerate `openapi/openapi.json` from
-  `lib/api/contract.ts`. The Swift client is generated from it at build time.
+- `bun run gen:openapi`: regenerate `http/openapi.json` from
+  `http/contract.ts`. The Swift client is generated from it at build time.
 - `bun run gen:fixtures`: regenerate the fixtures `swift test` replays
   through the Swift ports of the scheduler, review order and card format.
 - `bun run db:setup [--env=…]`: apply `db/setup.sql` (RLS, policies, grants,
@@ -50,14 +60,13 @@ changes are explicit SQL in `db/migrations/`, applied with `db:sql`, then
 doesn't manage; if you ever use it, run `db:setup` right after.
 
 Never write to production from a script or a check without being asked;
-`--env=prod` is the only way to reach it.
+`--env=prod` is the only way to reach it. Snapshot before and after a
+migration to prove it landed.
 
 ## Server conventions
 
-- **The API contract is `lib/api/contract.ts`**: zod schemas and a route
-  table. Handlers are `app/api/handlers.server.ts`, dispatched by
-  `app/routes/api.$.ts`. Add a route there, implement it in
-  `app/actions/*`, run `gen:openapi`, and use it from Swift.
+- **New API route**: add it to `http/contract.ts`, implement it in `http/`,
+  map it in `http/handlers.server.ts`, run `gen:openapi`, use it from Swift.
 - **Every notes write goes through `updateItemWithCardSync`**
   (`lib/items.server.ts`): card blocks in the notes are the source of truth
   and the `flashcards` table is reconciled from them
@@ -72,26 +81,21 @@ Never write to production from a script or a check without being asked;
   unknown ones in the blob.
 - **MCP parity** (`docs/agents.md`): when the apps gain an action, the MCP
   server gains a tool.
-- Server-only modules end in `.server.ts`; page code (`app/routes/*.tsx`,
-  `components/`) may not import the db or `*.server` modules
-  (lint-enforced).
+- **`cookie-es` stays a direct dependency**: nitro bundles TanStack's
+  server entry against the root copy; without it the build fails.
+- Server-only modules end in `.server.ts`; page code (`pages/`,
+  `app/routes/*.tsx`) may not import the db, `http/`, `mcp/` or `*.server`
+  modules (lint-enforced).
 - Size budgets (lint-enforced): 500 lines per file, 250 per function,
   complexity 25. Split, don't raise the limit.
 - Imports are auto-sorted: `bun x eslint . --fix`.
 - No `eslint-disable`. Full variable names. `const X = () =>` for
-  components and hooks.
-
-## Pages
-
-The four pages share `components/notice.tsx` (the card with the app mark)
-and the few kit components left in `components/system/` (Button, Input,
-Spinner, TextLink, Surface). They follow the system appearance. UI copy:
-sentence case, no `·` separators, no em dashes.
+  components and hooks. UI copy: sentence case, no `·` separators, no em
+  dashes.
 
 ## Notes
 
-`notes/` is this repo's memory of *why*: past bugs, root causes, decisions.
-Search it before re-deriving anything. After fixing a non-obvious bug (the
-symptom far from the cause, the obvious fix wrong), add a note: symptom,
-cause, fix, what generalises. `apple/docs/decisions.md` is the same for the
-apps.
+`server/docs/notes/` and `apple/docs/decisions.md` are this repo's memory of
+*why*: past bugs, root causes, decisions. Search them before re-deriving
+anything. After fixing a non-obvious bug (the symptom far from the cause,
+the obvious fix wrong), add a note: symptom, cause, fix, what generalises.

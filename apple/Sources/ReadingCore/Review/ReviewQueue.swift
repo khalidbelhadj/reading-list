@@ -1,7 +1,7 @@
 import Foundation
 
 /// The cards to show in one review run, derived in memory from the deck the
-/// way the web does (components/shell/review-queues.ts, review-order.ts).
+/// order the server's MCP review queue uses (server/lib/review-order.ts).
 public struct ReviewQueue: Equatable, Sendable {
     public enum Scope: Equatable, Sendable {
         /// Scheduled cards that are due, across the whole deck.

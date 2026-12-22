@@ -6,8 +6,8 @@
 # A free team's signature lasts 7 days: run it again weekly.
 # Needs: an Apple ID in Xcode (Settings > Accounts) for signing, the phone
 # unlocked with Developer Mode on, the phone and Mac on the same Wi-Fi, and
-# the web server listening on the network:
-#   bun run dev --host   (from the repo root, with
+# the server listening on the network:
+#   bun run dev --host   (in server/, with
 #   __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=.local)
 # TEAM=<team id> picks the signing team; otherwise the first one Xcode knows.
 set -uo pipefail

@@ -18,10 +18,10 @@ struct IntegrationTests {
 
     private static func anonKey(_ environment: [String: String]) throws -> String {
         if let key = environment["RL_SUPABASE_ANON_KEY"] { return key }
-        // Four levels up from this file is the repo root: .env.local-stack is the local profile only.
+        // Four levels up from this file is the repo root; the local profile is server/.env.local-stack.
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        let text = try String(contentsOf: root.appending(path: ".env.local-stack"), encoding: .utf8)
+        let text = try String(contentsOf: root.appending(path: "server/.env.local-stack"), encoding: .utf8)
         let line = try #require(text.split(separator: "\n").first { $0.hasPrefix("NEXT_PUBLIC_SUPABASE_ANON_KEY=") })
         return String(line.dropFirst("NEXT_PUBLIC_SUPABASE_ANON_KEY=".count))
     }

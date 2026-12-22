@@ -38,7 +38,7 @@ tables and pull again, as long as the outbox is empty.
 ## Cards come from notes
 
 Card blocks inside an item's notes are the source of truth for a card's
-front and back. The format is in `../../docs/card-format.md`.
+front and back. The format is in `../../server/docs/card-format.md`.
 
 - Editing notes reconciles the item's cards locally at once (`CardFormat`
   parses the notes; new blocks become `card` rows, removed blocks are
@@ -66,7 +66,7 @@ kept and sent back untouched, and the server keeps them too.
 
 ## The HTTP API the apps call
 
-Generated from `openapi/openapi.json`, which holds only what the apps use:
+Generated from `server/http/openapi.json`, which holds only what the apps use:
 list, create, update and delete items, list flashcards, rate a card, get and
 patch settings, and a signed upload url for a note image (not wired to the
 editor yet).
