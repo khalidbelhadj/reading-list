@@ -1,0 +1,12 @@
+# Build output / generated
+dist/
+.output/
+.tanstack/
+.nitro/
+*.tsbuildinfo
+app/routeTree.gen.ts
+bun.lock
+*.md
+
+# Generated: gen:openapi owns the formatting and `bun run check` fails on drift.
+api/openapi.json

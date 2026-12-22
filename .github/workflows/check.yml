@@ -14,6 +14,9 @@ jobs:
     # The TypeScript half of `bun run check`.
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2

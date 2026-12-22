@@ -1,8 +1,8 @@
 # Sourced by the production build scripts: the hosted Supabase project and
-# web server, from the repo's .env.prod (never printed). Release builds only:
+# web server, from server/.env.prod (never printed). Release builds only:
 # a development build never points at production.
-envfile="$(git rev-parse --show-toplevel)/.env.prod"
-[[ -f $envfile ]] || envfile="$(git rev-parse --path-format=absolute --git-common-dir)/../.env.prod"
+envfile="$(git rev-parse --show-toplevel)/server/.env.prod"
+[[ -f $envfile ]] || envfile="$(git rev-parse --path-format=absolute --git-common-dir)/../server/.env.prod"
 [[ -f $envfile ]] || { print -u2 "prod: no .env.prod"; exit 1; }
 prodValue() { grep -E "^$1=" "$envfile" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
 PROD_SETTINGS=(

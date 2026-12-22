@@ -1,59 +1,30 @@
-# dependencies
+# dependencies and build output
 node_modules/
-
-# vite / tanstack start
 dist/
 .tanstack/
 .nitro/
 .output/
 .vercel/
-# bun-only repo: stray lockfiles from other package managers switch Vercel installs
+out/
+*.tsbuildinfo
+.DS_Store
+
+# bun-only: a stray lockfile from another package manager switches Vercel's install
 pnpm-lock.yaml
 package-lock.json
 yarn.lock
-out/
 
-# build
-*.tsbuildinfo
-
-# env: every profile file holds real secrets. --env=local reads
-# .env.local-stack, --env=prod reads .env.prod (see scripts/profiles.ts).
+# every env profile holds real secrets (server/.env.local-stack, server/.env.prod)
 .env
 .env.*
 
-# debug
-npm-debug.log*
+# production snapshots (server/scripts/backup-prod.sh)
+server/backups/
 
-# misc
-.DS_Store
-*.pem
+# the built extension (extension/build.sh)
+reading-list-extension.zip
 
-# drizzle
-db/*.db
-db/*.db-journal
-
-# claude
+# Claude Code: only the shared skills and launch configs are committed
 .claude/*
 !.claude/skills/
 !.claude/launch.json
-
-# agents
-.agents/
-/skills-lock.json
-/tmp
-
-.understand-anything
-
-# Local rollback backup from the flashcard→notes migration (contains user notes)
-scripts/flashcard-migration-snapshot*.json
-
-
-# Built Chrome extension bundle (run extension/build.sh to regenerate)
-reading-list-extension.zip
-
-# Local-only profiling notes (kept out of the repo)
-notes/performance-profile-2026-07-02.md
-
-
-# Production snapshots (scripts/backup-prod.sh)
-/backups/

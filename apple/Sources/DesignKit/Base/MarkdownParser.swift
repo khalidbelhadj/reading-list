@@ -10,7 +10,7 @@ public enum MarkdownBlock {
     case quote(String)
     case code(language: String?, source: String)
     case math(String)
-    /// A fenced block whose language is `card` (see docs/card-format.md).
+    /// A fenced block whose language is `card` (see server/docs/card-format.md).
     case card(id: String?, front: String, back: String)
 }
 

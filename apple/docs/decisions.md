@@ -48,7 +48,7 @@ their own rendering.
 
 ## 6. Cards are fenced code blocks
 
-` ```card id=… ` blocks, specified in `../../docs/card-format.md`. Readable in
+` ```card id=… ` blocks, specified in `../../server/docs/card-format.md`. Readable in
 any markdown editor and robust to edit by hand. The server reads the old
 `<card>` form too until the migration has run everywhere.
 
@@ -247,7 +247,7 @@ A legacy settings row stored as a JSON array made the server return the
 defaults, and the `||` jsonb merge appended each change to the array, so
 every switch snapped back. `parseSettings` folds an array (later entries
 win), and `updateSettings` locks the row, merges in TypeScript and writes
-the whole object (`notes/settings-snap-back.md`).
+the whole object (`server/docs/notes/settings-snap-back.md`).
 
 ## The Mac's title bar is the system's
 

@@ -10,7 +10,7 @@ public struct ParsedCard: Equatable, Sendable {
     public let attributes: [CardAttribute]
 }
 
-/// Cards live in notes as fenced `card` blocks (docs/card-format.md): this
+/// Cards live in notes as fenced `card` blocks (server/docs/card-format.md): this
 /// reads them (and the legacy `<card>` form), and writes only the new form.
 public enum CardFormat {
     /// Eight lowercase hex characters, as lib/card-id.ts.

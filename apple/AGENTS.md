@@ -2,7 +2,7 @@
 
 This folder is the native rebuild: one Swift package (`Package.swift`) and two
 thin app shells (`project.yml`, generated with XcodeGen). These are the
-product. The repo root is the server they sync through: the HTTP API, the
+product. `../server/` is the server they sync through: the HTTP API, the
 MCP server and the extension endpoint.
 
 Read `docs/architecture.md`, `docs/data-model.md` and `docs/sync.md` before
@@ -83,10 +83,10 @@ Never declare UI work done from reading the code. Build it, run it, look:
 
 ## Backend while developing
 
-The local Supabase stack runs in Docker (`bunx supabase start` from the repo
-root) with a copy of production data under the dev user
+The local Supabase stack runs in Docker (`bunx supabase start` in
+`server/`) with a copy of production data under the dev user
 `dev@reading.local` / `devpassword123`. The server must be running on
-port 3000 (`bun run dev` from the repo root). Never point a development build
+port 3000 (`bun run dev` in `server/`). Never point a development build
 at production.
 
 On a real iPhone, `scripts/device.sh` builds, signs (with the Apple ID added

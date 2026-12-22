@@ -1,1 +1,1 @@
-bunx lint-staged
+cd server && bunx lint-staged
