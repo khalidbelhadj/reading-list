@@ -66,6 +66,8 @@ targets:
       path: build/generated/Mac-Info.plist
       properties:
         LSApplicationCategoryType: public.app-category.productivity
+        # Open tabs (Settings, Connections): reading tab urls and switching to a tab.
+        NSAppleEventsUsageDescription: Reading List reads the addresses of your open tabs to show which items you have open, and switches to a tab when you ask. Nothing leaves this Mac.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.khalidbelhadj.readinglist.mac

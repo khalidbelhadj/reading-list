@@ -32,6 +32,10 @@ extension AppModel {
 
     public func openLink(_ item: Item) {
         guard let url = URL(string: item.url), !item.url.isEmpty else { return }
+        #if os(macOS)
+            // Already open in a browser: that tab, rather than a second copy of the page.
+            if let tab = openTab(for: item) { return goToTab(tab, else: url) }
+        #endif
         // Straight out to the system: on iPhone the app that claims the link
         // (YouTube's for a video), else the default browser.
         Platform.open(url)

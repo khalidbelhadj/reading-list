@@ -4,7 +4,8 @@
     import ReadingCore
     import SwiftUI
 
-    /// The Mac sidebar: Flashcards with its due count, Starred and Recent
+    /// The Mac sidebar: Flashcards with its due count, Open tabs (items
+    /// open in a browser tab, when Connections allows reading them), Starred and Recent
     /// (grouped by date when the settings say so) as one-line rows that swipe
     /// to star or mark read. Search and New are buttons in the window's title
     /// bar; searching shows a field at the top. Paste a link with ⌘V to save it.
@@ -13,6 +14,7 @@
     public struct SidebarView: View {
         @Bindable private var model: AppModel
         @State private var starredExpanded = true
+        @State private var openTabsExpanded = true
         @State private var showsAllRecent = false
         @State private var showsAllStarred = false
         @State private var isSearching = false
@@ -59,6 +61,7 @@
             // Rows close up over a deleted item, and a starred one slides into Starred.
             .animation(Theme.layoutMotion, value: model.library?.items.map(\.id))
             .animation(Theme.layoutMotion, value: model.starredItems.map(\.id))
+            .animation(Theme.layoutMotion, value: model.openTabItems.map(\.item.id))
             .onChange(of: model.searchFocusToken) { isSearching = true }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
         }
@@ -87,11 +90,13 @@
         }
 
         private var browse: some View {
+            let open = model.openTabItems.map(\.item)
             let starred = model.starredItems
             let recent = model.recentItems
             let shown = shownRecent
             return SidebarScroll {
-                if !starred.isEmpty { starredSection(starred) }
+                if !open.isEmpty { openTabsSection(open) }
+                if !starred.isEmpty { starredSection(starred, first: open.isEmpty) }
                 recentSections
                 if !showsAllRecent, recent.count > shown.count {
                     Button("Show all \(recent.count)") { showsAllRecent = true }
@@ -100,14 +105,29 @@
             }
         }
 
+        /// The items open in a browser tab, in the browsers' order. Each is in
+        /// its date group too, so only that copy slides, as with Starred.
+        private func openTabsSection(_ open: [Item]) -> some View {
+            VStack(alignment: .leading, spacing: 0) {
+                CollapsibleSectionHeader("Open tabs", count: open.count, expanded: $openTabsExpanded)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 4)
+                if openTabsExpanded {
+                    ForEach(open) { itemRow($0, entry: "tab-\($0.id)") }
+                        .environment(\.selectionNamespace, nil)
+                }
+            }
+        }
+
         /// Each group is one child of the lazy stack. A starred item is also
         /// in its date group, and the same item twice among the stack's own
         /// children left blanks where headers should be.
-        private func starredSection(_ starred: [Item]) -> some View {
+        private func starredSection(_ starred: [Item], first: Bool) -> some View {
             VStack(alignment: .leading, spacing: 0) {
                 CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
                     .padding(.horizontal, 8)
-                    .padding(.top, 4)
+                    // Under another section, the room the date groups have.
+                    .padding(.top, first ? 4 : 18)
                 if starredExpanded {
                     // A starred item is in its date group too; only that copy slides,
                     // as one highlight cannot be in two places.
@@ -221,6 +241,9 @@
                 }
             }
             var rows = [Entry(id: "items", destination: .items), Entry(id: "deck", destination: .deck)]
+            if openTabsExpanded {
+                rows += model.openTabItems.map { Entry(id: "tab-\($0.item.id)", destination: .item($0.item.id)) }
+            }
             if starredExpanded {
                 rows += shownStarred.map { Entry(id: "starred-\($0.id)", destination: .item($0.id)) }
             }

@@ -44,8 +44,9 @@ struct URLMatchKeyTests {
     }
 
     @Test func onlyWebPagesHaveKeys() {
-        for link in ["chrome://newtab", "about:blank", "file:///Users/me/notes.pdf", "   ", "not a url", "missing value"]
-        {
+        for link in [
+            "chrome://newtab", "about:blank", "file:///Users/me/notes.pdf", "   ", "not a url", "missing value",
+        ] {
             #expect(key(link) == nil, "\(link)")
         }
     }

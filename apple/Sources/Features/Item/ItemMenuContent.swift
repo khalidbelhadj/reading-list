@@ -27,11 +27,20 @@ struct ItemMenuContent: View {
         Divider()
         ItemMenuItems(
             item: ItemMenuState(
-                read: item.read, starred: item.starred, hiddenFromReview: item.hiddenFromReview, url: item.url),
+                read: item.read, starred: item.starred, hiddenFromReview: item.hiddenFromReview, url: item.url,
+                openTabIn: openTabIn),
             onToggleRead: { model.toggleRead(item.id) }, onToggleStar: { model.toggleStar(item.id) },
             onToggleHidden: { model.toggleHidden(item.id) },
             onDelete: { if confirmsDelete { model.deleteRequest = item.id } else { model.delete(item.id) } },
             onOpenLink: { model.openLink(item) }, onCopyLink: { model.copyLink(item) })
+    }
+
+    private var openTabIn: String? {
+        #if os(macOS)
+            model.openTab(for: item)?.browser.name
+        #else
+            nil
+        #endif
     }
 }
 

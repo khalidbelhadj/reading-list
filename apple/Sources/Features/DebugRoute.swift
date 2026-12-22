@@ -3,12 +3,13 @@ import SwiftUI
 /// Launch arguments for opening an app straight onto a screen, so
 /// `scripts/shot.sh` can capture any screen repeatably:
 /// `-screen home|item:<id or first>|review|review:revealed|review:autoplay|review:longest|deck|capture|new-menu|new-note|setup|first-sync|panel[:autoplay]|search:<query>|settings[:general|shortcuts|connections|account]|palette[:commands|search:<query>]|reveal:<query>`,
-/// `-appearance dark`, `-scroll <points>` (the Mac notes open scrolled), and `-signin-dev` (debug builds: sign in as the local
+/// `-appearance dark`, `-fake-tabs` (debug Mac builds: the first items show as open in Chrome, in the sidebar), `-scroll <points>` (the Mac notes open scrolled), and `-signin-dev` (debug builds: sign in as the local
 /// dev user when signed out, so shots run unattended).
 public struct DebugRoute: Sendable, Equatable {
     public let screen: String?
     public let appearance: ColorScheme?
     public let signInDev: Bool
+    public let fakeTabs: Bool
 
     public static let current = DebugRoute(arguments: ProcessInfo.processInfo.arguments)
 
@@ -27,8 +28,10 @@ public struct DebugRoute: Sendable, Equatable {
         }
         #if DEBUG
             signInDev = arguments.contains("-signin-dev")
+            fakeTabs = arguments.contains("-fake-tabs")
         #else
             signInDev = false
+            fakeTabs = false
         #endif
     }
 

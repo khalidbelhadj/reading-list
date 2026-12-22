@@ -6,6 +6,8 @@ extension Theme {
     public static let brandClaude = Color(red: 0.851, green: 0.467, blue: 0.341)
     /// Google's blue, for Chrome.
     public static let brandChrome = Color(red: 0.102, green: 0.451, blue: 0.910)
+    /// A warm grey, for the app's own features, as System Settings greys its general panes.
+    public static let tileNeutral = Color(red: 0.459, green: 0.447, blue: 0.427)
 }
 
 /// A rounded square holding a white glyph on a brand colour, as System

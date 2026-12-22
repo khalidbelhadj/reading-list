@@ -47,6 +47,10 @@ public final class AppModel {
     public let shortcuts = ShortcutStore()
     /// Pictures of item pages for the link preview.
     let pageSnapshots = PageSnapshots()
+    #if os(macOS)
+        /// The browsers' open tabs, for the sidebar's Open tabs and Open link.
+        let browserTabs = BrowserTabs()
+    #endif
     /// The link preview under an item's title is open: one choice for every item, kept across launches.
     var isLinkPreviewOpen = UserDefaults.standard.bool(forKey: "linkPreviewOpen") {
         didSet { UserDefaults.standard.set(isLinkPreviewOpen, forKey: "linkPreviewOpen") }
@@ -324,6 +328,9 @@ public final class AppModel {
         guard !appliedRoute, library != nil else { return }
         destination = route.name == nil ? restoredDestination : mostRecentDestination
         appliedRoute = true
+        #if DEBUG && os(macOS)
+            if route.fakeTabs { browserTabs.showFake(library?.items.prefix(4).map(\.url) ?? []) }
+        #endif
         switch route.name {
         case "item":
             if let target = route.argument, target != "first" { openItem(target) }

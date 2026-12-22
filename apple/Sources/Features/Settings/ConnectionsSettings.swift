@@ -1,8 +1,9 @@
 import DesignKit
 import SwiftUI
 
-/// Connections: Claude (the MCP server) and the Chrome extension, each a
-/// card with its tile, what it does, and the few rows needed to set it up.
+/// Connections: Claude (the MCP server), the Chrome extension and, on the
+/// Mac, open tabs, each a card with its tile, what it does, and the few rows
+/// needed to set it up.
 /// Signing out lives in Account.
 public struct ConnectionsSettings: View {
     let model: AppModel
@@ -22,6 +23,9 @@ public struct ConnectionsSettings: View {
         VStack(spacing: 16) {
             claude
             chrome
+            #if os(macOS)
+                openTabs
+            #endif
         }
         .padding(20)
     }
@@ -73,6 +77,34 @@ public struct ConnectionsSettings: View {
             ])
         }
     }
+
+    #if os(macOS)
+        /// Reading the browsers' tabs. Turning it on is what asks macOS for permission, once per browser.
+        private var openTabs: some View {
+            let tabs = model.browserTabs
+            return SettingsCard(
+                "Open tabs",
+                description:
+                    "See which items are open in Chrome or Safari, and go straight to their tab. "
+                    + "Read on this Mac only, never saved or synced.",
+                icon: .appWindow, color: Theme.tileNeutral
+            ) {
+                KitSwitch(isOn: Binding(get: { tabs.isEnabled }, set: { tabs.isEnabled = $0 }))
+            } content: {
+                if !tabs.denied.isEmpty {
+                    SettingsRow(
+                        "Not allowed for \(tabs.denied.map(\.name).sorted().formatted(.list(type: .and)))",
+                        hint: "Allow Reading List under Automation, then turn this off and on again."
+                    ) {
+                        Button("Open Privacy settings") {
+                            open("x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
+                        }
+                        .buttonStyle(.kit(.secondary, .sm))
+                    }
+                }
+            }
+        }
+    #endif
 
     /// Setup, as numbered steps in one row.
     private func steps(_ lines: [String]) -> some View {

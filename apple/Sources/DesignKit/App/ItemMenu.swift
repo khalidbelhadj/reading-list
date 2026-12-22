@@ -6,12 +6,18 @@ public struct ItemMenuState: Sendable {
     public var starred = false
     public var hiddenFromReview = false
     public var url = ""
+    /// The browser that has the link open, when one does: opening the link goes to that tab.
+    public var openTabIn: String?
 
-    public init(read: Bool = false, starred: Bool = false, hiddenFromReview: Bool = false, url: String = "") {
+    public init(
+        read: Bool = false, starred: Bool = false, hiddenFromReview: Bool = false, url: String = "",
+        openTabIn: String? = nil
+    ) {
         self.read = read
         self.starred = starred
         self.hiddenFromReview = hiddenFromReview
         self.url = url
+        self.openTabIn = openTabIn
     }
 }
 
@@ -43,8 +49,14 @@ public struct ItemMenuItems: View {
     }
 
     public var body: some View {
-        Button(action: onOpenLink) { MenuLabel("Open link", .externalLink) }
-            .disabled(item.url.isEmpty)
+        Button(action: onOpenLink) {
+            if let browser = item.openTabIn {
+                MenuLabel("Go to \(browser) tab", .appWindow)
+            } else {
+                MenuLabel("Open link", .externalLink)
+            }
+        }
+        .disabled(item.url.isEmpty)
         Button(action: onCopyLink) { MenuLabel("Copy link", .copy) }
             .disabled(item.url.isEmpty)
         Divider()
