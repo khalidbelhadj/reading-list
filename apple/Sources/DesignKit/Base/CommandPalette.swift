@@ -245,9 +245,11 @@ public struct PalettePanel: View {
     }
 }
 
-private struct PaletteRowView: View {
+/// One palette row; the slash menu's rows are the same.
+struct PaletteRowView: View {
     let row: PaletteRow
     let selected: Bool
+    var height = Theme.listRowHeight
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -266,7 +268,7 @@ private struct PaletteRowView: View {
                 }
                 if let shortcut = row.shortcut { ShortcutKeys(shortcut) }
             }
-            .frame(height: Theme.listRowHeight - (row.snippet == nil ? 0 : 6))
+            .frame(height: height - (row.snippet == nil ? 0 : 6))
             if let snippet = row.snippet {
                 Text(highlighted(snippet, row.snippetMatches, base: Theme.mutedForeground))
                     .textStyle(.small)

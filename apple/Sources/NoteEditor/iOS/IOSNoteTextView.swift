@@ -8,6 +8,7 @@
     final class NoteTextView: UITextView, EditorHost, UITextViewDelegate, UIGestureRecognizerDelegate {
         let layoutDelegate = EditorLayoutDelegate()
         private(set) var engine: EditorEngine!
+        private lazy var slashMenu = SlashMenuPresenter(textView: self)
         private let placeholderLabel = UILabel()
         private var didStartAtTop = false
         private var touchStart: (location: CGPoint, time: TimeInterval)?
@@ -55,6 +56,7 @@
 
         private func configure(layoutManager: NSTextLayoutManager) {
             engine = EditorEngine(host: self)
+            engine.onSlashMenuChange = { [weak self] menu in self?.slashMenu.show(menu) }
             layoutManager.delegate = layoutDelegate
             delegate = self
             backgroundColor = .clear
@@ -263,6 +265,12 @@
         /// Touches on the header belong to it (its title field, its link chip);
         /// only the scroll pan may start there.
         override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            // A tap on the slash menu picks a row; it must not move the caret too.
+            if let menu = slashMenu.view, recognizer !== panGestureRecognizer,
+                menu.frame.contains(recognizer.location(in: self))
+            {
+                return false
+            }
             if headerView != nil, recognizer !== panGestureRecognizer,
                 recognizer.location(in: self).y < headerContainer.frame.maxY
             {
@@ -275,6 +283,7 @@
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
             if !engine.isRunningCommand {
+                if text == "\n" || text == "\t", engine.handleSlashKey(.pick) { return false }
                 if text == "\n", engine.handleReturn() { return false }
                 if text == "\t", engine.handleTab(backward: false) { return false }
                 if text.isEmpty, range.length == 1, engine.handleBackspace() { return false }
@@ -348,28 +357,6 @@
             selectedRange = NSRange(location: textStorage.length, length: 0)
             becomeFirstResponder()
         }
-
-        // MARK: Hardware keyboard
-
-        override var keyCommands: [UIKeyCommand]? {
-            let commands = [
-                UIKeyCommand(action: #selector(boldCommand), input: "b", modifierFlags: .command),
-                UIKeyCommand(action: #selector(italicCommand), input: "i", modifierFlags: .command),
-                UIKeyCommand(action: #selector(codeCommand), input: "e", modifierFlags: .command),
-                UIKeyCommand(action: #selector(linkCommand), input: "k", modifierFlags: .command),
-                UIKeyCommand(action: #selector(cardCommand), input: "k", modifierFlags: [.command, .shift]),
-                UIKeyCommand(action: #selector(outdentCommand), input: "\t", modifierFlags: .shift),
-            ]
-            for command in commands { command.wantsPriorityOverSystemBehavior = true }
-            return commands
-        }
-
-        @objc private func boldCommand() { engine.toggleInline("**") }
-        @objc private func italicCommand() { engine.toggleInline("*") }
-        @objc private func codeCommand() { engine.toggleInline("`") }
-        @objc private func linkCommand() { engine.insertLink() }
-        @objc private func cardCommand() { engine.makeFlashcard() }
-        @objc private func outdentCommand() { _ = engine.handleTab(backward: true) }
 
         override func paste(_ sender: Any?) {
             if let text = UIPasteboard.general.string,

@@ -9,7 +9,7 @@ import ReadingCore
 /// callbacks here.
 @MainActor
 final class EditorEngine {
-    private weak var host: EditorHost?
+    private(set) weak var host: EditorHost?
     private var document = MarkdownParser.parse("")
     private var pendingEdit: (range: NSRange, replacementLength: Int)?
     private var revealedRange: NSRange?
@@ -19,6 +19,12 @@ final class EditorEngine {
     /// True while a command's own edit is going through the text view, so the
     /// key handlers do not intercept it again.
     private(set) var isRunningCommand = false
+    /// Where the `/` that opened the slash menu was typed; nil while it is shut.
+    var slashAnchor: Int?
+    /// Set only through `EditorEngine+Slash`, which tells the view.
+    var slashMenu: SlashMenu?
+    /// The view shows, moves or hides the menu.
+    var onSlashMenuChange: (SlashMenu?) -> Void = { _ in }
     var onTextChange: (String) -> Void = { _ in }
     var onUploadImage: ((Data, String) async throws -> String)?
     private let logger = Logger(subsystem: "NoteEditor", category: "engine")
@@ -32,6 +38,7 @@ final class EditorEngine {
     func load(_ text: String) {
         guard let host else { return }
         let selection = host.selection
+        closeSlashMenu()
         host.resetText(text)
         restyleEverything()
         host.selection = NSRange(location: min(selection.location, (text as NSString).length), length: 0)
@@ -55,6 +62,7 @@ final class EditorEngine {
         } else {
             dirty.append(NSRange(location: 0, length: text.length))
         }
+        if let edit = pendingEdit { noteTypedSlash(edit) }
         pendingEdit = nil
         restyle(dirty, reveal: reveal, text: text)
         onTextChange(text as String)
@@ -79,6 +87,7 @@ final class EditorEngine {
         }
         repaintBlocks(touching: [paintedSelection, host.selection], text: text)
         paintedSelection = host.selection
+        updateSlashMenu()
         host.setTypingAttributes(
             StyleApplier.typingAttributes(
                 forLine: document.lineIndex(at: host.selection.location), document: document, revealed: true))
@@ -87,6 +96,7 @@ final class EditorEngine {
     /// Markers show only while the editor has focus.
     func focusChanged() {
         guard let host else { return }
+        if !host.hasFocus { closeSlashMenu() }
         let text = host.storage.string as NSString
         restyle(revealedRange.map { [$0] } ?? [], reveal: revealLines(for: host.selection), text: text)
     }
@@ -195,13 +205,13 @@ final class EditorEngine {
 
     // MARK: Commands
 
-    private func context() -> EditorContext? {
+    func context() -> EditorContext? {
         guard let host else { return nil }
         return EditorContext(text: host.storage.string, selection: host.selection)
     }
 
     @discardableResult
-    private func run(_ edit: (EditorContext) -> EditorEdit?) -> Bool {
+    func run(_ edit: (EditorContext) -> EditorEdit?) -> Bool {
         guard let context = context(), let result = edit(context), let host else { return false }
         pendingEdit = (result.range, (result.replacement as NSString).length)
         isRunningCommand = true

@@ -7,7 +7,9 @@ import SwiftUI
 /// `editor:card-empty` (inserts an empty card), `editor:task` (toggles a task),
 /// `editor:select-card` (a selection across a card), `editor:caret-bullet`
 /// (caret just after a hidden bullet marker), `editor:fence` (a fence just typed),
-/// `editor:empty` (an empty note, focused).
+/// `editor:empty` (an empty note, focused), `editor:slash` (the `/` menu on a
+/// new line), `editor:slash-filter` (`/he` typed), `editor:slash-card` (`/card`
+/// picked).
 public struct NoteEditorPlayground: View {
     @State private var text: String
     private let script: EditorScript?
@@ -18,7 +20,9 @@ public struct NoteEditorPlayground: View {
             ? ""
             : variant == "fence"
                 ? Self.shortSample + "\n\n```java"
-                : variant == "card-made" || variant == "card-empty" ? Self.shortSample : Self.sample
+                : ["card-made", "card-empty"].contains(variant)
+                    ? Self.shortSample
+                    : variant?.hasPrefix("slash") == true ? Self.shortSample + "\n\n" : Self.sample
         let source = sample as NSString
         _text = State(initialValue: sample)
         switch variant {
@@ -45,6 +49,13 @@ public struct NoteEditorPlayground: View {
             script = EditorScript(selection: NSRange(location: 0, length: 0))
         case "fence":
             script = EditorScript(selection: NSRange(location: source.length, length: 0))
+        case "slash":
+            script = EditorScript(selection: NSRange(location: source.length, length: 0), typed: "/")
+        case "slash-filter":
+            script = EditorScript(selection: NSRange(location: source.length, length: 0), typed: "/he")
+        case "slash-card":
+            script = EditorScript(
+                selection: NSRange(location: source.length, length: 0), typed: "/card", command: .pickSlash)
         default:
             script = nil
         }

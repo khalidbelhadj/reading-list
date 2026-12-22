@@ -252,7 +252,20 @@ does).
 - **Shortcuts settings.** ↓ and ↑ move over the commands that can be
   rebound, from the list or the search field; Return starts recording the
   current one. The list itself has an "In lists" group for these keys.
-- `/` is only a key in a list. In a text field it types a slash.
+- `/` is only a key in a list. In a text field it types a slash, except in
+  the notes (below).
+
+### Slash menu in the notes
+
+Typing `/` at the start of a line or after a space opens a menu of what the
+notes can hold under the slash: headings, lists, quote, code block,
+divider, flashcard (with a fresh id, caret in the front), and the inline
+styles with their shortcuts. Letters after the slash filter it (titles,
+then other names such as `todo`, `hr`, `card`); ↑ ↓ (or ⌃P ⌃N) move,
+Return or Tab picks, Escape or a space closes it and leaves the text as
+typed. Picking replaces the `/query` with the command as one undo step.
+Inside a card the block commands that would break it (card, code, divider)
+are left out; inside code the menu never opens.
 
 ### Commands
 

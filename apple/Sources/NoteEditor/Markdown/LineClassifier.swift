@@ -12,6 +12,7 @@ enum Ch {
     static let underscore: UInt16 = 0x5F
     static let backtick: UInt16 = 0x60
     static let tilde: UInt16 = 0x7E
+    static let slash: UInt16 = 0x2F
     static let greater: UInt16 = 0x3E
     static let openBracket: UInt16 = 0x5B
     static let closeBracket: UInt16 = 0x5D

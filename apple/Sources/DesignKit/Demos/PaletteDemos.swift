@@ -27,6 +27,23 @@ private let searchRows: [PaletteRow] = [
         snippet: "The vtable of the device model is rebuilt on restore", snippetMatches: [4..<10]),
 ]
 
+private let slashRows: [PaletteRow] = [
+    PaletteRow(id: "h1", title: "Heading 1", matches: [0..<1], icon: .h1),
+    PaletteRow(id: "h2", title: "Heading 2", matches: [0..<1], icon: .h2),
+    PaletteRow(id: "h3", title: "Heading 3", matches: [0..<1], icon: .h3),
+    PaletteRow(id: "card", title: "Flashcard", icon: .cards, shortcut: "⌘⇧K"),
+    PaletteRow(id: "bold", title: "Bold", icon: .bold, shortcut: "⌘B"),
+]
+
+private struct SuggestionMenuDemo: View {
+    @State private var selection = 0
+
+    var body: some View {
+        SuggestionMenu(rows: slashRows, selection: selection, onHover: { selection = $0 }, onPick: { selection = $0 })
+            .onBackdrop(padding: 24)
+    }
+}
+
 private struct PaletteDemo: View {
     let mode: PaletteMode
     @State var query: String
@@ -122,6 +139,13 @@ extension Demo {
             PaletteDemo(
                 mode: .search, query: "vtable",
                 sections: [PaletteSection(id: "s", title: "In notes", rows: searchRows)])
+        },
+        Demo(
+            "Suggestion menu",
+            description:
+                "The notes' / menu: palette rows under the caret, no field of its own. Typing filters, arrows move, Return picks."
+        ) {
+            SuggestionMenuDemo()
         },
         Demo("Shortcuts", description: "The Shortcuts tab: every command and its shortcut as key caps, grouped.") {
             ShortcutsDemo()

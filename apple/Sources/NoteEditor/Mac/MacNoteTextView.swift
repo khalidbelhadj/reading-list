@@ -7,6 +7,7 @@
     final class NoteTextView: NSTextView, EditorHost {
         let layoutDelegate = EditorLayoutDelegate()
         private(set) var engine: EditorEngine!
+        private lazy var slashMenu = SlashMenuPresenter(textView: self)
         var placeholder = ""
         /// The least room beside the text column; the column is centred above this.
         var minimumSideInset: CGFloat = 24
@@ -55,6 +56,7 @@
 
         private func configure(layoutManager: NSTextLayoutManager) {
             engine = EditorEngine(host: self)
+            engine.onSlashMenuChange = { [weak self] menu in self?.slashMenu.show(menu) }
             layoutManager.delegate = layoutDelegate
             isRichText = false
             allowsUndo = true
@@ -142,6 +144,7 @@
             if textContainerInset.width != side {
                 textContainerInset = NSSize(width: side, height: textContainerInset.height)
             }
+            if engine?.slashMenu != nil { slashMenu.show(engine.slashMenu) }
         }
 
         override func draw(_ dirtyRect: NSRect) {
@@ -214,6 +217,7 @@
         // MARK: Keys
 
         override func doCommand(by selector: Selector) {
+            if let key = slashKey(for: selector), engine.handleSlashKey(key) { return }
             let handled: Bool
             switch selector {
             case #selector(insertNewline(_:)): handled = engine.handleReturn()
@@ -229,6 +233,17 @@
             default: handled = false
             }
             if !handled { super.doCommand(by: selector) }
+        }
+
+        /// Return and Tab pick, the arrows (and ⌃N, ⌃P) move, Escape closes.
+        private func slashKey(for selector: Selector) -> SlashKey? {
+            switch selector {
+            case #selector(insertNewline(_:)), #selector(insertTab(_:)): .pick
+            case #selector(moveUp(_:)): .up
+            case #selector(moveDown(_:)): .down
+            case #selector(cancelOperation(_:)): .dismiss
+            default: nil
+            }
         }
 
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
