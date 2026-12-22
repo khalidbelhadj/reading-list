@@ -29,7 +29,8 @@ targetTemplates:
         # The app's blue (Theme.primary) for system menus, checkmarks and
         # focus rings, where the Mac's accent is Multicolor.
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        # Apps/*/Assets.xcassets/AppIcon, rendered from Icon/ by scripts/icons.sh.
+        # Icon/AppIcon.icon, an Icon Composer document (light, dark, tinted and
+        # clear are rendered from its layers by the system).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - package: ReadingList
@@ -56,7 +57,11 @@ targets:
   ReadingListMac:
     templates: [App]
     platform: macOS
-    sources: [Apps/Mac]
+    sources:
+      - Apps/Mac
+      - path: Icon/AppIcon.icon
+        type: file
+        buildPhase: resources
     info:
       path: build/generated/Mac-Info.plist
       properties:
@@ -68,7 +73,11 @@ targets:
   ReadingListiOS:
     templates: [App]
     platform: iOS
-    sources: [Apps/iOS]
+    sources:
+      - Apps/iOS
+      - path: Icon/AppIcon.icon
+        type: file
+        buildPhase: resources
     dependencies:
       - target: ReadingListWidgets
         embed: true
