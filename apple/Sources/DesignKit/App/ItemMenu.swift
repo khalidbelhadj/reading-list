@@ -33,11 +33,13 @@ public struct ItemMenuItems: View {
     var onDelete: () -> Void
     var onOpenLink: () -> Void
     var onCopyLink: () -> Void
+    var onEditLink: () -> Void
 
     public init(
         item: ItemMenuState, onToggleRead: @escaping () -> Void = {}, onToggleStar: @escaping () -> Void = {},
         onToggleHidden: @escaping () -> Void = {}, onDelete: @escaping () -> Void = {},
-        onOpenLink: @escaping () -> Void = {}, onCopyLink: @escaping () -> Void = {}
+        onOpenLink: @escaping () -> Void = {}, onCopyLink: @escaping () -> Void = {},
+        onEditLink: @escaping () -> Void = {}
     ) {
         self.item = item
         self.onToggleRead = onToggleRead
@@ -46,6 +48,7 @@ public struct ItemMenuItems: View {
         self.onDelete = onDelete
         self.onOpenLink = onOpenLink
         self.onCopyLink = onCopyLink
+        self.onEditLink = onEditLink
     }
 
     public var body: some View {
@@ -59,6 +62,7 @@ public struct ItemMenuItems: View {
         .disabled(item.url.isEmpty)
         Button(action: onCopyLink) { MenuLabel("Copy link", .copy) }
             .disabled(item.url.isEmpty)
+        Button(action: onEditLink) { MenuLabel(item.url.isEmpty ? "Add link" : "Edit link", .link) }
         Divider()
         Button(action: onToggleStar) {
             MenuLabel(item.starred ? "Unstar" : "Star", item.starred ? .starOff : .star, iconTint: Theme.starred)

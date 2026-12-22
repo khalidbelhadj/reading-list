@@ -114,7 +114,10 @@ struct ItemView: View {
         }
         .onChange(of: item.title) { _, stored in if stored != title { title = stored } }
         .onChange(of: scenePhase) { if scenePhase != .active { flush() } }
-        .onDisappear { flush() }
+        .onDisappear {
+            flush()
+            if model.editingLinkId == itemId { model.editingLinkId = nil }
+        }
     }
 
     /// Room for the glass buttons the iPhone shell floats over the top corners.
@@ -222,15 +225,7 @@ struct ItemView: View {
                 model.isLinkPreviewOpen
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
             chips {
-                if let domain = item.domain {
-                    LinkPreview(
-                        url: item.url, domain: domain, storedFaviconURL: item.faviconUrl,
-                        phase: model.pageSnapshots.phase(for: item.url),
-                        expanded: Binding(get: { model.isLinkPreviewOpen }, set: { model.isLinkPreviewOpen = $0 }),
-                        width: headerWidth,
-                        onOpen: { model.openLink(item) }, onCopy: { model.copyLink(item) },
-                        onIntent: { model.pageSnapshots.load(item.url) })
-                }
+                ItemLinkChip(model: model, item: item, isEmbedded: isEmbedded, width: headerWidth)
                 // One row even when the open preview stacks the chips into a column.
                 HStack(spacing: 8) {
                     if !isEmbedded, model.cardCount(for: itemId) > 0 {

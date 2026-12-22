@@ -44,7 +44,8 @@ private struct ItemRowsDemo: View {
                 )
                 .overlay(alignment: .trailing) {
                     RowQuickActions(
-                        starred: starred, read: read, onStar: { starred.toggle() }, onRead: { read.toggle() }
+                        starred: starred, read: read, onOpen: {}, onStar: { starred.toggle() },
+                        onRead: { read.toggle() }
                     )
                     .padding(.trailing, 4)
                 }
@@ -200,6 +201,8 @@ private struct SwipeDemo: View {
 private struct ChipsDemo: View {
     @State private var expanded = false
     @State private var failedExpanded = true
+    @State private var editingLink = false
+    @State private var savedLink = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -209,6 +212,16 @@ private struct ChipsDemo: View {
             LinkPreview(
                 url: "https://arxiv.org/abs/1908.01262", domain: "arxiv.org", phase: .failed,
                 expanded: $failedExpanded, width: 448, onOpen: {}, onCopy: {})
+            HStack(spacing: 8) {
+                LinkField(editing: $editingLink, link: savedLink) { text in
+                    guard text.isEmpty || text.contains(".") else { return false }
+                    savedLink = text
+                    return true
+                }
+                if !savedLink.isEmpty, !editingLink {
+                    Text(savedLink).textStyle(.small).foregroundStyle(Theme.mutedForeground)
+                }
+            }
             ClipboardChip(domain: "example.com") {}
             HStack(spacing: 8) {
                 StatusChip(icon: .starFilled, label: "Starred", tint: Theme.starred)
@@ -289,7 +302,7 @@ extension Demo {
         ) { FlashcardDemo() },
         Demo(
             "Item menu", section: .app,
-            description: "The context menu for an item: open and copy link, star, read, hide from review, delete."
+            description: "The context menu for an item: open, copy and edit link, star, read, hide from review, delete."
         ) { ItemMenuDemo() },
         Demo(
             "List view options", section: .app,
@@ -302,7 +315,7 @@ extension Demo {
         Demo(
             "Chips", section: .app,
             description:
-                "The link chip and status chips (starred, read) under an item title, and the clipboard offer in the capture sheet."
+                "The link chip and status chips (starred, read) under an item title, the add link field for an item without one, and the clipboard offer in the capture sheet."
         ) { ChipsDemo() },
         Demo(
             "Rating bar", section: .app,

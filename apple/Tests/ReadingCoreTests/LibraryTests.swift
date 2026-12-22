@@ -28,6 +28,26 @@ struct LibraryTests {
         #expect(payload == CreateItemPayload(id: id, url: "https://example.com/a", title: "", notes: nil))
     }
 
+    @Test func addingALinkToANoteQueuesItWithATitleRefresh() throws {
+        let library = try library()
+        let id = library.createItem(url: "")
+        library.update(id, ItemPatch(url: "https://example.com/page"))
+        #expect(library.items.first?.url == "https://example.com/page")
+        let entry = try #require(try outbox(library).last)
+        #expect(entry.kind == .updateItem)
+        #expect(try entry.decoded(ItemPatch.self) == ItemPatch(url: "https://example.com/page", refreshTitle: true))
+    }
+
+    @Test func changingTheLinkDropsTheOldFavicon() throws {
+        var item = Item(
+            id: "a", url: "https://old.example", faviconUrl: "https://old.example/icon.png", createdAt: Date(),
+            updatedAt: Date())
+        ItemPatch(url: "https://old.example").apply(to: &item, now: Date())
+        #expect(item.faviconUrl == "https://old.example/icon.png")
+        ItemPatch(url: "https://new.example").apply(to: &item, now: Date())
+        #expect(item.faviconUrl == nil)
+    }
+
     @Test func restoringADeletedItemBringsBackItsCardsAndSchedule() throws {
         let library = try library()
         let id = library.createItem(

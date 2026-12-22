@@ -38,6 +38,8 @@ struct MacShell: View {
                     .sharedBackgroundVisibility(.hidden)
                 }
                 .navigationSplitViewColumnWidth(min: 250, ideal: 280, max: 400)
+                // The divider moves the sidebar but shows no resize pointer; this edge shows it.
+                .overlay(alignment: .trailing) { SidebarResizeEdge().frame(width: 5) }
         } detail: {
             DetailView(model: model)
                 // The system's title bar: plain at rest, glass with a dividing line once content scrolls under it.

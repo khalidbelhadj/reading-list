@@ -30,6 +30,30 @@ extension AppModel {
         library?.update(id, ItemPatch(title: trimmed))
     }
 
+    /// Saves what was typed as the item's link; empty removes it. False when
+    /// the text is not a link, so the field can stay open.
+    @discardableResult
+    public func setLink(_ id: String, to text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let url: String
+        if trimmed.isEmpty {
+            url = ""
+        } else if let link = LinkText.url(from: trimmed) {
+            url = link.absoluteString
+        } else {
+            return false
+        }
+        guard let item = item(id), url != item.url else { return true }
+        library?.update(id, ItemPatch(url: url))
+        return true
+    }
+
+    /// Opens the item with its link field ready, from a menu or a shortcut.
+    public func editLink(_ id: String) {
+        editingLinkId = id
+        navigate(to: .item(id))
+    }
+
     public func openLink(_ item: Item) {
         guard let url = URL(string: item.url), !item.url.isEmpty else { return }
         #if os(macOS)

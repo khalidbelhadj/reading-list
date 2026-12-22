@@ -1,3 +1,4 @@
+import DesignKit
 import SwiftUI
 
 #if os(macOS)
@@ -74,19 +75,4 @@ enum Platform {
         #endif
     }
 
-}
-
-/// Turns what was typed or pasted into a link to save.
-enum LinkText {
-    static func url(from text: String) -> URL? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !trimmed.contains(where: \.isWhitespace) else { return nil }
-        if let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
-            url.host?.isEmpty == false
-        {
-            return url
-        }
-        guard trimmed.contains("."), !trimmed.contains("://") else { return nil }
-        return URL(string: "https://" + trimmed).flatMap { $0.host?.contains(".") == true ? $0 : nil }
-    }
 }

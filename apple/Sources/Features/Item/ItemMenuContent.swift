@@ -32,7 +32,8 @@ struct ItemMenuContent: View {
             onToggleRead: { model.toggleRead(item.id) }, onToggleStar: { model.toggleStar(item.id) },
             onToggleHidden: { model.toggleHidden(item.id) },
             onDelete: { if confirmsDelete { model.deleteRequest = item.id } else { model.delete(item.id) } },
-            onOpenLink: { model.openLink(item) }, onCopyLink: { model.copyLink(item) })
+            onOpenLink: { model.openLink(item) }, onCopyLink: { model.copyLink(item) },
+            onEditLink: { model.editLink(item.id) })
     }
 
     private var openTabIn: String? {

@@ -74,7 +74,7 @@ public struct ItemRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if hidesTrailing {
                 // Room for the controls laid over the end, so the title fades out before them.
-                Color.clear.frame(width: RowQuickActions.width - 4, height: 1)
+                Color.clear.frame(width: RowQuickActions.width(hasLink: !url.isEmpty) - 4, height: 1)
             } else {
                 trailing
             }

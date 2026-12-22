@@ -2,7 +2,7 @@ import DesignKit
 import ReadingCore
 import SwiftUI
 
-/// An item in the Mac sidebar. While the pointer is on it, Star and Mark read
+/// An item in the Mac sidebar. While the pointer is on it, Open link, Star and Mark read
 /// cover the row's end; they sit over the row rather than inside its button,
 /// so each is its own control.
 struct SidebarItemRow: View {
@@ -24,6 +24,7 @@ struct SidebarItemRow: View {
             if showsActions {
                 RowQuickActions(
                     starred: item.starred, read: item.read,
+                    onOpen: item.url.isEmpty ? nil : { model.openLink(item) },
                     onStar: { model.toggleStar(item.id) }, onRead: { model.toggleRead(item.id) }
                 )
                 .padding(.trailing, 4)
