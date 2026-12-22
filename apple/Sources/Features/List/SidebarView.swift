@@ -183,7 +183,10 @@
                         .accessibilityLabel("Add from clipboard")
                     }
                 }
-                SidebarRow(icon: .list, label: "All items", active: model.destination == .items) {
+                SidebarRow(
+                    icon: .list, label: "All items", count: model.allItemsCount,
+                    active: model.destination == .items
+                ) {
                     cursor = "items"
                     listFocused = true
                     model.showAllItems()

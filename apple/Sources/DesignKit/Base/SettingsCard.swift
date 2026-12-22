@@ -74,7 +74,6 @@ public struct SettingsCard<Accessory: View, Content: View>: View {
                 }
             }
         }
-        // Set apart by its fill alone, as System Settings groups are: no border.
-        .background(Theme.fg(0.045), in: Theme.surfaceShape)
+        .settingsSurface()
     }
 }

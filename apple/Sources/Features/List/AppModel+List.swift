@@ -38,6 +38,12 @@ extension AppModel {
 
     var recentItems: [Item] { visibleItems }
 
+    /// The sidebar's All items count: every item, read ones included.
+    var allItemsCount: Int? {
+        guard let count = library?.items.count, count > 0 else { return nil }
+        return count
+    }
+
     var dueCount: Int {
         guard let library else { return 0 }
         return ReviewQueue.dueCount(cards: library.cards, items: library.items, now: Date())

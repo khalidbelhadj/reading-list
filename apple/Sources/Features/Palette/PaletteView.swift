@@ -44,7 +44,7 @@ public struct PaletteView: View {
 
     public var body: some View {
         ZStack(alignment: .top) {
-            Scrim { close() }
+            DismissLayer { close() }
             PalettePanel(
                 query: Binding(get: { term }, set: { query = (mode.prefix ?? "") + $0 }), mode: mode,
                 placeholder: placeholder,
