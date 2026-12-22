@@ -5,6 +5,8 @@ them on a schedule. Native apps for Mac and iPhone, a Chrome extension for
 saving from the browser, and an MCP server so Claude can read and write the
 same library.
 
+![The Mac app: a long reading list in the sidebar, an item open with its video preview, notes and two flashcards](.github/screenshot.webp)
+
 | Folder | What |
 | --- | --- |
 | [`apple/`](apple) | The Mac and iPhone apps: one Swift package, widgets and App Intents. |
