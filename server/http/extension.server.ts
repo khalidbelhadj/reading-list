@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 
-import { createItem } from "@/api/items";
 import { withUser } from "@/db";
 import { items } from "@/db/schema";
+import { createItem } from "@/http/items";
 import { getCurrentUserId, UnauthorizedError } from "@/lib/auth";
 import { fetchPageTitleForUrl } from "@/lib/page-title.server";
 import { ActionError } from "@/lib/safe-action";

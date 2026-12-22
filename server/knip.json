@@ -11,7 +11,7 @@
   ],
   "project": [
     "app/**/*.{ts,tsx}",
-    "api/**/*.ts",
+    "http/**/*.ts",
     "mcp/**/*.ts",
     "pages/**/*.{ts,tsx}",
     "lib/**/*.ts",

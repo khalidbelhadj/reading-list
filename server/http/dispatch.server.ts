@@ -1,9 +1,9 @@
 // Routes an /api request to its handler: match the method and path against
-// api/contract.ts, validate params and body with the route's schemas,
+// http/contract.ts, validate params and body with the route's schemas,
 // run the handler, and turn the result (or the error) into JSON. Auth and
 // CORS happened in the request guard before this runs.
-import { contract, type RouteKey } from "@/api/contract";
-import { handlers } from "@/api/handlers.server";
+import { contract, type RouteKey } from "@/http/contract";
+import { handlers } from "@/http/handlers.server";
 import { UnauthorizedError } from "@/lib/auth";
 import { ActionError, ItemConflictError } from "@/lib/safe-action";
 

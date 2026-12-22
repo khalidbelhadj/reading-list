@@ -5,7 +5,7 @@ import OpenAPIURLSession
 
 // The server's HTTP API. `Client`, `Components` and `Operations` are
 // generated at build time from openapi.json (itself generated from
-// server/api/contract.ts by `bun run gen:openapi`); this file adds the pieces
+// server/http/contract.ts by `bun run gen:openapi`); this file adds the pieces
 // the document can't express: the bearer token and the sync origin.
 
 /// A non-2xx reply, with the server's message.

@@ -7,12 +7,12 @@ note keeps the parts of that migration that the code doesn't explain.
 
 ## Shape
 
-- `api/contract.ts` is the source of truth: zod schemas plus a route
+- `http/contract.ts` is the source of truth: zod schemas plus a route
   table (method, path, params, input, output). Client-safe; zod only.
-- `api/dispatch.server.ts` matches by method and path (static segments
+- `http/dispatch.server.ts` matches by method and path (static segments
   outrank parameters), validates with the route's schemas, and maps
   `UnauthorizedError` to 401 and `ActionError` to a 500 with its message.
-- `scripts/gen-openapi.ts` derives `api/openapi.json`;
+- `scripts/gen-openapi.ts` derives `http/openapi.json`;
   `apple/Sources/ReadingAPI/openapi.json` links to it and
   swift-openapi-generator turns it into `Client` + `Components` +
   `Operations` at build time. `bun run check` fails on drift.

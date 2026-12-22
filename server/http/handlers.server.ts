@@ -1,5 +1,5 @@
-// The server side of api/contract.ts: one handler per route, each a thin
-// call into the implementations next to it in api/. Auth is resolved inside
+// The server side of http/contract.ts: one handler per route, each a thin
+// call into the implementations next to it in http/. Auth is resolved inside
 // those (getCurrentUserId reads the cookie session or the bearer token), so
 // every client shares one code path for url normalisation, the duplicate
 // check, title fetching and the notes-to-flashcards sync.
@@ -8,13 +8,13 @@ import {
   type Output,
   type Params,
   type RouteKey,
-} from "@/api/contract";
-import { getAllFlashcards } from "@/api/flashcards";
-import { requestImageUpload } from "@/api/image-upload.server";
-import { createItem, deleteItem, updateItem } from "@/api/items";
-import { fetchItems } from "@/api/queries";
-import { rateCard } from "@/api/review";
-import { getSettings, updateSettings } from "@/api/settings";
+} from "@/http/contract";
+import { getAllFlashcards } from "@/http/flashcards";
+import { requestImageUpload } from "@/http/image-upload.server";
+import { createItem, deleteItem, updateItem } from "@/http/items";
+import { fetchItems } from "@/http/queries";
+import { rateCard } from "@/http/review";
+import { getSettings, updateSettings } from "@/http/settings";
 import { fetchPageTitleForUrl } from "@/lib/page-title.server";
 
 type HandlerContext<K extends RouteKey> = {

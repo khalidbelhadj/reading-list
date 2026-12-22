@@ -7,9 +7,9 @@ export const Route = createFileRoute("/api/extension/items")({
   server: {
     handlers: {
       GET: ({ request }) =>
-        import("@/api/extension.server").then((m) => m.GET(request)),
+        import("@/http/extension.server").then((m) => m.GET(request)),
       POST: ({ request }) =>
-        import("@/api/extension.server").then((m) => m.POST(request)),
+        import("@/http/extension.server").then((m) => m.POST(request)),
     },
   },
 });

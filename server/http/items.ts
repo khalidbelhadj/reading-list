@@ -1,4 +1,4 @@
-// Server-only implementations behind the HTTP API (api/handlers.server.ts)
+// Server-only implementations behind the HTTP API (http/handlers.server.ts)
 // and the extension endpoint.
 import { and, eq } from "drizzle-orm";
 

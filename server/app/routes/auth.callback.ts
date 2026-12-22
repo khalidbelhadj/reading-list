@@ -5,7 +5,7 @@ export const Route = createFileRoute("/auth/callback")({
   server: {
     handlers: {
       GET: ({ request }) =>
-        import("@/api/auth-callback.server").then((m) =>
+        import("@/http/auth-callback.server").then((m) =>
           m.handleAuthCallback(request),
         ),
     },

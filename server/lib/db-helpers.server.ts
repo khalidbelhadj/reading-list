@@ -1,5 +1,5 @@
 // Shared server-side DB helpers: the auth + RLS-transaction ritual and the
-// common ownership/join fragments used across api/ and lib/.
+// common ownership/join fragments used across http/ and lib/.
 import { and, eq, type SQL } from "drizzle-orm";
 
 import { type Tx, withUser } from "@/db";

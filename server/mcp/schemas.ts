@@ -3,7 +3,7 @@
 // as agents see them.
 import { z } from "zod";
 
-import { timestampSchema } from "@/api/contract";
+import { timestampSchema } from "@/http/contract";
 import {
   flashcardTextSchema,
   idSchema,

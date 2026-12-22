@@ -120,7 +120,7 @@ const config = [
               // The API and MCP implementations don't all end in .server.ts;
               // importing one would pull db code into the client bundle with
               // no other lint error.
-              group: ["@/api/*", "@/mcp/*"],
+              group: ["@/http/*", "@/mcp/*"],
               allowTypeImports: true,
               message: "Server-only.",
             },

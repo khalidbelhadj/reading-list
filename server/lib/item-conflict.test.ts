@@ -4,7 +4,7 @@ import { describe, expect, it, mock } from "bun:test";
 // with a fake transaction instead.
 void mock.module("@/db", () => ({ db: {} }));
 
-import { updateItemFieldsSchema } from "@/api/contract";
+import { updateItemFieldsSchema } from "@/http/contract";
 import { updateItemWithCardSync } from "@/lib/items.server";
 import { ItemConflictError } from "@/lib/safe-action";
 import { type Item } from "@/lib/types";

@@ -66,7 +66,7 @@ kept and sent back untouched, and the server keeps them too.
 
 ## The HTTP API the apps call
 
-Generated from `server/api/openapi.json`, which holds only what the apps use:
+Generated from `server/http/openapi.json`, which holds only what the apps use:
 list, create, update and delete items, list flashcards, rate a card, get and
 patch settings, and a signed upload url for a note image (not wired to the
 editor yet).

@@ -70,7 +70,7 @@ fixture drift, `tsc`, `eslint`, `bun test`, `knip`), then the apps
 (`apple/scripts/lint.sh`, `swift test`). CI runs the two as separate jobs.
 
 What the server and apps share is never written twice by hand: the Swift
-client is generated from `server/api/openapi.json`, and the scheduler,
+client is generated from `server/http/openapi.json`, and the scheduler,
 review order and card format have fixture tests that replay the TypeScript
 results through the Swift ports.
 

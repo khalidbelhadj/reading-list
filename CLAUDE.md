@@ -22,7 +22,7 @@ them. Three folders:
 | Folder | Holds |
 | --- | --- |
 | `app/` | TanStack's entry files and `routes/` (thin: each hands off below) |
-| `api/` | The HTTP API: `contract.ts` (zod schemas + route table), `dispatch`, `handlers`, one module per resource, the extension, storage and auth callback |
+| `http/` | The HTTP API: `contract.ts` (zod schemas + route table), `dispatch`, `handlers`, one module per resource, the extension, storage and auth callback |
 | `mcp/` | The MCP server and its tools |
 | `pages/` | The four pages and `ui/` (Button, Input, TextLink, Surface, Spinner) |
 | `lib/` | Domain logic: items, card format and sync, scheduler, search, urls, settings, auth |
@@ -41,8 +41,8 @@ Run in `server/`, always with `bun` (never npm/npx).
   (OpenAPI and fixture drift, `tsc`, `eslint --max-warnings 0`, `bun test`,
   `knip`) then `check:apple` (`../apple/scripts/lint.sh`, `swift test`).
   Zero errors and zero warnings.
-- `bun run gen:openapi`: regenerate `api/openapi.json` from
-  `api/contract.ts`. The Swift client is generated from it at build time.
+- `bun run gen:openapi`: regenerate `http/openapi.json` from
+  `http/contract.ts`. The Swift client is generated from it at build time.
 - `bun run gen:fixtures`: regenerate the fixtures `swift test` replays
   through the Swift ports of the scheduler, review order and card format.
 - `bun run db:setup [--env=…]`: apply `db/setup.sql` (RLS, policies, grants,
@@ -65,8 +65,8 @@ migration to prove it landed.
 
 ## Server conventions
 
-- **New API route**: add it to `api/contract.ts`, implement it in `api/`,
-  map it in `api/handlers.server.ts`, run `gen:openapi`, use it from Swift.
+- **New API route**: add it to `http/contract.ts`, implement it in `http/`,
+  map it in `http/handlers.server.ts`, run `gen:openapi`, use it from Swift.
 - **Every notes write goes through `updateItemWithCardSync`**
   (`lib/items.server.ts`): card blocks in the notes are the source of truth
   and the `flashcards` table is reconciled from them

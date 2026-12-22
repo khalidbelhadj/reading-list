@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/storage/$")({
   server: {
     handlers: {
       GET: ({ params }) =>
-        import("@/api/storage.server").then((m) =>
+        import("@/http/storage.server").then((m) =>
           m.serveStorageObject(params._splat?.split("/") ?? []),
         ),
     },

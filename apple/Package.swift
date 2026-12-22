@@ -32,8 +32,8 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-http-types", from: "1.0.0"),
     ],
     targets: [
-        // The server's HTTP API. openapi.json is a link to server/api/openapi.json,
-        // which `bun run gen:openapi` writes from server/api/contract.ts.
+        // The server's HTTP API. openapi.json is a link to server/http/openapi.json,
+        // which `bun run gen:openapi` writes from server/http/contract.ts.
         .target(
             name: "ReadingAPI",
             dependencies: [

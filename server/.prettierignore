@@ -9,4 +9,4 @@ bun.lock
 *.md
 
 # Generated: gen:openapi owns the formatting and `bun run check` fails on drift.
-api/openapi.json
+http/openapi.json

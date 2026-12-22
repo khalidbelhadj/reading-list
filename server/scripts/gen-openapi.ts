@@ -1,8 +1,8 @@
-// Derives the OpenAPI document from api/contract.ts. The apps generate
+// Derives the OpenAPI document from http/contract.ts. The apps generate
 // their Swift client from it at build time (apple/Sources/ReadingAPI links
-// to api/openapi.json).
+// to http/openapi.json).
 //
-//   bun run gen:openapi          write api/openapi.json
+//   bun run gen:openapi          write http/openapi.json
 //   bun run gen:openapi --check  fail when the files on disk are stale
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,11 +20,11 @@ import {
   type RouteKey,
   updatedItemSchema,
   updateItemFieldsSchema,
-} from "@/api/contract";
+} from "@/http/contract";
 import { settingsPatchSchema, settingsSchema } from "@/lib/settings";
 
 const ROOT = join(import.meta.dir, "..");
-const OUTPUTS = [join(ROOT, "api", "openapi.json")];
+const OUTPUTS = [join(ROOT, "http", "openapi.json")];
 
 type JsonSchema = Record<string, unknown>;
 

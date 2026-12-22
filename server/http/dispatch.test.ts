@@ -21,7 +21,7 @@ const current: Item = {
 
 const calls: unknown[] = [];
 
-void mock.module("@/api/handlers.server", () => ({
+void mock.module("@/http/handlers.server", () => ({
   handlers: {
     updateItem: ({ input }: { input: { notes?: string } }) => {
       calls.push(input);
@@ -34,7 +34,7 @@ void mock.module("@/api/handlers.server", () => ({
   },
 }));
 
-const { dispatch } = await import("@/api/dispatch.server");
+const { dispatch } = await import("@/http/dispatch.server");
 
 const patch = (body: unknown) =>
   dispatch(

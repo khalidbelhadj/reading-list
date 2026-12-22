@@ -5,7 +5,7 @@ import type { Item } from "@/lib/types";
 
 // The HTTP API the Mac and iPhone apps sync through, defined once. The apps
 // use the client generated from the OpenAPI document scripts/gen-openapi.ts
-// derives from this table; the server side is api/handlers.server.ts,
+// derives from this table; the server side is http/handlers.server.ts,
 // dispatched by app/routes/api.$.ts.
 //
 // This module is client-safe: zod and types only.

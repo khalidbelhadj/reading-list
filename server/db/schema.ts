@@ -39,7 +39,7 @@ export const items = pgTable(
 );
 
 // Flashcards carry their own SRS scheduling state — rating a card updates
-// this row directly (api/review.ts); there are no session or
+// this row directly (http/review.ts); there are no session or
 // history tables.
 export const flashcards = pgTable(
   "flashcards",
