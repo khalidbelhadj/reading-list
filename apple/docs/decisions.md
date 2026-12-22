@@ -345,3 +345,13 @@ fetched. Which item is editing its link lives on `AppModel.editingLinkId`,
 read by `ItemLinkChip` itself: the Mac header is hosted in the notes
 editor through `rootView` reassignment, and state handed down to it that
 way changes without animating.
+
+## The sidebar's edge is our own resize handle
+
+On macOS 26 the split view's divider moves the Mac sidebar but never shows
+the resize pointer (a bare `NavigationSplitView` behaves the same), so
+nothing said the edge could be dragged. `SidebarResizeEdge` is a 5pt
+AppKit view over the sidebar's trailing edge: it shows the column-resize
+pointer and moves the enclosing `NSSplitView`'s divider itself, so the
+column's min and max still hold. If it ever finds no split view above it,
+it lets clicks through to the system's divider.
