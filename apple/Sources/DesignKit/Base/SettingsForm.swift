@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A titled group of settings rows with hairlines between them and an
 /// optional footnote. On iPhone the group is a quiet card; on the Mac it is
-/// flat: the rows sit on the window, divided by hairlines inset to the text.
+/// a bordered pane with a soft sheen (`settingsSurface`), its rows divided by
+/// hairlines inset to the text.
 public struct SettingsSection<Content: View>: View {
     var title: String?
     var footer: String?
@@ -41,12 +42,11 @@ public struct SettingsSection<Content: View>: View {
                     }
                 }
             }
-            // A filled group, as System Settings draws one: set apart by fill, no border.
             #if os(iOS)
                 .background(Theme.card, in: Theme.controlShape)
             #else
                 .padding(.vertical, 2)
-                .background(Theme.fg(0.045), in: Theme.surfaceShape)
+                .settingsSurface()
             #endif
             if let footer {
                 Text(footer)
@@ -56,6 +56,36 @@ public struct SettingsSection<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension Theme {
+    /// The sheen across the top of a settings group, fading out by the bottom.
+    static let settingsSheen = dynamic(oklch(1, 0, 0, alpha: 0.55), oklch(0.96, 0.003, 80, alpha: 0.05))
+    /// A settings group's border: brighter along the top, as light catches an edge.
+    static let settingsEdgeTop = dynamic(oklch(0.22, 0.004, 70, alpha: 0.07), oklch(0.96, 0.003, 80, alpha: 0.16))
+    static let settingsEdge = dynamic(oklch(0.22, 0.004, 70, alpha: 0.12), oklch(0.96, 0.003, 80, alpha: 0.07))
+}
+
+extension View {
+    /// A settings group's surface: a quiet fill lit from above and a hairline
+    /// border, so the group reads as a pane of glass rather than a flat patch.
+    /// No shadow: it sits on the window, it does not float.
+    public func settingsSurface() -> some View {
+        self
+            .background {
+                ZStack {
+                    Theme.surfaceShape.fill(Theme.fg(0.04))
+                    Theme.surfaceShape.fill(
+                        LinearGradient(colors: [Theme.settingsSheen, .clear], startPoint: .top, endPoint: .bottom))
+                }
+            }
+            .overlay {
+                Theme.surfaceShape.strokeBorder(
+                    LinearGradient(
+                        colors: [Theme.settingsEdgeTop, Theme.settingsEdge], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1)
+            }
     }
 }
 
