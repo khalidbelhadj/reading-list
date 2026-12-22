@@ -99,22 +99,29 @@ const updateItem = async (
   fields: UpdateItemFields,
 ): Promise<boolean> => {
   const [owned] = await tx
-    .select({ id: items.id })
+    .select({ id: items.id, url: items.url })
     .from(items)
     .where(and(eq(items.id, itemId), eq(items.userId, userId)));
   if (!owned) return false;
 
   const now = new Date().toISOString();
+  // Normalize exactly like createItems, so an edited URL can't dodge the
+  // duplicate check that compares against stored (normalized) urls. Empty
+  // string means "remove the link" and passes through.
+  const url =
+    fields.url === undefined || fields.url === ""
+      ? fields.url
+      : (normalizeUrl(fields.url) ?? fields.url);
+  // The stored favicon belongs to the old link; without a new one, clients
+  // fall back to the new host's.
+  const dropsFavicon =
+    url !== undefined && url !== owned.url && fields.faviconUrl === undefined;
   const set: Partial<typeof items.$inferInsert> = {
     updatedAt: now,
     ...(fields.title !== undefined && { title: fields.title }),
-    // Normalize exactly like createItems, so an edited URL can't dodge the
-    // duplicate check that compares against stored (normalized) urls. Empty
-    // string means "remove the link" and passes through.
-    ...(fields.url !== undefined && {
-      url: fields.url === "" ? "" : (normalizeUrl(fields.url) ?? fields.url),
-    }),
+    ...(url !== undefined && { url }),
     ...(fields.faviconUrl !== undefined && { faviconUrl: fields.faviconUrl }),
+    ...(dropsFavicon && { faviconUrl: null }),
     ...(fields.starred !== undefined && { starred: fields.starred }),
     ...(fields.notes !== undefined && { notes: fields.notes }),
     ...(fields.read !== undefined && { read: fields.read }),

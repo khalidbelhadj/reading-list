@@ -128,7 +128,11 @@ public struct ItemPatch: Codable, Sendable, Equatable {
 
     func apply(to item: inout Item, now: Date) {
         if let title { item.title = title }
-        if let url { item.url = url }
+        if let url, url != item.url {
+            // The stored favicon was the old site's; the new one comes from its host.
+            item.url = url
+            item.faviconUrl = nil
+        }
         if let notes { item.notes = notes }
         if let starred { item.starred = starred }
         if let read {

@@ -332,3 +332,16 @@ it to a string), and a script that matches nothing still exits 0. Matching uses
 
 **Watch:** release builds are ad hoc signed, and macOS keys the Automation
 permission to the signature, so each new build may ask again.
+
+## Adding a link is the chip itself
+
+An item without a link shows an "Add link" chip where the link pill would
+be; clicking it grows the same capsule into a field (also Edit link in the
+item menu and ⌘L). Return or clicking away saves, Escape cancels, and text
+that isn't a link stays in the field outlined in red. The favicon replaces
+the link icon as soon as the text is a valid link. A changed link drops the
+stored favicon, on the client and the server, so the new site's icon is
+fetched. Which item is editing its link lives on `AppModel.editingLinkId`,
+read by `ItemLinkChip` itself: the Mac header is hosted in the notes
+editor through `rootView` reassignment, and state handed down to it that
+way changes without animating.

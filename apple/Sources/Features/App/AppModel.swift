@@ -55,6 +55,8 @@ public final class AppModel {
     var isLinkPreviewOpen = UserDefaults.standard.bool(forKey: "linkPreviewOpen") {
         didSet { UserDefaults.standard.set(isLinkPreviewOpen, forKey: "linkPreviewOpen") }
     }
+    /// The item whose link is being added or edited in place, under its title.
+    var editingLinkId: String?
     /// Mac: the sidebar column is showing.
     public var isSidebarVisible = true
     /// Asks the open item's editor to scroll to a search match.
@@ -341,6 +343,12 @@ public final class AppModel {
         case "new-menu":
             isPanelOpen = true
         case "new-note": createNote()
+        case "edit-link":
+            if let target = route.argument {
+                editLink(target)
+            } else if case .item(let id) = mostRecentDestination {
+                editLink(id)
+            }
         case "panel":
             isPanelOpen = true
             #if DEBUG

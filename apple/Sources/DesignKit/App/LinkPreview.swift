@@ -44,7 +44,7 @@ public struct LinkPreview: View {
     }
 
     /// The window opens a little slower than a control changes, so the eye can follow it.
-    static let motion = Animation.smooth(duration: 0.42, extraBounce: 0.02)
+    public static let motion = Animation.smooth(duration: 0.42, extraBounce: 0.02)
     // On iPhone a thumb, not a pointer: 44pt rows, Apple's comfortable minimum.
     private static let pillHeight: CGFloat = Theme.isPhone ? 44 : 26
     private static let barHeight: CGFloat = Theme.isPhone ? 44 : 34

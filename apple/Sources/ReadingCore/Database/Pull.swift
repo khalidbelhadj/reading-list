@@ -98,7 +98,10 @@ extension LocalStore {
         var result = Reconciled(item: remote.confirmed())
         item = result.item
         if let title = patch.title { item.title = title }
-        if let url = patch.url { item.url = url }
+        if let url = patch.url, url != item.url {
+            item.url = url
+            item.faviconUrl = nil
+        }
         if let starred = patch.starred { item.starred = starred }
         if let read = patch.read { item.read = read }
         if let hidden = patch.hiddenFromReview { item.hiddenFromReview = hidden }

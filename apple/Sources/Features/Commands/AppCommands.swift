@@ -38,6 +38,9 @@ public enum AppCommands {
             id: "copy-link", title: "Copy link", shortcut: .init("c", [.command, .shift]), group: .item,
             icon: .copy, isAvailable: hasItem, run: { model in model.currentItem.map { model.copyLink($0) } }),
         Command(
+            id: "edit-link", title: "Add or edit link", shortcut: .init("l"), group: .item, icon: .link,
+            isAvailable: hasItem, run: { model in model.currentItem.map { model.editLink($0.id) } }),
+        Command(
             id: "chat-with-claude", title: "Chat with Claude",
             shortcut: .init("l", [.command, .shift]),
             group: .item, icon: .claude, isAvailable: hasItem,
