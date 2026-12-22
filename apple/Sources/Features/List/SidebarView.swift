@@ -109,7 +109,7 @@
         /// its date group too, so only that copy slides, as with Starred.
         private func openTabsSection(_ open: [Item]) -> some View {
             VStack(alignment: .leading, spacing: 0) {
-                CollapsibleSectionHeader("Open tabs", count: open.count, expanded: $openTabsExpanded)
+                CollapsibleSectionHeader("Open tabs", icon: .appWindow, count: open.count, expanded: $openTabsExpanded)
                     .padding(.horizontal, 8)
                     .padding(.top, 4)
                 if openTabsExpanded {
@@ -124,10 +124,13 @@
         /// children left blanks where headers should be.
         private func starredSection(_ starred: [Item], first: Bool) -> some View {
             VStack(alignment: .leading, spacing: 0) {
-                CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
-                    .padding(.horizontal, 8)
-                    // Under another section, the room the date groups have.
-                    .padding(.top, first ? 4 : 18)
+                CollapsibleSectionHeader(
+                    "Starred", icon: .starFilled, iconTint: Theme.starred, count: starred.count,
+                    expanded: $starredExpanded
+                )
+                .padding(.horizontal, 8)
+                // Under another section, the room the date groups have.
+                .padding(.top, first ? 4 : 18)
                 if starredExpanded {
                     // A starred item is in its date group too; only that copy slides,
                     // as one highlight cannot be in two places.

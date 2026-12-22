@@ -58,11 +58,20 @@ public struct PageTopBar: View {
 /// an optional count, and a chevron that turns when the section opens.
 public struct CollapsibleSectionHeader: View {
     let title: String
+    var icon: TablerIcon?
+    var iconTint: Color?
     var count: Int?
     @Binding var expanded: Bool
 
-    public init(_ title: String, count: Int? = nil, expanded: Binding<Bool>) {
+    /// `iconTint` colours only the icon (Starred's gold star); without it the
+    /// icon takes the header's muted colour.
+    public init(
+        _ title: String, icon: TablerIcon? = nil, iconTint: Color? = nil, count: Int? = nil,
+        expanded: Binding<Bool>
+    ) {
         self.title = title
+        self.icon = icon
+        self.iconTint = iconTint
         self.count = count
         _expanded = expanded
     }
@@ -72,6 +81,10 @@ public struct CollapsibleSectionHeader: View {
             withAnimation(Theme.layoutMotion) { expanded.toggle() }
         } label: {
             HStack(spacing: 6) {
+                if let icon {
+                    Icon(icon, size: Theme.isPhone ? 16 : 13)
+                        .foregroundStyle(iconTint ?? Theme.mutedForeground)
+                }
                 Text(title).textStyle(.small, .medium)
                 if let count {
                     Text(String(count)).textStyle(.small).monospacedDigit().opacity(0.7)

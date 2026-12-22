@@ -68,9 +68,12 @@
             // over its neighbour.
             if !starred.isEmpty {
                 Section {
-                    CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
-                        .padding(.horizontal, Theme.listInset)
-                        .plainRow(height: 44)
+                    CollapsibleSectionHeader(
+                        "Starred", icon: .starFilled, iconTint: Theme.starred, count: starred.count,
+                        expanded: $starredExpanded
+                    )
+                    .padding(.horizontal, Theme.listInset)
+                    .plainRow(height: 44)
                     if starredExpanded {
                         ForEach(starred) { itemRow($0) }
                     }

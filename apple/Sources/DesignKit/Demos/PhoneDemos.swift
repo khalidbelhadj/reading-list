@@ -167,7 +167,8 @@ private struct HeadersDemo: View {
         VStack(alignment: .leading, spacing: 20) {
             LargeTitle("Reading List")
             SidebarRow(icon: .cards, label: "Flashcards", count: 110)
-            CollapsibleSectionHeader("Starred", count: 3, expanded: $starred)
+            CollapsibleSectionHeader(
+                "Starred", icon: .starFilled, iconTint: Theme.starred, count: 3, expanded: $starred)
             if starred {
                 PlainRow("FoundationDB: A Distributed Unbundled Transactional KeyValue Store")
                 PlainRow("Two Ways To Do Dynamic Dispatch", subtitle: "a vtable pointer, the C++ way")

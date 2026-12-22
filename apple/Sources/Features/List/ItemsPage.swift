@@ -145,10 +145,13 @@ struct ItemsPage: View {
             // starred one was left drawn over its neighbour.
             if !starred.isEmpty {
                 Section {
-                    CollapsibleSectionHeader("Starred", count: starred.count, expanded: $starredExpanded)
-                        .padding(.horizontal, 8)
-                        .padding(.top, 12)
-                        .pageRow()
+                    CollapsibleSectionHeader(
+                        "Starred", icon: .starFilled, iconTint: Theme.starred, count: starred.count,
+                        expanded: $starredExpanded
+                    )
+                    .padding(.horizontal, 8)
+                    .padding(.top, 12)
+                    .pageRow()
                     if starredExpanded {
                         ForEach(starred) { row($0, entry: Self.starredPrefix + $0.id) }
                     }
