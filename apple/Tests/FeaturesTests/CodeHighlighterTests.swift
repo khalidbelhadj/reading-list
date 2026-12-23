@@ -77,6 +77,10 @@ struct CodeHighlighterTests {
         #expect(spans("const std = @import(\"std\");", "zig", .keyword) == ["const", "@import"])
     }
 
+    @Test func swiftOpenIsAName() {
+        #expect(spans("func open(_ id: String)", "swift", .keyword) == ["func"])
+    }
+
     @Test func shellHashIsACommentOnlyAfterASpace() {
         #expect(spans("echo $# # count", "bash", .comment) == ["# count"])
     }

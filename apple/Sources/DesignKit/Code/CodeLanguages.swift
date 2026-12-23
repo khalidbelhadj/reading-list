@@ -31,7 +31,7 @@ extension CodeLanguage {
     static let swift = CodeLanguage(
         keywords: words(
             """
-            associatedtype class deinit enum extension fileprivate func import init inout internal let open
+            associatedtype class deinit enum extension fileprivate func import init inout internal let
             operator private precedencegroup protocol public rethrows static struct subscript typealias var
             break case catch continue default defer do else fallthrough for guard if in repeat return throw
             switch where while as async await is throws try any some actor nonisolated isolated consuming

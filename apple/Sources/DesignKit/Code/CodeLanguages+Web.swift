@@ -51,11 +51,9 @@ extension CodeLanguage {
         keywords: words(
             """
             if then else elif fi case esac for select while until do done in function time return exit
-            break continue true false
+            break continue true false echo printf cd read eval exec test source alias export local declare
+            readonly unset shift trap
             """),
-        // Builtins, coloured as types the way highlight.js did.
-        types: words(
-            "echo printf cd read eval exec test source alias export local declare readonly unset shift trap"),
         lineRules: [LineRule("#", afterSpace: true)],
         strings: [StringRule("\"", multiline: true), StringRule("'", multiline: true, escapes: false)],
         capitalizedTypes: false)
