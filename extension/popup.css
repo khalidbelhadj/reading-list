@@ -1,207 +1,115 @@
 body {
-  width: 360px;
+  width: max-content;
+  user-select: none;
 }
 
-#card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
+[hidden] {
+  display: none !important;
 }
 
-.page {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding-right: 24px;
-}
-
-.favicon-wrap {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
+.actions {
   display: grid;
-  place-items: center;
-  color: var(--muted-foreground);
+  grid-auto-flow: column;
+  grid-auto-columns: 100px;
 }
 
-.favicon {
+.actions button {
+  height: 68px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.actions button + button {
+  border-left: 1px solid var(--border);
+}
+
+.actions button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.actions button:active:not(:disabled) {
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+.actions button:disabled {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+
+.actions button:focus-visible {
+  outline-offset: -3px;
+}
+
+.face {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.face svg {
+  display: none;
   width: 20px;
   height: 20px;
-  border-radius: 4px;
-  object-fit: contain;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.favicon-fallback {
-  width: 18px;
-  height: 18px;
-}
-
-.page-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-
-.host {
-  margin: 2px 0 0;
-  font-size: 12px;
-  line-height: 1.3;
-  color: var(--muted-foreground);
-  opacity: 0.85;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 0;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--muted-foreground);
-}
-
-.status-icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
-#icon-check,
-#icon-alert {
-  display: none;
-}
-
-#card[data-state="saved"] #icon-check,
-#card[data-state="just-saved"] #icon-check,
-#card[data-state="error"] #icon-alert,
-#card[data-state="signed-out"] #icon-alert {
+/* The save button's icon is the page's saved state. */
+#save[data-state="unsaved"] .icon-bookmark,
+#save[data-state="signed-out"] .icon-bookmark,
+#save[data-state="saved"] .icon-bookmark,
+#save[data-state="just-saved"] .icon-check,
+#save[data-state="error"] .icon-alert {
   display: block;
 }
 
-#card[data-state="just-saved"] .status {
-  color: var(--foreground);
+#save[data-state="saved"] .icon-bookmark {
+  fill: var(--primary);
+  stroke: var(--primary);
 }
 
-#card[data-state="just-saved"] #icon-check {
-  color: var(--primary);
+#save[data-state="just-saved"] .icon-check {
+  stroke: var(--primary);
 }
 
-#card[data-state="error"] #icon-alert {
-  color: var(--destructive);
+#save[data-state="error"] .icon-alert {
+  stroke: var(--destructive);
 }
 
-#card[data-state="unsaved"] .status,
-#card[data-state="unsavable"] .status {
-  display: none;
+/* Read and favorite: outlined when off, filled when on. */
+.toggle svg {
+  display: block;
 }
 
-.detail {
-  margin: 2px 0 0;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--muted-foreground);
+.toggle[aria-pressed="true"] svg {
+  fill: var(--primary);
+  stroke: var(--primary);
+}
+
+.toggle[aria-pressed="true"] .mark {
+  fill: none;
+  stroke: var(--primary-foreground);
+}
+
+#listen svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+#listen:not([data-state="playing"]) .icon-play,
+#listen[data-state="playing"] .icon-pause {
+  display: block;
 }
 
 .empty {
-  text-align: center;
-  padding: 18px 0 4px;
-}
-
-.empty p {
+  width: 216px;
   margin: 0;
-}
-
-.empty-title {
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.empty-detail {
-  margin-top: 4px !important;
-  font-size: 12px;
+  padding: 12px 14px;
   color: var(--muted-foreground);
-}
-
-#card[data-state="unsavable"] .page,
-#card[data-state="unsavable"] .button {
-  display: none;
-}
-
-.button {
-  width: 100%;
-  height: 32px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 13px;
-  font-weight: 500;
-  transition: opacity 150ms var(--ease);
-}
-
-.button:hover {
-  opacity: 0.9;
-}
-
-.button:active {
-  opacity: 0.8;
-}
-
-.button[hidden],
-.link[hidden],
-.empty[hidden],
-.detail[hidden] {
-  display: none;
-}
-
-.link {
-  align-self: center;
-  margin-top: -8px;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-
-.link:hover {
-  color: var(--foreground);
-}
-
-.icon-button {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 28px;
-  height: 28px;
-  padding: 6px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: transparent;
-  color: var(--muted-foreground);
-  transition: background-color 150ms var(--ease);
-}
-
-.icon-button:hover {
-  background: color-mix(in oklab, var(--foreground) 6%, transparent);
-  color: var(--foreground);
 }

@@ -2,25 +2,34 @@
   "manifest_version": 3,
   "name": "Reading List",
   "version": "1.0.0",
-  "description": "Save the current page to your reading list, then jump straight to your notes.",
+  "description": "Save the current page to your reading list, jump straight to your notes, or listen to it read aloud.",
   "permissions": [
     "activeTab",
     "tabs",
     "contextMenus",
     "storage",
-    "notifications"
+    "nativeMessaging",
+    "notifications",
+    "offscreen",
+    "scripting",
+    "tts",
+    "unlimitedStorage"
   ],
   "host_permissions": [
     "https://reading-list.khalidbelhadj.com/*",
     "http://localhost/*"
   ],
+  "minimum_chrome_version": "128",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Save to Reading List",
+    "default_title": "Reading List",
     "default_icon": {
       "16": "icons/icon-16.png",
       "48": "icons/icon-48.png",
@@ -33,6 +42,13 @@
       "description": "Save the current page to your reading list"
     }
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["fonts/dm-sans.woff2"],
+      "matches": ["<all_urls>"],
+      "use_dynamic_url": true
+    }
+  ],
   "options_page": "options.html",
   "icons": {
     "16": "icons/icon-16.png",

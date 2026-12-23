@@ -1,1 +1,5 @@
 dev/shots/
+vendor/
+# Excerpts from other people's articles, and results that depend on them
+eval/cases.json
+eval/results/
