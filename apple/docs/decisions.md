@@ -349,11 +349,21 @@ way changes without animating.
 
 On macOS 26 the split view's divider moves the Mac sidebar but never shows
 the resize pointer (a bare `NavigationSplitView` behaves the same), so
-nothing said the edge could be dragged. `SidebarResizeEdge` is a 5pt
-AppKit view over the sidebar's trailing edge: it shows the column-resize
-pointer and moves the enclosing `NSSplitView`'s divider itself, so the
-column's min and max still hold. If it ever finds no split view above it,
-it lets clicks through to the system's divider.
+nothing said the edge could be dragged. `SidebarResizeEdge` is an 8pt
+SwiftUI strip with `pointerStyle(.columnResize)`, laid over the whole split
+view at the sidebar's measured width (6pt over the sidebar, 2pt over the
+page). Dragging it moves the `NSSplitView`'s divider, clamped to the
+column's min and max, which `setPosition` alone ignores.
+
+The first version, an AppKit view inside the sidebar column with a cursor
+rect and `cursorUpdate`, never changed the pointer, and neither did a
+`pointerStyle` or an explicit `NSCursor.set()` inside a column: each column
+is its own hosting view, and the root `NSHostingView`'s `cursorUpdate`
+sets the arrow back on every mouse move (found by logging every
+`NSCursor.set`). Only a pointer style laid on from the root holds. On a
+note, the text view's I-beam still wins just right of the line, which is
+why the strip sits mostly over the sidebar. Verified by moving the mouse
+with CGEvents and reading `NSCursor.currentSystem`, not by eye.
 
 ## The Mac item header reports its own height
 

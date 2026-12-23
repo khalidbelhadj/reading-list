@@ -8,6 +8,9 @@ import SwiftUI
 struct MacShell: View {
     @Bindable var model: AppModel
     @Environment(\.openSettings) private var openSettings
+    /// Where the sidebar ends, for the resize edge laid over the split view.
+    @State private var sidebarWidth: CGFloat = 0
+    private static let sidebarWidths: ClosedRange<CGFloat> = 250...400
 
     private var columns: Binding<NavigationSplitViewVisibility> {
         Binding(
@@ -37,9 +40,14 @@ struct MacShell: View {
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }
-                .navigationSplitViewColumnWidth(min: 250, ideal: 280, max: 400)
-                // The divider moves the sidebar but shows no resize pointer; this edge shows it.
-                .overlay(alignment: .trailing) { SidebarResizeEdge().frame(width: 5) }
+                .navigationSplitViewColumnWidth(
+                    min: Self.sidebarWidths.lowerBound, ideal: 280, max: Self.sidebarWidths.upperBound
+                )
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    sidebarWidth = $0
+                }
         } detail: {
             DetailView(model: model)
                 // The system's title bar: plain at rest, glass with a dividing line once content scrolls under it.
@@ -52,6 +60,17 @@ struct MacShell: View {
         }
         .navigationTitle("")
         .toolbar(removing: .sidebarToggle)
+        // Over the split view, not inside a column: see SidebarResizeEdge.
+        .overlay(alignment: .topLeading) {
+            if model.isSidebarVisible, sidebarWidth > 0 {
+                // Mostly over the sidebar: on a note, the page's text sets its own pointer.
+                SidebarResizeEdge(widths: Self.sidebarWidths)
+                    .frame(width: 8)
+                    .frame(maxHeight: .infinity)
+                    .offset(x: sidebarWidth - 6)
+                    .ignoresSafeArea()
+            }
+        }
         .overlay {
             if let request = model.palette {
                 PaletteView(model: model, request: request).id(request)
