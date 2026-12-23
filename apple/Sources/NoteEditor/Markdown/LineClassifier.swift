@@ -5,6 +5,7 @@ enum Ch {
     static let space: UInt16 = 0x20
     static let tab: UInt16 = 0x09
     static let hash: UInt16 = 0x23
+    static let dollar: UInt16 = 0x24
     static let star: UInt16 = 0x2A
     static let plus: UInt16 = 0x2B
     static let dash: UInt16 = 0x2D

@@ -9,12 +9,17 @@
         let layoutDelegate = EditorLayoutDelegate()
         private(set) var engine: EditorEngine!
         private lazy var slashMenu = SlashMenuPresenter(textView: self)
+        private lazy var mathPreview = MathPreviewPresenter(textView: self)
         private let placeholderLabel = UILabel()
+        lazy var toolbar = KeyboardToolbar(
+            engine: engine, dismiss: { [weak self] in self?.resignFirstResponder() })
         private var didStartAtTop = false
         private var touchStart: (location: CGPoint, time: TimeInterval)?
         /// The last touch landed on a checkbox or a link, so the tap must not
         /// start editing.
         private var touchWasOnControl = false
+        /// The typeset formula the last touch landed on, by where its source starts.
+        private var touchedFormula: Int?
         /// A view that scrolls above the text (the item's title and link), hosted SwiftUI
         /// pinned to its top.
         var headerView: UIView? {
@@ -57,7 +62,11 @@
         private func configure(layoutManager: NSTextLayoutManager) {
             engine = EditorEngine(host: self)
             engine.onSlashMenuChange = { [weak self] menu in self?.slashMenu.show(menu) }
+            engine.onMathPreviewChange = { [weak self] preview in self?.mathPreview.show(preview) }
+            engine.onWritingMathChange = { [weak self] isOn in self?.setWritesMath(isOn) }
+            engine.onEquationEdit = { [weak self] in self?.showEquationResult() }
             layoutManager.delegate = layoutDelegate
+            (layoutManager.textContentManager as? NSTextContentStorage)?.delegate = layoutDelegate
             delegate = self
             backgroundColor = .clear
             tintColor = EditorColors.accent
@@ -72,8 +81,7 @@
             // Insets are set in layoutSubviews, so the notes can run under the home indicator.
             contentInsetAdjustmentBehavior = .never
             keyboardDismissMode = .interactive
-            inputAccessoryView = KeyboardToolbar(
-                engine: engine, dismiss: { [weak self] in self?.resignFirstResponder() })
+            inputAccessoryView = toolbar
             placeholderLabel.font = EditorFonts.font(FontSpec(size: EditorScale.body))
             placeholderLabel.textColor = EditorColors.marker
             addSubview(placeholderLabel)
@@ -265,6 +273,8 @@
         /// Touches on the header belong to it (its title field, its link chip);
         /// only the scroll pan may start there.
         override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            // A tap on a formula opens it; it must not put the caret beside it too.
+            if touchedFormula != nil, recognizer is UITapGestureRecognizer { return false }
             // A tap on the slash menu picks a row; it must not move the caret too.
             if let menu = slashMenu.view, recognizer !== panGestureRecognizer,
                 menu.frame.contains(recognizer.location(in: self))
@@ -283,10 +293,12 @@
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
             if !engine.isRunningCommand {
+                if text != "\n", engine.handleMathTyping(text) { return false }
                 if text == "\n" || text == "\t", engine.handleSlashKey(.pick) { return false }
                 if text == "\n", engine.handleReturn() { return false }
                 if text == "\t", engine.handleTab(backward: false) { return false }
                 if text.isEmpty, range.length == 1, engine.handleBackspace() { return false }
+                if text.isEmpty, engine.handleMathDeletion(of: range) { return false }
             }
             engine.willChange(range: range, replacement: text)
             return true
@@ -298,6 +310,12 @@
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
+            let snapped = engine.snapped(selectedRange)
+            if snapped != selectedRange {
+                // Comes back here with the range it settles on.
+                selectedRange = snapped
+                return
+            }
             layoutDelegate.selection = selectedRange.length > 0 ? textRange(for: selectedRange) : nil
             engine.selectionDidChange()
         }
@@ -328,11 +346,23 @@
             case .began:
                 touchStart = (location, ProcessInfo.processInfo.systemUptime)
                 let hit = hit(at: location)
+                touchedFormula = textLayoutManager.flatMap { hit?.formulaStart(in: $0) }
                 touchWasOnControl =
                     (hit?.isOnCheckbox ?? false) || (!isFirstResponder && hit?.linkURL(in: storage) != nil)
             case .ended:
-                defer { touchWasOnControl = false }
+                let formula = touchedFormula
+                defer {
+                    touchWasOnControl = false
+                    // After the text view's own tap has been turned down.
+                    DispatchQueue.main.async { [weak self] in self?.touchedFormula = nil }
+                }
                 guard let start = touchStart, ProcessInfo.processInfo.systemUptime - start.time < 0.35 else { return }
+                if let formula {
+                    // Not a flick that began on it.
+                    let distance = hypot(location.x - start.location.x, location.y - start.location.y)
+                    if distance < 10 { openFormula(startingAt: formula) }
+                    return
+                }
                 guard let hit = hit(at: location) else {
                     focusAtEnd(ifBelowTextAt: location)
                     return
@@ -342,20 +372,11 @@
                 } else if !isFirstResponder, let url = hit.linkURL(in: storage) {
                     UIApplication.shared.open(url)
                 }
+            case .cancelled, .failed:
+                touchedFormula = nil
             default:
                 break
             }
-        }
-
-        /// A tap in the empty space under the last line starts editing at the
-        /// end of the note, as it would in any notes app.
-        private func focusAtEnd(ifBelowTextAt location: CGPoint) {
-            guard !isFirstResponder, let manager = textLayoutManager else { return }
-            manager.ensureLayout(for: manager.documentRange)
-            let textBottom = manager.usageBoundsForTextContainer.maxY + textContainerInset.top
-            guard location.y > textBottom else { return }
-            selectedRange = NSRange(location: textStorage.length, length: 0)
-            becomeFirstResponder()
         }
 
         override func paste(_ sender: Any?) {

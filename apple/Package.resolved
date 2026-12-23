@@ -1,5 +1,5 @@
 {
-  "originHash" : "e2fdc8731606b4e4cf0458ae75c3767e21ea049d8f24de31455980f995bf353c",
+  "originHash" : "a7d58ce4d6860d31ed1c05cada4f2f806c55f440412d3bf8ff94fd4f9d5710ef",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -26,6 +26,15 @@
       "state" : {
         "revision" : "b6940fd0ca8ea5606e05ea47742638c60e0447b8",
         "version" : "2.55.8"
+      }
+    },
+    {
+      "identity" : "swatex",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/PhraseHQ/SwaTex.git",
+      "state" : {
+        "revision" : "153738a2bcdcb62450ead9ab292989e3de0a449f",
+        "version" : "0.6.0"
       }
     },
     {

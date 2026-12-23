@@ -18,8 +18,16 @@ enum MarkdownStyler {
             styling.markers = [Marker(range: line.range, mode: .hideOffLine)]
         case .codeFence, .cardOpen, .cardSeparator, .cardClose:
             styling.markers = [Marker(range: line.range, mode: .hideOffLine)]
+        // An equation's source, as it shows while it is edited (`EquationStyle` draws it closed).
+        case .equationFence:
+            styling.markers = [Marker(range: line.range, mode: .fadeAlways)]
+        case .equationBody:
+            break
+        case .equationLine:
+            styling.markers = equationLineMarkers(line, document: document)
         }
         styling.decoration = decoration(for: line, leading: leading, document: document)
+        if let part = equationPart(ofLine: index, in: document), !line.inCard { styling.decoration?.part = part }
         if var block = styling.decoration, block.container == .code, unclosedEnd(of: line, in: document) == index {
             block.part = block.part == .top ? .single : .bottom
             styling.decoration = block
@@ -31,7 +39,7 @@ enum MarkdownStyler {
     /// container.
     static func leadingInset(of line: MarkdownLine) -> CGFloat {
         if line.inCard { return Metrics.cardInset }
-        if line.kind == .codeBody { return Metrics.codeInset }
+        if line.kind == .codeBody || line.equation != nil { return Metrics.codeInset }
         if case .codeFence = line.kind { return Metrics.codeInset }
         return 0
     }
@@ -66,7 +74,7 @@ enum MarkdownStyler {
         default:
             break
         }
-        var parser = InlineParser(line: units, base: line.range.location)
+        var parser = InlineParser(line: units, base: line.range.location, openInline: document.openInline)
         parser.parse(from: prefixLength, to: units.count)
         styling.runs = parser.runs
         styling.markers += parser.markers
@@ -118,7 +126,24 @@ enum MarkdownStyler {
     }
 
     private static func isCode(_ kind: LineKind) -> Bool {
-        if case .codeFence = kind { return true }
-        return kind == .codeBody
+        switch kind {
+        case .codeFence, .codeBody, .equationFence, .equationBody, .equationLine: true
+        default: false
+        }
+    }
+
+    private static func equationPart(ofLine index: Int, in document: MarkdownDocument) -> BlockDecoration.Part? {
+        guard let equation = document.lines[index].equation else { return nil }
+        let lines = document.equations[equation].lines
+        if lines.count == 1 { return .single }
+        return index == lines.lowerBound ? .top : index == lines.upperBound - 1 ? .bottom : .middle
+    }
+
+    private static func equationLineMarkers(_ line: MarkdownLine, document: MarkdownDocument) -> [Marker] {
+        guard let equation = line.equation else { return [] }
+        let content = document.equations[equation].content
+        let open = NSRange(location: line.range.location, length: content.location - line.range.location)
+        let close = NSRange(location: NSMaxRange(content), length: NSMaxRange(line.range) - NSMaxRange(content))
+        return [Marker(range: open, mode: .fadeAlways), Marker(range: close, mode: .fadeAlways)]
     }
 }

@@ -1,3 +1,4 @@
+import DesignKit
 import SwiftUI
 
 #if os(macOS)
@@ -14,6 +15,15 @@ struct FragmentPainter {
     let bounds: CGRect
     let decoration: BlockDecoration
     let baseline: CGFloat
+
+    /// Where the block's surface goes: all of the row, but for the live result under an equation
+    /// being written, which sits on the page like the rest of the document.
+    static func surface(of decoration: BlockDecoration, in bounds: CGRect) -> CGRect {
+        guard decoration.container == .code, let preview = decoration.preview else { return bounds }
+        var surface = bounds
+        surface.size.height -= preview.resultHeight
+        return surface
+    }
 
     private let radius: CGFloat = 10
     private let labelInset: CGFloat = 14
@@ -39,6 +49,38 @@ struct FragmentPainter {
         case nil:
             break
         }
+        if let preview = decoration.preview { paint(preview) }
+    }
+
+    /// The live result of an equation, in the room kept under its source.
+    private func paint(_ preview: EquationPreview) {
+        let area = CGRect(
+            x: bounds.minX + labelInset, y: bounds.maxY - preview.resultHeight,
+            width: bounds.width - labelInset * 2, height: preview.resultHeight)
+        if let formula = preview.formula, let metrics = formula.metrics {
+            let scale = min(1, area.width / metrics.width)
+            let origin = CGPoint(
+                x: area.midX - metrics.width * scale / 2,
+                y: area.minY + Metrics.previewTop + metrics.height * (1 - scale) / 2)
+            context.saveGState()
+            context.setAlpha(preview.isStale ? 0.4 : 1)
+            formula.draw(in: context, at: origin, scale: scale, color: EditorColors.cgColor(EditorColors.text))
+            context.restoreGState()
+        }
+        guard let message = preview.message else { return }
+        let style = NSMutableParagraphStyle()
+        style.alignment = .center
+        style.lineBreakMode = .byTruncatingTail
+        let string = NSAttributedString(
+            string: message,
+            attributes: [
+                .font: EditorFonts.font(FontSpec(size: EditorScale.micro)),
+                .foregroundColor: EditorColors.secondary, .paragraphStyle: style,
+            ])
+        let height = string.size().height
+        // Alone it sits in the middle; under a formula, at the foot of the area.
+        let y = preview.formula == nil ? area.midY - height / 2 : area.maxY - height - 6
+        draw(string, in: CGRect(x: area.minX, y: y, width: area.width, height: height))
     }
 
     private func fillSurface(_ fill: PlatformColor, edge: PlatformColor?) {
@@ -47,12 +89,13 @@ struct FragmentPainter {
         // edge to edge, fractional row heights left hairline seams. Only down,
         // since the next row draws above it; reaching up would cover the
         // selection the row above painted.
-        var clip = bounds
+        let surface = Self.surface(of: decoration, in: bounds)
+        var clip = surface
         if decoration.part != .bottom, decoration.part != .single { clip.size.height += 1 }
         context.clip(to: clip)
         // A rounded rectangle taller than the fragment, clipped, rounds only
         // the outer corners of the block's first and last paragraphs.
-        var shape = bounds
+        var shape = surface
         switch decoration.part {
         case .single: break
         case .top: shape.size.height += radius * 2
@@ -111,14 +154,18 @@ struct FragmentPainter {
     }
 
     private func draw(_ string: NSAttributedString, at point: CGPoint) {
+        draw(string, in: CGRect(origin: point, size: string.size()))
+    }
+
+    private func draw(_ string: NSAttributedString, in rect: CGRect) {
         #if os(macOS)
             let previous = NSGraphicsContext.current
             NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
-            string.draw(at: point)
+            string.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             NSGraphicsContext.current = previous
         #else
             UIGraphicsPushContext(context)
-            string.draw(at: point)
+            string.draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
             UIGraphicsPopContext()
         #endif
     }

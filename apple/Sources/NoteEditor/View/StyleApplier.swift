@@ -1,3 +1,4 @@
+import DesignKit
 import Foundation
 
 #if os(macOS)
@@ -15,10 +16,18 @@ enum StyleApplier {
     /// is the caret or selection itself, for markers shown only beside it.
     static func apply(
         _ lines: [Int], document: MarkdownDocument, text: NSString, reveal: ClosedRange<Int>?, selection: NSRange,
-        to storage: NSTextStorage
+        math: MathState, to storage: NSTextStorage
     ) {
         storage.beginEditing()
         for index in lines {
+            if let equation = document.lines[index].equation {
+                let line = document.lines[index]
+                guard line.fullRange.length > 0, NSMaxRange(line.fullRange) <= storage.length else { continue }
+                EquationStyle.apply(
+                    index, equation: document.equations[equation], document: document, text: text, math: math,
+                    to: storage)
+                continue
+            }
             let revealed = reveal?.contains(index) ?? false
             style(index, document: document, text: text, revealed: revealed, selection: selection, storage: storage)
         }
@@ -46,7 +55,8 @@ enum StyleApplier {
         let base = LineAppearance.attributes(
             for: line, index: index, revealed: revealed, decoration: styling.decoration)
         storage.setAttributes(base, range: line.fullRange)
-        applyRuns(styling.runs, base: LineAppearance.spec(for: line), to: storage)
+        applyRuns(
+            styling.runs, base: LineAppearance.spec(for: line), openInline: document.openInline, to: storage)
         applyMarkers(styling.markers, revealed: revealed, selection: selection, to: storage)
         if let gutter = styling.numberGutter {
             align(gutter, width: Metrics.orderedHang, storage: storage)
@@ -78,18 +88,22 @@ enum StyleApplier {
 
     // MARK: Inline runs
 
-    private static func applyRuns(_ runs: [StyledRun], base: FontSpec, to storage: NSTextStorage) {
+    private static func applyRuns(
+        _ runs: [StyledRun], base: FontSpec, openInline: NSRange?, to storage: NSTextStorage
+    ) {
         guard !runs.isEmpty else { return }
         let cuts = Set(runs.flatMap { [$0.range.location, NSMaxRange($0.range)] }).sorted()
         for (start, end) in zip(cuts, cuts.dropFirst()) {
             let range = NSRange(location: start, length: end - start)
             let covering = runs.filter { NSIntersectionRange($0.range, range).length == range.length }.map(\.style)
             guard !covering.isEmpty else { continue }
-            apply(covering, over: base, to: range, storage: storage)
+            apply(covering, over: base, isOpen: range == openInline, to: range, storage: storage)
         }
     }
 
-    private static func apply(_ styles: [InlineStyle], over base: FontSpec, to range: NSRange, storage: NSTextStorage) {
+    private static func apply(
+        _ styles: [InlineStyle], over base: FontSpec, isOpen: Bool, to range: NSRange, storage: NSTextStorage
+    ) {
         var spec = base
         var attributes: [NSAttributedString.Key: Any] = [:]
         for style in styles {
@@ -106,6 +120,15 @@ enum StyleApplier {
                 attributes[.linkURL] = url
             case .image:
                 attributes[.foregroundColor] = EditorColors.link
+            case .math(let latex):
+                let formula = MathFormula(latex: latex, isEquation: false, textSize: base.size)
+                if !isOpen, formula.metrics != nil {
+                    attributes[.math] = MathBox(formula)
+                } else {
+                    // Being edited, or not readable: the source, as code.
+                    spec = FontSpec(size: base.size * 0.92, mono: true)
+                    attributes[.backgroundColor] = EditorColors.inlineCode
+                }
             }
         }
         attributes[.font] = EditorFonts.font(spec)

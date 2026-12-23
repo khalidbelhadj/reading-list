@@ -9,8 +9,8 @@ enum SlashCommand: CaseIterable, Equatable {
     case flashcard
     case heading1, heading2, heading3
     case bulletList, numberedList, taskList, quote
-    case codeBlock, divider
-    case bold, italic, inlineCode, strikethrough, link
+    case codeBlock, equation, divider
+    case bold, italic, inlineCode, strikethrough, link, formula
 
     var title: String {
         switch self {
@@ -29,6 +29,8 @@ enum SlashCommand: CaseIterable, Equatable {
         case .inlineCode: "Inline code"
         case .strikethrough: "Strikethrough"
         case .link: "Link"
+        case .equation: "Equation"
+        case .formula: "Formula"
         }
     }
 
@@ -49,6 +51,8 @@ enum SlashCommand: CaseIterable, Equatable {
         case .inlineCode: .code
         case .strikethrough: .strikethrough
         case .link: .link
+        case .equation: .sum
+        case .formula: .mathFunction
         }
     }
 
@@ -70,6 +74,8 @@ enum SlashCommand: CaseIterable, Equatable {
         case .inlineCode: ["monospace"]
         case .strikethrough: ["del", "cross"]
         case .link: ["url", "href"]
+        case .equation: ["math", "latex", "tex", "display"]
+        case .formula: ["math", "latex", "tex", "inline"]
         }
     }
 
@@ -81,6 +87,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .inlineCode: "⌘E"
         case .link: "⌘⌥K"
         case .flashcard: "⌘⇧K"
+        case .formula: "⌘⇧E"
         default: nil
         }
     }
@@ -94,11 +101,11 @@ enum SlashCommand: CaseIterable, Equatable {
         }
     }
 
-    /// Bold, italic, code, strikethrough and link work where the caret is;
+    /// Bold, italic, code, strikethrough, link and formula work where the caret is;
     /// the rest change the whole line.
     var isInline: Bool {
         switch self {
-        case .bold, .italic, .inlineCode, .strikethrough, .link: true
+        case .bold, .italic, .inlineCode, .strikethrough, .link, .formula: true
         default: false
         }
     }
@@ -121,6 +128,8 @@ enum SlashCommand: CaseIterable, Equatable {
         case .inlineCode: InlineCommands.toggle("`", in: context)
         case .strikethrough: InlineCommands.toggle("~~", in: context)
         case .link: InlineCommands.link(in: context)
+        case .equation: MathCommands.equation(in: context)
+        case .formula: MathCommands.formula(in: context)
         }
     }
 }
@@ -154,6 +163,7 @@ enum SlashCommands {
         guard context.character(at: location) == Ch.slash else { return false }
         let line = context.document.lines[context.document.lineIndex(at: location)]
         if let block = line.block, context.document.blocks[block].kind == .code { return false }
+        if line.equation != nil { return false }
         guard let before = context.character(at: location - 1) else { return true }
         return Ch.isSpace(before) || before == 0x0A
     }
@@ -231,7 +241,9 @@ enum SlashCommands {
             return EditorEdit(range: slash, replacement: "", selection: caret)
         }
         let result = (stripped as NSString).replacingCharacters(in: edit.range, with: edit.replacement)
-        return EditorEdit.between(context.text, and: result as NSString, selection: edit.selection)
+        var whole = EditorEdit.between(context.text, and: result as NSString, selection: edit.selection)
+        whole.opens = edit.opens
+        return whole
     }
 
     private static func isLineEnd(_ location: Int, in context: EditorContext) -> Bool {

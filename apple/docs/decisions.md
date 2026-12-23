@@ -43,8 +43,8 @@ The editor works on the markdown text itself (TextKit 2) and styles it as you
 type: headings look like headings, `**bold**` looks bold with its markers
 faded, card blocks look like cards. The stored text is exactly what the web,
 MCP and other editors read. **Watch:** this is not a true rich-text document
-model, so some constructs (tables, math) show as styled source until they get
-their own rendering.
+model, so some constructs (tables) show as styled source until they get their
+own rendering. Math has its own: see "Math is typeset natively".
 
 ## 6. Cards are fenced code blocks
 
@@ -366,3 +366,41 @@ Hosting centres content that doesn't fit, so the title went above the top of
 the page, where no scrolling reaches. `MacEditorDocument` now takes the height
 SwiftUI reports after layout, and draws the header at the top of a fixed tall
 canvas under the notes, as the iPhone does, so nothing is ever centred.
+
+## Math is typeset natively
+
+LaTeX in notes and cards is laid out and drawn by SwaTex, a Swift port of
+KaTeX's layout over Core Text (MIT, half a megabyte of fonts). No web view:
+one per formula is slow, blurs selection and never sits on the text's
+baseline. SwiftMath, the older choice, reads far less LaTeX. **Watch:** SwaTex
+is young and nearly one person's work, so only `MathFormula` imports it and the
+version is held to its minor; replacing it means rewriting that file.
+
+- **What counts as math** (`MathScanner`, shared by the editor and read-only
+  markdown): `$x$` with no space inside the dollars and no digit after the
+  last one, so prices stay prices, `$$x$$` in a line, and blocks between lines
+  of `$$`. An odd `$$` never swallows the rest of the note.
+- **The text stays the markdown.** The content storage's delegate hands
+  TextKit a paragraph where each formula is one attachment followed by
+  zero-width joiners up to the source's length, so every offset still matches.
+  It has to be U+200C: after a word joiner UIKit ignores the attachment's
+  height and tall formulas ran over the lines around them. An equation's
+  attachment fills its line with the formula drawn in the middle, so a
+  selected one highlights as an even block.
+- **Math opens on purpose.** Other syntax shows when the caret reaches its
+  line; LaTeX is long and reflows the paragraph, so a typeset formula counts as
+  one character and the caret steps over it (`EditorEngine.snapped`). One
+  formula at a time can be open (`OpenMath`). Math that is empty or can't be
+  read has nothing to click, so there the caret alone opens it.
+- **The live result keeps up with half-typed LaTeX.** Open braces are closed
+  for it, and while the source still can't be read it holds the last result,
+  dimmed, with the problem. An equation's source looks like a
+  code block and its result sits on the page under it, where the closed
+  equation would be, not in a box with it. It is drawn in the spacing after
+  its last line. The text's last paragraph gets no such spacing, so there the
+  fragment adds it as a bottom margin.
+- **AppKit's undo moves the selection before it reports the edit**, with the
+  document still describing the old text. `selectionDidChange` waits when the
+  lengths differ; it crashed otherwise. Undoing a command's edit may not
+  call `didChangeText` at all, so `NoteTextView.undo` reports the change itself;
+  without that the undone text was neither restyled nor saved.

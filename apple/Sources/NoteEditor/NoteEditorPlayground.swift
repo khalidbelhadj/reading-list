@@ -9,7 +9,11 @@ import SwiftUI
 /// (caret just after a hidden bullet marker), `editor:fence` (a fence just typed),
 /// `editor:empty` (an empty note, focused), `editor:slash` (the `/` menu on a
 /// new line), `editor:slash-filter` (`/he` typed), `editor:slash-card` (`/card`
-/// picked).
+/// picked). `editor:math` and its variants show a note with math: `math-open` (an
+/// inline formula opened), `math-typed` (one typed by hand, not closed yet),
+/// `math-equation` (an equation opened), `math-broken` (one broken while typing),
+/// `math-new` (an equation just inserted), `math-line` (a one-line equation opened),
+/// `math-selected` (an equation selected).
 public struct NoteEditorPlayground: View {
     @State private var text: String
     private let script: EditorScript?
@@ -20,9 +24,11 @@ public struct NoteEditorPlayground: View {
             ? ""
             : variant == "fence"
                 ? Self.shortSample + "\n\n```java"
-                : ["card-made", "card-empty"].contains(variant)
-                    ? Self.shortSample
-                    : variant?.hasPrefix("slash") == true ? Self.shortSample + "\n\n" : Self.sample
+                : variant?.hasPrefix("math") == true
+                    ? Self.mathSample
+                    : ["card-made", "card-empty"].contains(variant)
+                        ? Self.shortSample
+                        : variant?.hasPrefix("slash") == true ? Self.shortSample + "\n\n" : Self.sample
         let source = sample as NSString
         _text = State(initialValue: sample)
         switch variant {
@@ -57,7 +63,26 @@ public struct NoteEditorPlayground: View {
             script = EditorScript(
                 selection: NSRange(location: source.length, length: 0), typed: "/card", command: .pickSlash)
         default:
-            script = nil
+            script = Self.mathScript(variant, in: source)
+        }
+    }
+
+    private static func mathScript(_ variant: String?, in source: NSString) -> EditorScript? {
+        let end = NSRange(location: source.length, length: 0)
+        let equation = range(of: "$$\n\\int", in: source, offset: 0)
+        return switch variant {
+        case "math-open":
+            EditorScript(
+                selection: range(of: "$\\sigma", in: source, offset: 0), command: .openFormula,
+                typedAfter: "+ \\frac{1}{n}")
+        case "math-typed": EditorScript(selection: end, typed: " so $\\sqrt{x^2 + y^2")
+        case "math-equation": EditorScript(selection: equation, command: .openFormula)
+        case "math-broken": EditorScript(selection: equation, command: .openFormula, typedAfter: " + \\fra")
+        case "math-new": EditorScript(selection: end, command: .equation)
+        case "math-line":
+            EditorScript(selection: range(of: "$$f(x)", in: source, offset: 0), command: .openFormula)
+        case "math-selected": EditorScript(selection: equation)
+        default: nil
         }
     }
 
@@ -71,6 +96,32 @@ public struct NoteEditorPlayground: View {
         guard let offset else { return found }
         return NSRange(location: found.location + offset, length: 0)
     }
+
+    static let mathSample = #"""
+        # Attention
+
+        Each head scores a query against every key, $e^{i\pi} + 1 = 0$ and $\sigma(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}$, \#
+        then mixes the values. A plan at $5 or $10 a month is not math, and **bold holds $\sqrt{2}$ too**.
+
+        $$
+        \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+        $$
+
+        - The scale $\sqrt{d_k}$ keeps the variance near one
+        - Broken LaTeX keeps its source: $\frac{a$
+
+        ```card id=3f9a2c1e
+        What does $\nabla \cdot \mathbf{E}$ equal?
+        ---
+        $$
+        \nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0}
+        $$
+        ```
+
+        $$f(x) = \begin{cases} 1 & x > 0 \\ 0 & \text{otherwise} \end{cases}$$
+
+        The last paragraph
+        """#
 
     static let shortSample = """
         # Short note

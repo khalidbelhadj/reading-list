@@ -128,7 +128,7 @@ enum ListCommands {
     static func toggleList(_ marker: Marker, in context: EditorContext) -> EditorEdit? {
         let single = context.selectedLines.count == 1
         let lines = context.selectedLines.map { context.document.lines[$0] }.filter { line in
-            guard line.block == nil else { return false }
+            guard line.block == nil, line.equation == nil else { return false }
             return single || line.kind != .blank
         }
         guard !lines.isEmpty else { return nil }

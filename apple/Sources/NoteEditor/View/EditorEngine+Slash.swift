@@ -13,7 +13,7 @@ enum SlashKey {
 extension EditorEngine {
     /// A `/` the user just typed (not one a command wrote) opens the menu.
     func noteTypedSlash(_ edit: (range: NSRange, replacementLength: Int)) {
-        guard !isRunningCommand, edit.replacementLength == 1, let context = context(),
+        guard !isRunningCommand, math.open == nil, edit.replacementLength == 1, let context = context(),
             SlashCommands.canOpen(at: edit.range.location, in: context)
         else { return }
         slashAnchor = edit.range.location

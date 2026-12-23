@@ -7,12 +7,17 @@ struct EditorScript: Equatable {
         case makeFlashcard, bold, link, toggleTask
         /// Picks the slash menu's current row.
         case pickSlash
+        case formula, equation
+        /// Opens the typeset formula that starts at the selection.
+        case openFormula
     }
 
     var selection: NSRange?
     /// Typed one character at a time at the selection.
     var typed: String?
     var command: Command?
+    /// Typed once the command has run.
+    var typedAfter: String?
 }
 
 extension EditorEngine {
@@ -25,7 +30,13 @@ extension EditorEngine {
         case .link: insertLink()
         case .toggleTask: toggleList(.task)
         case .pickSlash: _ = handleSlashKey(.pick)
+        case .formula: toggleFormula()
+        case .equation: insertEquation()
+        case .openFormula: openFormula(startingAt: script.selection?.location ?? 0)
         case nil: break
+        }
+        for character in script.typedAfter ?? "" where !handleMathTyping(String(character)) {
+            type(String(character))
         }
     }
 }

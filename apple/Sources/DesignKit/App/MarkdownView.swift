@@ -1,42 +1,5 @@
 import SwiftUI
 
-/// One line of inline markdown: bold, italic, code (DM Mono), links (the
-/// link colour), and `$math$`, which reads as code.
-public struct MarkdownInline: View {
-    let text: String
-    @Environment(\.textSize) private var size
-
-    public init(text: String) { self.text = text }
-
-    public var body: some View {
-        Text(MarkdownInline.attributed(text, size: size))
-    }
-
-    static func attributed(_ source: String, size: CGFloat) -> AttributedString {
-        let withMath = source.replacingOccurrences(of: #"\$([^$\n]+)\$"#, with: "`$1`", options: .regularExpression)
-        var attributed =
-            (try? AttributedString(
-                markdown: withMath, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(source)
-        let runs = attributed.runs.map { ($0.range, $0.inlinePresentationIntent, $0.link) }
-        for (range, intent, link) in runs {
-            if let intent, intent.contains(.code) {
-                attributed[range].font = Typography.mono(size * 0.92)
-                attributed[range].backgroundColor = Theme.muted
-            } else if let intent, intent.contains(.stronglyEmphasized) {
-                attributed[range].font = Typography.sans(size, .semibold, italic: intent.contains(.emphasized))
-            } else if let intent, intent.contains(.emphasized) {
-                attributed[range].font = Typography.sans(size, italic: true)
-            }
-            if link != nil {
-                attributed[range].foregroundColor = Theme.link
-                attributed[range].underlineStyle = .single
-            }
-        }
-        return attributed
-    }
-}
-
 /// Read-only rendered markdown, for card faces in review and previews.
 /// A ```card block renders as a card (front above back), never as code;
 /// `showsCards: false` is for card sides themselves.
@@ -63,6 +26,7 @@ public struct MarkdownView: View {
 private struct MarkdownBlockView: View {
     let block: MarkdownBlock
     let showsCards: Bool
+    @Environment(\.textSize) private var size
 
     var body: some View {
         switch block {
@@ -88,7 +52,12 @@ private struct MarkdownBlockView: View {
         case .code(let language, let source):
             codeBox(language: language, source: source)
         case .math(let source):
-            codeBox(language: nil, source: source)
+            let formula = MathFormula(latex: source, isEquation: true, textSize: size)
+            if formula.metrics == nil {
+                codeBox(language: nil, source: source)
+            } else {
+                EquationView(formula)
+            }
         case .card(_, let front, let back):
             if showsCards {
                 CardBlock(front: front, back: back)
@@ -139,7 +108,8 @@ private struct MarkdownBlockView: View {
     private func list(_ items: [(String, String)]) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(items.indices, id: \.self) { index in
-                HStack(alignment: .top, spacing: 6) {
+                // By baseline: a formula can make the first line taller than the marker's.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(items[index].0)
                         .frame(minWidth: 12, alignment: .trailing)
                         .foregroundStyle(Theme.mutedForeground)

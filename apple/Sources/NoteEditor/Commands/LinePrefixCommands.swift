@@ -9,7 +9,9 @@ enum LinePrefixCommands {
     static func set(_ prefix: String, in context: EditorContext) -> EditorEdit? {
         let line = context.caretLine
         switch line.kind {
-        case .cardOpen, .cardSeparator, .cardClose, .codeFence, .codeBody: return nil
+        case .cardOpen, .cardSeparator, .cardClose, .codeFence, .codeBody, .equationFence, .equationBody,
+            .equationLine:
+            return nil
         default: break
         }
         let indent = leadingSpaces(of: line, in: context)
@@ -24,7 +26,7 @@ enum LinePrefixCommands {
     /// or around the line's text with the caret after it.
     static func codeBlock(in context: EditorContext) -> EditorEdit? {
         let line = context.caretLine
-        guard line.block == nil else { return nil }
+        guard line.block == nil, line.equation == nil else { return nil }
         let text = context.substring(line.range).trimmingCharacters(in: .whitespaces)
         let replacement = "```\n" + text + "\n```"
         let caret = line.range.location + 4 + (text as NSString).length
@@ -35,7 +37,7 @@ enum LinePrefixCommands {
     /// caret on a fresh line below it.
     static func divider(in context: EditorContext) -> EditorEdit? {
         let line = context.caretLine
-        guard line.block == nil else { return nil }
+        guard line.block == nil, line.equation == nil else { return nil }
         if line.kind == .blank {
             return .replacing(line.range, with: "---\n")
         }

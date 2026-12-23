@@ -2,7 +2,7 @@ import SwiftUI
 
 extension Demo {
     /// Every demo on the board, in the order the sections list them.
-    static let all: [Demo] = foundations + base1 + base2 + palette + app + phone + macOnly
+    static let all: [Demo] = foundations + base1 + base2 + palette + app + math + phone + macOnly
 
     #if os(macOS)
         private static let macOnly: [Demo] = [

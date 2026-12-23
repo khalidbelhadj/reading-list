@@ -10,8 +10,24 @@ import ReadingCore
 @MainActor
 final class EditorEngine {
     private(set) weak var host: EditorHost?
-    private var document = MarkdownParser.parse("")
+    /// Written only here and by `EditorEngine+Math`, which marks the open formula in it.
+    var document = MarkdownParser.parse("")
+    /// The formula being edited. Changed through `EditorEngine+Math`.
+    var math = MathState()
+    /// The live result under an inline formula; the view draws it.
+    var mathPreview: InlineMathPreview?
+    var onMathPreviewChange: (InlineMathPreview?) -> Void = { _ in }
+    /// Whether LaTeX is being written, in an open formula or one typed by hand: iPhone swaps
+    /// its keys and turns autocorrection off meanwhile.
+    var onWritingMathChange: (Bool) -> Void = { _ in }
+    var isWritingMath = false
+    /// The open equation or the caret in it changed: the view keeps its live result in sight.
+    var onEquationEdit: () -> Void = {}
+    /// The selection as last handled, to tell which way the caret is moving.
+    private(set) var settledSelection = NSRange(location: 0, length: 0)
     private var pendingEdit: (range: NSRange, replacementLength: Int)?
+    /// What a command's edit leaves open, applied once its text is in.
+    private var pendingOpen: OpenMath?
     private var revealedRange: NSRange?
     /// The selection the block rows were last drawn with (they paint it themselves).
     private var paintedSelection = NSRange(location: 0, length: 0)
@@ -27,6 +43,8 @@ final class EditorEngine {
     var onSlashMenuChange: (SlashMenu?) -> Void = { _ in }
     var onTextChange: (String) -> Void = { _ in }
     var onUploadImage: ((Data, String) async throws -> String)?
+    /// Mid-edit or mid-restyle, when the text and what is known about it disagree.
+    var isBusy: Bool { isStyling || pendingEdit != nil }
     private let logger = Logger(subsystem: "NoteEditor", category: "engine")
 
     init(host: EditorHost) {
@@ -39,6 +57,7 @@ final class EditorEngine {
         guard let host else { return }
         let selection = host.selection
         closeSlashMenu()
+        setOpen(nil)
         host.resetText(text)
         restyleEverything()
         host.selection = NSRange(location: min(selection.location, (text as NSString).length), length: 0)
@@ -51,14 +70,18 @@ final class EditorEngine {
     func didChange() {
         guard let host else { return }
         let text = host.storage.string as NSString
-        let oldBlocks = document.blocks
-        document = MarkdownParser.parse(text)
+        let oldBlocks = document.regions
+        moveMath(with: pendingEdit)
+        if let opens = pendingOpen { setOpen(opens) }
+        pendingOpen = nil
+        document = MarkdownParser.parse(text, openInline: math.open?.inlineRange)
+        settleMath()
         let reveal = revealLines(for: host.selection)
         var dirty: [NSRange] = revealedRange.map { [$0] } ?? []
         if let edit = pendingEdit {
             dirty.append(NSRange(location: edit.range.location, length: edit.replacementLength))
             dirty += DirtyRegions.changedBlocks(
-                old: oldBlocks, new: document.blocks, editRange: edit.range, replacementLength: edit.replacementLength)
+                old: oldBlocks, new: document.regions, editRange: edit.range, replacementLength: edit.replacementLength)
         } else {
             dirty.append(NSRange(location: 0, length: text.length))
         }
@@ -73,12 +96,14 @@ final class EditorEngine {
     func selectionDidChange() {
         // UIKit moves the selection inside an edit, before the change is
         // reported: the text is already shorter but the document and the
-        // revealed range still describe the old one. `didChange` catches up.
-        guard let host, !isStyling, pendingEdit == nil else { return }
+        // revealed range still describe the old one. `didChange` catches up. AppKit's undo
+        // does it without even announcing the edit, so the lengths are compared too.
+        guard let host, !isStyling, pendingEdit == nil, document.length == host.storage.length else { return }
         let text = host.storage.string as NSString
+        let changedMath = followMath(host.selection)
         let reveal = revealLines(for: host.selection)
-        if reveal.map(revealRange(for:)) != revealedRange {
-            restyle(revealedRange.map { [$0] } ?? [], reveal: reveal, text: text)
+        if !changedMath.isEmpty || reveal.map(revealRange(for:)) != revealedRange {
+            restyle(changedMath + (revealedRange.map { [$0] } ?? []), reveal: reveal, text: text)
         } else if let range = revealedRange, NSMaxRange(range) <= text.length,
             text.range(of: "](", range: range).location != NSNotFound
         {
@@ -87,7 +112,9 @@ final class EditorEngine {
         }
         repaintBlocks(touching: [paintedSelection, host.selection], text: text)
         paintedSelection = host.selection
+        settledSelection = host.selection
         updateSlashMenu()
+        updateMathPreview()
         host.setTypingAttributes(
             StyleApplier.typingAttributes(
                 forLine: document.lineIndex(at: host.selection.location), document: document, revealed: true))
@@ -98,7 +125,19 @@ final class EditorEngine {
         guard let host else { return }
         if !host.hasFocus { closeSlashMenu() }
         let text = host.storage.string as NSString
-        restyle(revealedRange.map { [$0] } ?? [], reveal: revealLines(for: host.selection), text: text)
+        let changedMath = followMath(host.selection)
+        restyle(
+            changedMath + (revealedRange.map { [$0] } ?? []), reveal: revealLines(for: host.selection), text: text)
+        updateMathPreview()
+        // The caret may have been waiting on an equation's line.
+        let selection = snapped(host.selection)
+        if host.hasFocus, selection != host.selection { host.selection = selection }
+    }
+
+    /// Restyles formulas that opened or closed.
+    func restyleMath(_ ranges: [NSRange]) {
+        guard let host else { return }
+        restyle(ranges, reveal: revealLines(for: host.selection), text: host.storage.string as NSString)
     }
 
     private func restyleEverything() {
@@ -119,7 +158,7 @@ final class EditorEngine {
         if let reveal { lines.formUnion(reveal) }
         isStyling = true
         StyleApplier.apply(
-            lines.sorted(), document: document, text: text, reveal: reveal, selection: host.selection,
+            lines.sorted(), document: document, text: text, reveal: reveal, selection: host.selection, math: math,
             to: host.storage)
         isStyling = false
         revealedRange = reveal.map(revealRange(for:))
@@ -183,11 +222,16 @@ final class EditorEngine {
 
     /// Moves the caret one visible character, stepping over hidden marker
     /// runs (a task's checkbox source) instead of spending a keypress on each
-    /// character. False when nothing is hidden there, so the text view does
+    /// character, and selects a typeset formula. False when nothing is hidden there, so the text view does
     /// its ordinary move.
     func moveCaret(forward: Bool) -> Bool {
         guard let host, host.selection.length == 0 else { return false }
         let start = host.selection.location
+        // As at an equation: the formula is selected on the way past, so Return can open it.
+        if let formula = closedInline(beside: start, before: !forward) {
+            host.selection = formula.range
+            return true
+        }
         let length = host.storage.length
         var position = start
         if forward {
@@ -214,6 +258,7 @@ final class EditorEngine {
     func run(_ edit: (EditorContext) -> EditorEdit?) -> Bool {
         guard let context = context(), let result = edit(context), let host else { return false }
         pendingEdit = (result.range, (result.replacement as NSString).length)
+        pendingOpen = result.opens
         isRunningCommand = true
         host.replaceText(result.range, with: result.replacement)
         host.selection = result.selection
@@ -221,8 +266,13 @@ final class EditorEngine {
         return true
     }
 
-    func toggleInline(_ marker: String) { run { InlineCommands.toggle(marker, in: $0) } }
-    func insertLink() { run { InlineCommands.link(in: $0) } }
+    // Markers around an equation's dollars would stop it from being one.
+    func toggleInline(_ marker: String) {
+        if selectedFormula?.isEquation != true { run { InlineCommands.toggle(marker, in: $0) } }
+    }
+    func insertLink() {
+        if selectedFormula?.isEquation != true { run { InlineCommands.link(in: $0) } }
+    }
     func toggleList(_ marker: ListCommands.Marker) { run { ListCommands.toggleList(marker, in: $0) } }
     func makeFlashcard() {
         if run({ CardCommands.make(in: $0) }) { Haptics.cardMade() }
@@ -237,11 +287,22 @@ final class EditorEngine {
     func unwrapCard() { run { CardCommands.unwrap(in: $0) } }
 
     func handleReturn() -> Bool {
-        run { FenceCommands.closeOnReturn(in: $0) ?? ListCommands.returnKey(in: $0) }
+        if handleMathReturn() { return true }
+        return run {
+            FenceCommands.closeOnReturn(in: $0) ?? MathCommands.closeOnReturn(in: $0) ?? ListCommands.returnKey(in: $0)
+        }
     }
-    func handleTab(backward: Bool) -> Bool { run { ListCommands.tab(backward: backward, in: $0) } }
-    func handleBackspace() -> Bool { run { ListCommands.backspace(in: $0) } }
-    func pasteURL(_ url: String) -> Bool { run { InlineCommands.linkSelection(to: url, in: $0) } }
+    func handleTab(backward: Bool) -> Bool {
+        if !backward, math.open != nil { return moveToNextSlot() }
+        return run { ListCommands.tab(backward: backward, in: $0) }
+    }
+    func handleBackspace() -> Bool {
+        if handleMathBackspace() { return true }
+        return run { ListCommands.backspace(in: $0) }
+    }
+    func pasteURL(_ url: String) -> Bool {
+        selectedFormula?.isEquation != true && run { InlineCommands.linkSelection(to: url, in: $0) }
+    }
 
     /// Where the caret is, for menu validation.
     var isInCard: Bool {
