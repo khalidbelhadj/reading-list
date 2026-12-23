@@ -48,7 +48,7 @@ Store. The zip is gitignored — rebuild it from source any time.
   - The save button is also the saved state. **Save** (or press Enter) becomes
     **Saved**, then **Open notes**, which jumps to the item. Signed out it reads
     **Sign in**, and after a failure **Retry save**.
-  - Once saved, **Mark read** and **Favorite** appear beside it. Each is a
+  - Once saved, **Mark read** and **Favorite** appear to its left. Each is a
     toggle that writes straight away.
   - **Listen** closes the popup and opens the player on the page. While the
     player is open the button reads **Pause** or **Resume**.

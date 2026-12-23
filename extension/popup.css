@@ -22,7 +22,7 @@ body {
   white-space: nowrap;
 }
 
-.actions button + button {
+#listen {
   border-left: 1px solid var(--border);
 }
 
@@ -85,6 +85,14 @@ body {
 /* Read and favorite: outlined when off, filled when on. */
 .toggle svg {
   display: block;
+}
+
+/* Drawn before Save, so that Save and Listen stay put when these appear: Chrome
+   keeps the popup's right edge in place and grows it to the left. They come
+   after it in the document, so Enter and Tab still start at Save. */
+.actions .toggle {
+  order: -1;
+  border-right: 1px solid var(--border);
 }
 
 .toggle[aria-pressed="true"] svg {
