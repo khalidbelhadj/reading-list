@@ -105,7 +105,7 @@ private struct MarkdownBlockView: View {
                     .textStyle(.micro, .medium)
                     .foregroundStyle(Theme.mutedForeground)
             }
-            Text(source)
+            Text(AttributedString.highlightingCode(source, language: language))
                 .font(Typography.mono(Theme.isPhone ? 14 : 12))
                 .textSelection(.enabled)
         }

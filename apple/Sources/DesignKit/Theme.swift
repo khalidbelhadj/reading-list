@@ -89,6 +89,24 @@ public enum Theme {
     public static let ratingGood = primary
     public static let ratingEasy = dynamic(oklch(0.5, 0.095, 172), oklch(0.78, 0.11, 172))
 
+    /// Code syntax, from the web app's highlight.js theme: violet keywords,
+    /// teal types, green strings, orange numbers and grey comments.
+    public static let syntaxKeyword = dynamic(oklch(0.5, 0.15, 290), oklch(0.75, 0.14, 290))
+    public static let syntaxType = dynamic(oklch(0.55, 0.13, 200), oklch(0.78, 0.12, 200))
+    public static let syntaxString = dynamic(oklch(0.55, 0.13, 145), oklch(0.78, 0.13, 145))
+    public static let syntaxNumber = dynamic(oklch(0.6, 0.15, 50), oklch(0.78, 0.13, 60))
+    public static let syntaxComment = dynamic(oklch(0.55, 0.01, 85), oklch(0.6, 0.01, 85))
+
+    public static func syntax(_ kind: CodeTokenKind) -> Color {
+        switch kind {
+        case .keyword: syntaxKeyword
+        case .type: syntaxType
+        case .string: syntaxString
+        case .number: syntaxNumber
+        case .comment: syntaxComment
+        }
+    }
+
     /// A disabled icon or label: the foreground at about 40%, still visible.
     public static let disabledForeground = fg(0.4)
 

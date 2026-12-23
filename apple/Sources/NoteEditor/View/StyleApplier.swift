@@ -18,9 +18,12 @@ enum StyleApplier {
         to storage: NSTextStorage
     ) {
         storage.beginEditing()
+        let codeTokens = CodeTokenCache()
         for index in lines {
             let revealed = reveal?.contains(index) ?? false
-            style(index, document: document, text: text, revealed: revealed, selection: selection, storage: storage)
+            style(
+                index, document: document, text: text, revealed: revealed, selection: selection,
+                codeTokens: codeTokens, storage: storage)
         }
         storage.endEditing()
     }
@@ -38,11 +41,11 @@ enum StyleApplier {
 
     private static func style(
         _ index: Int, document: MarkdownDocument, text: NSString, revealed: Bool, selection: NSRange,
-        storage: NSTextStorage
+        codeTokens: CodeTokenCache, storage: NSTextStorage
     ) {
         let line = document.lines[index]
         guard line.fullRange.length > 0, NSMaxRange(line.fullRange) <= storage.length else { return }
-        let styling = MarkdownStyler.styling(forLine: index, in: document, text: text)
+        let styling = MarkdownStyler.styling(forLine: index, in: document, text: text, codeTokens: codeTokens)
         let base = LineAppearance.attributes(
             for: line, index: index, revealed: revealed, decoration: styling.decoration)
         storage.setAttributes(base, range: line.fullRange)
@@ -106,6 +109,8 @@ enum StyleApplier {
                 attributes[.linkURL] = url
             case .image:
                 attributes[.foregroundColor] = EditorColors.link
+            case .syntax(let kind):
+                attributes[.foregroundColor] = EditorColors.syntax(kind)
             }
         }
         attributes[.font] = EditorFonts.font(spec)
