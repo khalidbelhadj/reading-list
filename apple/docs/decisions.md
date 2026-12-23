@@ -366,3 +366,26 @@ Hosting centres content that doesn't fit, so the title went above the top of
 the page, where no scrolling reaches. `MacEditorDocument` now takes the height
 SwiftUI reports after layout, and draws the header at the top of a fixed tall
 canvas under the notes, as the iPhone does, so nothing is ever centred.
+
+The notes are always placed at that height straight away, and only their
+drawing glides there (an additive layer animation). Animating the frame itself
+with `animator()` could be dropped by AppKit while the window was first
+appearing, with nothing to put it right: the app opened with the notes on top
+of the link preview. While a page opens nothing glides at all.
+
+## The Mac notes lay out all their text to measure the page
+
+TextKit 2 only estimates the height of text it has not laid out. Laying out
+just the last line and taking its bottom kept the estimate for everything
+above it, so a long note with cards could get a page too short to scroll to
+its end. `MacEditorDocument` lays out the whole note before measuring; text
+already laid out is not laid out again.
+
+## Return in the palette is picked by the panel, not the field
+
+On the Mac a `TextField` can keep an old `onSubmit` closure until its text
+changes. The arrows move the palette's selection without touching the text, so
+Return picked the row that was selected before them. The field now only counts
+submissions and the panel picks in `onChange`, which always sees the current
+rows and selection. Do the same wherever `onSubmit` needs state that changes
+while the text does not.

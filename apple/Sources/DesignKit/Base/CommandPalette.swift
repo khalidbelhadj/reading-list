@@ -87,6 +87,9 @@ public struct PalettePanel: View {
     /// Keyed by mode: each mode's field is a new one, and asking it for
     /// focus must be a change, or the new field never gets it.
     @FocusState private var focusedMode: PaletteMode?
+    /// Return only counts here; the panel picks. The Mac field keeps the `onSubmit` it had when
+    /// its text last changed, so picking there took the row selected before the arrows moved.
+    @State private var submissions = 0
 
     public init(
         query: Binding<String>, mode: PaletteMode, placeholder: String? = nil, sections: [PaletteSection],
@@ -111,7 +114,7 @@ public struct PalettePanel: View {
         let rows = rows
         let current = min(selection, max(0, rows.count - 1))
         VStack(spacing: 8) {
-            queryField(rows: rows, current: current)
+            queryField
             ScrollViewReader { proxy in
                 // The last row fades out at the panel's edge instead of being cut off.
                 FadingScroll(fade: 20) {
@@ -142,6 +145,7 @@ public struct PalettePanel: View {
             default: false
             }
         }
+        .onChange(of: submissions) { if rows.indices.contains(current) { onPick(rows[current].id) } }
         .onKeyPress(.escape) {
             onDismiss()
             return .handled
@@ -169,7 +173,7 @@ public struct PalettePanel: View {
         }
     #endif
 
-    private func queryField(rows: [PaletteRow], current: Int) -> some View {
+    private var queryField: some View {
         HStack(spacing: 8) {
             if let prefix = mode.prefix {
                 Text(prefix)
@@ -204,7 +208,7 @@ public struct PalettePanel: View {
                     }
                 }
             #endif
-            .onSubmit { if rows.indices.contains(current) { onPick(rows[current].id) } }
+            .onSubmit { submissions += 1 }
         }
         .padding(.horizontal, 10)
         .frame(height: Theme.isPhone ? 44 : 32)

@@ -67,6 +67,18 @@
         /// under it follow over the same time instead of jumping to where they end up.
         private static let headerMotion: TimeInterval = 0.42
 
+        /// False while the page opens: an open link preview only reaches its height on the header's
+        /// second layout, and the notes should start out under it, not slide out from on top of it.
+        private var hasOpened = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil, !hasOpened else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.headerMotion) { [weak self] in
+                self?.hasOpened = true
+            }
+        }
+
         private var isRelayoutScheduled = false
 
         @objc private func userEdited() { relayout() }
@@ -96,29 +108,36 @@
             if textView.frame.height != textHeight {
                 textView.setFrameSize(NSSize(width: width, height: textHeight))
             }
-            if textView.frame.origin.y != headerHeight {
-                let origin = NSPoint(x: 0, y: headerHeight)
-                // Only once on screen and placed: the first layout puts the notes straight where they go.
-                if animated, window != nil, textView.frame.origin.y > 0 {
-                    NSAnimationContext.runAnimationGroup { context in
-                        context.duration = Self.headerMotion
-                        context.timingFunction = CAMediaTimingFunction(controlPoints: 0.25, 0.9, 0.3, 1)
-                        textView.animator().setFrameOrigin(origin)
-                    }
-                } else {
-                    textView.setFrameOrigin(origin)
-                }
+            let rise = textView.frame.origin.y - headerHeight
+            if rise != 0 {
+                textView.setFrameOrigin(NSPoint(x: 0, y: headerHeight))
+                if animated, hasOpened { glide(from: rise) }
             }
             let size = NSSize(width: width, height: headerHeight + textView.frame.height)
             if frame.size != size { setFrameSize(size) }
         }
 
-        /// The bottom of the last line, laying it out if needed.
+        /// Shows the notes arriving from `offset` points away. Only the drawing moves: the view is
+        /// already in place, because AppKit can drop an animated frame change while the window is
+        /// first appearing, and that left the notes on top of the link preview.
+        private func glide(from offset: CGFloat) {
+            let motion = CABasicAnimation(keyPath: "position.y")
+            motion.fromValue = offset
+            motion.toValue = 0
+            motion.isAdditive = true
+            motion.duration = Self.headerMotion
+            motion.timingFunction = CAMediaTimingFunction(controlPoints: 0.25, 0.9, 0.3, 1)
+            textView.layer?.add(motion, forKey: nil)
+        }
+
+        /// The bottom of the last line. All the text is laid out first: TextKit 2 only estimates
+        /// what it hasn't laid out, and a short estimate stops the page above the last card.
         private func measuredTextHeight() -> CGFloat {
             guard let manager = textView.textLayoutManager else { return textView.frame.height }
+            manager.ensureLayout(for: manager.documentRange)
             var bottom: CGFloat = 0
             manager.enumerateTextLayoutFragments(
-                from: manager.documentRange.endLocation, options: [.reverse, .ensuresLayout]
+                from: manager.documentRange.endLocation, options: [.reverse]
             ) { fragment in
                 bottom = fragment.layoutFragmentFrame.maxY
                 return false
