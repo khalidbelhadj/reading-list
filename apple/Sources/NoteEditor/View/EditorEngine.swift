@@ -273,6 +273,7 @@ final class EditorEngine {
     func insertLink() {
         if selectedFormula?.isEquation != true { run { InlineCommands.link(in: $0) } }
     }
+    func insertCodeBlock() { run { LinePrefixCommands.codeBlock(in: $0) } }
     func toggleList(_ marker: ListCommands.Marker) { run { ListCommands.toggleList(marker, in: $0) } }
     func makeFlashcard() {
         if run({ CardCommands.make(in: $0) }) { Haptics.cardMade() }

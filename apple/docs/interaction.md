@@ -59,7 +59,7 @@ Modelled on the Claude iPhone app.
   rest the top of the page is plain.
 - The notes editor fills the rest and runs to the bottom edge of the screen;
   only its last line stops above the home indicator. Its keyboard toolbar has bold, italic,
-  list, task, formula, make card and dismiss.
+  code (a menu: inline or a block), list, task, formula, make card and dismiss.
 - Typing in the notes never moves the text around the caret: syntax that
   shows on the caret's line (a bullet's "- ", a block's fences) takes the room
   its drawn form had. Return after a just-typed opening fence (```` ```java ````)

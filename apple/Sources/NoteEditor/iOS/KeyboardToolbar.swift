@@ -2,12 +2,14 @@
     import UIKit
 
     /// Above the keyboard, as in Notes: one glass capsule with bold,
-    /// italic, list, task and card, and a round glass button at the right
+    /// italic, code, list, task, formula and card, and a round glass button at the right
     /// that puts the keyboard away. Clear around them, so the page shows
     /// through instead of a black band. While a formula is open the capsule
     /// holds the LaTeX keys the iPhone keyboard hides two layers down.
     final class KeyboardToolbar: UIView {
         private let height: CGFloat = 44
+        /// Seven tools and the round button fit the narrowest iPhone.
+        private static let toolWidth: CGFloat = 40
         private var writingTools = UIStackView()
         private var mathTools = UIStackView()
 
@@ -30,7 +32,9 @@
                 ("function", "Formula", { engine.toggleFormula() }),
                 ("rectangle.on.rectangle", "Make flashcard", { engine.makeFlashcard() }),
             ]
-            writingTools = UIStackView(arrangedSubviews: actions.map { plainButton($0.0, $0.1, $0.2) })
+            writingTools = UIStackView(
+                arrangedSubviews: actions.map { plainButton($0.0, $0.1, width: Self.toolWidth, $0.2) })
+            writingTools.insertArrangedSubview(codeButton(engine), at: 2)
             let keys: [(String, String, String, Int)] = [
                 ("\\", "Backslash", "\\", 0), ("^", "Superscript", "^{}", 1), ("_", "Subscript", "_{}", 1),
                 ("a/b", "Fraction", "\\frac{}{}", 3), ("√", "Square root", "\\sqrt{}", 1),
@@ -102,15 +106,33 @@
             return button
         }
 
-        private func plainButton(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> UIButton {
+        /// Both kinds of code behind one button: a menu, since the toolbar has no room for two.
+        private func codeButton(_ engine: EditorEngine) -> UIButton {
+            let button = plainButton("chevron.left.forwardslash.chevron.right", "Code", width: Self.toolWidth) {}
+            button.menu = UIMenu(children: [
+                UIAction(title: "Inline code", image: UIImage(systemName: "chevron.left.forwardslash.chevron.right")) {
+                    _ in engine.toggleInline("`")
+                },
+                UIAction(title: "Code block", image: UIImage(systemName: "curlybraces")) { _ in
+                    engine.insertCodeBlock()
+                },
+            ])
+            button.showsMenuAsPrimaryAction = true
+            return button
+        }
+
+        private func plainButton(
+            _ symbol: String, _ label: String, width: CGFloat = 44, _ action: @escaping () -> Void
+        ) -> UIButton {
             var configuration = UIButton.Configuration.plain()
             configuration.image = UIImage(systemName: symbol)
             configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
                 pointSize: 17, weight: .medium)
             configuration.baseForegroundColor = .label
+            configuration.contentInsets = .zero
             let button = UIButton(configuration: configuration, primaryAction: UIAction { _ in action() })
             button.accessibilityLabel = label
-            button.widthAnchor.constraint(equalToConstant: height).isActive = true
+            button.widthAnchor.constraint(equalToConstant: width).isActive = true
             return button
         }
     }

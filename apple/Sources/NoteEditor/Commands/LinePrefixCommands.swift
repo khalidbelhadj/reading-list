@@ -22,15 +22,19 @@ enum LinePrefixCommands {
         return PrefixEditing.edit([change], in: context)
     }
 
-    /// A fenced code block on the caret's line: empty with the caret inside,
-    /// or around the line's text with the caret after it.
+    /// A fenced code block on the caret's or selected lines: empty with the
+    /// caret inside, or around their text with the caret after it.
     static func codeBlock(in context: EditorContext) -> EditorEdit? {
-        let line = context.caretLine
-        guard line.block == nil, line.equation == nil else { return nil }
-        let text = context.substring(line.range).trimmingCharacters(in: .whitespaces)
+        let lines = context.selectedLines.map { context.document.lines[$0] }
+        guard lines.allSatisfy({ $0.block == nil && $0.equation == nil }), let first = lines.first,
+            let last = lines.last
+        else { return nil }
+        let range = NSRange(location: first.range.location, length: NSMaxRange(last.range) - first.range.location)
+        // Several lines may be code already: their indents matter.
+        let text = context.substring(range).trimmingCharacters(in: lines.count == 1 ? .whitespaces : .newlines)
         let replacement = "```\n" + text + "\n```"
-        let caret = line.range.location + 4 + (text as NSString).length
-        return EditorEdit(range: line.range, replacement: replacement, selection: NSRange(location: caret, length: 0))
+        let caret = range.location + 4 + (text as NSString).length
+        return EditorEdit(range: range, replacement: replacement, selection: NSRange(location: caret, length: 0))
     }
 
     /// A rule: in place of a blank line, or after the caret's line, with the
