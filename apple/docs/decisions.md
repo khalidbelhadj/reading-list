@@ -355,3 +355,14 @@ AppKit view over the sidebar's trailing edge: it shows the column-resize
 pointer and moves the enclosing `NSSplitView`'s divider itself, so the
 column's min and max still hold. If it ever finds no split view above it,
 it lets clicks through to the system's divider.
+
+## The Mac item header reports its own height
+
+The header (title, link, preview) is hosted in the notes' scroll view, which
+needs its height to place the notes. Measuring it when `rootView` changed read
+a stale height: `ItemLinkChip` reads the model in its own body and had not
+updated yet, so opening the preview left the header a few hundred points short.
+Hosting centres content that doesn't fit, so the title went above the top of
+the page, where no scrolling reaches. `MacEditorDocument` now takes the height
+SwiftUI reports after layout, and draws the header at the top of a fixed tall
+canvas under the notes, as the iPhone does, so nothing is ever centred.

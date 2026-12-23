@@ -241,7 +241,9 @@ struct ItemView: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // Exactly the column's width, however wide the chips: a wider row measured halfway
+            // through opening would widen the preview, which would then hold the row that wide.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {

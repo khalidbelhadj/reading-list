@@ -10,12 +10,19 @@
     final class MacEditorDocument: NSView {
         let textView: NoteTextView
         private let header: NSHostingController<AnyView>
+        /// The header is drawn at the top of a view taller than it ever gets, which lies under the
+        /// notes: one sized to it would be too short for a frame as the link preview opens, and
+        /// hosting centres what doesn't fit, so the title sank and rose again.
+        private static let headerCanvasHeight: CGFloat = 4000
+        /// The header's height as SwiftUI last laid it out; nil until it first reports one.
+        private var headerHeight: CGFloat?
 
         init(textView: NoteTextView, header: AnyView) {
             self.textView = textView
-            self.header = NSHostingController(rootView: header)
+            self.header = NSHostingController(rootView: AnyView(EmptyView()))
             self.header.sizingOptions = []
             super.init(frame: .zero)
+            setHeader(header)
             addSubview(self.header.view)
             addSubview(textView)
             // The document sizes the text view itself: TextKit 2 only sizes it to
@@ -39,9 +46,21 @@
 
         override var isFlipped: Bool { true }
 
+        /// The header reports its height once laid out. Measuring it here instead read a stale one:
+        /// views inside that observe the model themselves have not updated yet.
         func setHeader(_ rootView: AnyView) {
-            header.rootView = rootView
-            relayout(animated: true)
+            header.rootView = AnyView(
+                rootView
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: { [weak self] height in
+                        guard let self else { return }
+                        // Whole points: a view's origin is rounded, so a fraction never compares equal.
+                        headerHeight = height.rounded(.up)
+                        relayout(animated: !inLiveResize)
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top))
         }
 
         /// The header animates its own height change (the link preview opening); the notes
@@ -66,8 +85,10 @@
         func relayout(animated: Bool = false) {
             guard let clip = enclosingScrollView?.contentView else { return }
             let width = clip.bounds.width
-            let headerHeight = header.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
-            header.view.frame = NSRect(x: 0, y: 0, width: width, height: headerHeight)
+            let headerHeight =
+                headerHeight ?? header.sizeThatFits(in: CGSize(width: width, height: 0)).height
+            let canvas = NSRect(x: 0, y: 0, width: width, height: Self.headerCanvasHeight)
+            if header.view.frame != canvas { header.view.frame = canvas }
             if textView.frame.width != width {
                 textView.setFrameSize(NSSize(width: width, height: textView.frame.height))
             }
