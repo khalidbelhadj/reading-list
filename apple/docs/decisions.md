@@ -207,7 +207,6 @@ next pull.
   picking one opens the item and scrolls the editor to the first match
   (`EditorReveal`, `NoteReveal`).
 
-
 ## Backslash escapes are hidden like other markers
 
 Notes written by the web editor escape punctuation (`\~50PB`, `\*`). The
@@ -389,3 +388,21 @@ Return picked the row that was selected before them. The field now only counts
 submissions and the panel picks in `onChange`, which always sees the current
 rows and selection. Do the same wherever `onSubmit` needs state that changes
 while the text does not.
+
+## Code is highlighted by our own small tokenizer
+
+Fenced code in the notes editor and in read-only markdown is coloured by
+`CodeHighlighter` (DesignKit): one left-to-right pass that finds comments,
+strings, character literals, numbers and words, with a table per language
+(`CodeLanguages.swift`) for keywords, built-in types and comment and string
+syntax. It covers the languages the web app highlighted, plus Swift and
+LaTeX (`$$` math blocks in read-only markdown are highlighted as LaTeX).
+We chose this over Highlightr/HighlightSwift (highlight.js in
+JavaScriptCore: about 1 MB of JS, slow to start, and asynchronous, which
+doesn't fit a styling pass that runs on every keystroke) and over
+tree-sitter (a compiled grammar per language, heavy for notes' snippets).
+The cost is that it reads words, not grammar: a function name isn't told
+apart from a variable. The editor tokenizes each code block whole, once per
+restyle pass (`CodeTokenCache`), because comments and strings can span
+lines; a 1,000-line block takes about 4 ms in a release build. Tokens set
+only the colour, never the font, so highlighting can't move the text.

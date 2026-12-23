@@ -138,6 +138,34 @@ struct StylerTests {
         #expect(parts.allSatisfy { $0?.container == .code })
     }
 
+    @Test func codeLinesGetSyntaxRuns() {
+        let text = "```swift\nlet x = 1 // one\n```"
+        #expect(runs(text, .syntax(.keyword), line: 1) == ["let"])
+        #expect(runs(text, .syntax(.number), line: 1) == ["1"])
+        #expect(runs(text, .syntax(.comment), line: 1) == ["// one"])
+    }
+
+    @Test func aCommentOpenedOnOneLineColoursTheNext() {
+        let text = "```c\nint a; /* start\nstill comment */ int b;\n```"
+        #expect(runs(text, .syntax(.comment), line: 2) == ["still comment */"])
+        #expect(runs(text, .syntax(.type), line: 2) == ["int"])
+    }
+
+    @Test func codeWithoutAKnownLanguageIsPlain() {
+        #expect(styling("```\nlet x = 1\n```", line: 1).runs.isEmpty)
+        #expect(styling("```klingon\nlet x = 1\n```", line: 1).runs.isEmpty)
+    }
+
+    @Test func codeInsideACardIsHighlighted() {
+        let text = "```card id=aaaaaaaa\nq\n````python\ndef f(): pass\n````\n---\na\n```"
+        #expect(runs(text, .syntax(.keyword), line: 3) == ["def", "pass"])
+    }
+
+    @Test func anUnclosedCodeBlockIsHighlightedToTheEnd() {
+        let text = "```go\nfunc main() {}"
+        #expect(runs(text, .syntax(.keyword), line: 1) == ["func"])
+    }
+
     @Test func ruleIsHiddenOffLine() {
         let result = styling("---")
         #expect(result.decoration?.glyph == .rule)

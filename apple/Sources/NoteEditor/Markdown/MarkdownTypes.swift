@@ -1,4 +1,5 @@
 import CoreGraphics
+import DesignKit
 import Foundation
 
 /// What a line of markdown is, block-wise. Inline styling (bold, links)
@@ -54,6 +55,8 @@ struct MarkdownLine {
 enum InlineStyle: Equatable {
     case bold, italic, strike, code, image
     case link(String)
+    /// A token in a code block: sets only the colour.
+    case syntax(CodeTokenKind)
 }
 
 struct StyledRun: Equatable {
