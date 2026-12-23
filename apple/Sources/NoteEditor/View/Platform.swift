@@ -37,6 +37,7 @@ enum EditorColors {
     static var codeSurface: PlatformColor { PlatformColor(Theme.muted) }
     static var inlineCode: PlatformColor { PlatformColor(Theme.muted) }
     static var selection: PlatformColor { PlatformColor(Theme.selection) }
+    static func syntax(_ kind: CodeTokenKind) -> PlatformColor { PlatformColor(Theme.syntax(kind)) }
 
     static func cgColor(_ color: PlatformColor) -> CGColor {
         #if os(macOS)

@@ -9,7 +9,7 @@ import SwiftUI
 /// (caret just after a hidden bullet marker), `editor:fence` (a fence just typed),
 /// `editor:empty` (an empty note, focused), `editor:slash` (the `/` menu on a
 /// new line), `editor:slash-filter` (`/he` typed), `editor:slash-card` (`/card`
-/// picked).
+/// picked), `editor:code` (code blocks in several languages).
 public struct NoteEditorPlayground: View {
     @State private var text: String
     private let script: EditorScript?
@@ -22,7 +22,8 @@ public struct NoteEditorPlayground: View {
                 ? Self.shortSample + "\n\n```java"
                 : ["card-made", "card-empty"].contains(variant)
                     ? Self.shortSample
-                    : variant?.hasPrefix("slash") == true ? Self.shortSample + "\n\n" : Self.sample
+                    : variant?.hasPrefix("slash") == true
+                        ? Self.shortSample + "\n\n" : variant == "code" ? Self.codeSample : Self.sample
         let source = sample as NSString
         _text = State(initialValue: sample)
         switch variant {
@@ -81,6 +82,61 @@ public struct NoteEditorPlayground: View {
 
         - one
         - two
+        """
+
+    static let codeSample = """
+        # Code
+
+        ```swift
+        /// Opens the item, or a new note when there is none.
+        @MainActor func open(_ id: String?) async throws -> Item {
+            guard let id else { return try await library.create(title: "Untitled", count: 0x1F) }
+            return items[id] ?? Item(id: id, starred: false) // a placeholder
+        }
+        ```
+
+        ```python
+        @dataclass
+        class Card:
+            front: str
+            interval: float = 2.5  # days
+
+            def due(self, now: int) -> bool:
+                return self.interval * 86_400 < now and f"{self.front}" != ''
+        ```
+
+        ```rust
+        fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+            /* nested /* comments */ work */
+            if x.len() > y.len() { x } else { y }
+        }
+        ```
+
+        ```sql
+        SELECT id, title FROM items
+        WHERE starred = true AND created_at > now() - interval '7 days' -- this week
+        ORDER BY created_at DESC LIMIT 20;
+        ```
+
+        ```ts
+        export const due = (cards: Card[], now = Date.now()): Card[] =>
+          cards.filter((card) => card.dueAt <= now && `${card.id}`.length > 0);
+        ```
+
+        ```latex
+        % Bayes' rule, the normalising sum written out
+        \\begin{align*}
+          P(A \\mid B) &= \\frac{P(B \\mid A)\\,P(A)}{\\sum_{i=1}^{n} P(B \\mid A_i)\\,P(A_i)} \\\\
+          \\text{with } 0.5 &\\leq \\alpha
+        \\end{align*}
+        ```
+
+        ```bash
+        # Build and install the Mac app
+        cd apple && scripts/release-mac.sh --clean "$HOME/Applications" || exit 1
+        ```
+
+        Plain paragraph at the end.
         """
 
     static let sample = """
