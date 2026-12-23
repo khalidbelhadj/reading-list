@@ -99,23 +99,12 @@ struct ItemView: View {
             }
         }
         #if os(macOS)
-            .toolbar {
-                // The small title, on the left where every page's title sits (a centred one
-                // overflowed into "»"), arrives with the bar's glass.
-                // In a review's notes the review's own bar has it.
-                if cardAnchor == nil {
-                    ToolbarItem(placement: .navigation) {
-                        compactTitle(item)
-                        .frame(maxWidth: 640, alignment: .leading)
-                        // Clear of the sidebar's edge, where every page's title starts.
-                        .padding(.leading, 12)
-                        .opacity(isBarShown ? 1 : 0)
-                        .offset(y: isBarShown ? 0 : 6)
-                        .allowsHitTesting(false)
-                    }
-                    .sharedBackgroundVisibility(.hidden)
-                }
-            }
+            // The small title is the window's own, as on every page: it shortens to fit. A toolbar
+            // item never does, and a wide one sent the buttons beside it into the system's "»" menu.
+            // In a review's notes the review's own bar has it.
+            .navigationTitle(
+                isBarShown && cardAnchor == nil ? (title.isEmpty ? item.displayTitle : title) : ""
+            )
             // Clear until the large title reaches the window's top: the title scrolls up
             // through the bar as text, then the glass and the small title take over together.
             .toolbarBackgroundVisibility(isBarShown ? .visible : .hidden, for: .windowToolbar)
@@ -199,7 +188,7 @@ struct ItemView: View {
     private func compactTitle(_ item: Item) -> some View {
         HStack(spacing: 8) {
             if item.domain != nil {
-                Favicon(url: item.url, storedFaviconURL: item.faviconUrl, size: Theme.isPhone ? 20 : 14)
+                Favicon(url: item.url, storedFaviconURL: item.faviconUrl, size: 20)
             }
             Text(title.isEmpty ? item.displayTitle : title)
                 .textStyle(.body, .semibold)

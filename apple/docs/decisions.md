@@ -289,6 +289,12 @@ scrolled under it, blurred the large title behind a bar that had no title
 of its own, which read as a mistake. The large title scrolls up through the
 clear bar as plain text instead.
 
+The small title is the window's own (`navigationTitle`), without the favicon.
+It used to be a toolbar item with one, but a toolbar item never shortens to
+fit: in a narrow window it pushed the item menu into the system's "»" button,
+even while the title was still invisible. Capping its width from the page's
+did not help, since the toolbar kept the old size when the window shrank.
+
 ## Dark mode's blue is deeper than the web's
 
 The web pairs a pale dark-mode blue (oklch 0.76 0.11 260) with near-black
