@@ -17,6 +17,7 @@
         @State private var anchor = NoteCardAnchor()
         @State private var card = CardPassage()
         @State private var isOpen = false
+        @State private var titleWidth: CGFloat = 120
         @State private var hidesPill = false
         /// What lies under the notes themselves ("Linked from"), which the pill stays clear of.
         @State private var pillGap: CGFloat = 0
@@ -45,12 +46,27 @@
             // The system's glass comes and goes at once, and stalled the motion for three frames. The
             // notes bring a soft edge of their own (`ItemView`), which fades with them.
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-            .toolbar { MacReviewBar(model: model, review: review, surroundings: card.surroundings) }
+            .onGeometryChange(for: CGFloat.self) {
+                Self.titleWidth(in: $0.frame(in: .global))
+            } action: {
+                titleWidth = $0
+            }
+            .toolbar {
+                MacReviewBar(
+                    model: model, review: review, surroundings: card.surroundings, titleWidth: titleWidth)
+            }
             .onAppear(perform: arrive)
             .onChange(of: review.notes) { before, notes in
                 guard let notes else { return reset() }
                 if notes.isClosing { Task { await close(notes) } } else if before == nil { Task { await open(notes) } }
             }
+        }
+
+        /// What the title bar's buttons leave for a title, the window's own too when the sidebar is
+        /// closed. In steps, so that resizing the window does not remake it all the way.
+        private static func titleWidth(in page: CGRect) -> CGFloat {
+            let room = page.width - (page.minX < 1 ? 510 : 280)
+            return min(max((room / 20).rounded(.down) * 20, 120), 640)
         }
 
         /// Back from another page, with the notes left open: no passage, they are just there.

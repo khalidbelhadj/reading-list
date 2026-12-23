@@ -11,12 +11,16 @@
         let review: ReviewModel
         /// 1 around the card, 0 in its notes.
         let surroundings: Double
+        /// The room for a title.
+        let titleWidth: CGFloat
 
         var body: some ToolbarContent {
             ToolbarItem(placement: .navigation) {
                 ZStack(alignment: .leading) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(review.title).textStyle(.body, .semibold).foregroundStyle(Theme.foreground)
+                        Text(review.title).textStyle(
+                            .body, .semibold
+                        ).foregroundStyle(Theme.foreground)
                         Text(review.countLine)
                             .textStyle(.micro).monospacedDigit().foregroundStyle(Theme.mutedForeground)
                     }
@@ -34,7 +38,11 @@
                     }
                 }
                 .lineLimit(1)
-                .frame(maxWidth: 640, alignment: .leading)
+                // A toolbar item never shortens to fit, and a wide one sends the buttons beside it into
+                // the system's "»" menu. It is only measured when it is made, so a new width is a new
+                // title.
+                .frame(maxWidth: titleWidth, alignment: .leading)
+                .id(titleWidth)
                 .padding(.leading, 12)
                 .allowsHitTesting(false)
             }

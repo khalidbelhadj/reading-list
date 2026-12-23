@@ -496,6 +496,9 @@ picture, fade out.
 - The title bar's items stay put and hand over by opacity (`MacReviewBar`),
   and the bar has no system glass in review: swapping items blinked, and
   changing `toolbarBackgroundVisibility` mid-way stalled for three frames.
+- The bar's title is a toolbar item so that it can fade, and those never
+  shorten to fit: `MacReviewPage` works out its room and a new width remakes
+  it. Without that a long title made Undo and End vanish in a narrow window.
 - A card near either end of the notes can't scroll all the way; the card
   glides the difference instead.
 - Judge changes here from a 60 fps recording of `-screen review:return`, not

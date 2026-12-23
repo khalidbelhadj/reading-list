@@ -221,7 +221,8 @@ you:
 - Review is a page like the others: "Reviewing due cards" (or new cards, or
   the item's title) in the title bar with a faint "n left" under it, and
   Undo and End on the right. Under the card, Skip, Reveal (Hide once
-  the answer shows), Edit and Notes sit side by side. A short card sits in the middle of the
+  the answer shows), Edit and Notes sit side by side. The
+  ratings under them are one group, from red to green. A short card sits in the middle of the
   page; a long one starts at its top and scrolls between the bar and the
   ratings, fading at an edge while more lies beyond it. They and the
   ratings never move.

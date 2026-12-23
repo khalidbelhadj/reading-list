@@ -13,7 +13,7 @@ struct PageWindow: View {
 
     var body: some View {
         RootView(model: model) { MacShell(model: model) }
-            .frame(minWidth: 560, minHeight: 420)
+            .frame(minWidth: 640, minHeight: 420)
             .mainWindowLook(model)
     }
 }

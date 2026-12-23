@@ -4,8 +4,8 @@
 
     /// The controls anchored to the bottom of the Mac review pane, as the web
     /// app has them: Skip, Reveal (Hide once the answer shows), Edit and Notes side by side,
-    /// and after the reveal the four ratings as small ghost buttons with their
-    /// keys.
+    /// and after the reveal the four ratings as one group, red to green, with
+    /// their keys.
     struct MacReviewControls: View {
         let isRevealed: Bool
         let canSkip: Bool
@@ -16,7 +16,7 @@
         let onShowNotes: () -> Void
 
         var body: some View {
-            VStack(spacing: 4) {
+            VStack(spacing: 10) {
                 HStack(spacing: 2) {
                     Button(action: onSkip) {
                         Text("Skip")
@@ -26,7 +26,7 @@
                     .tooltip("Set this card aside for now")
                     Button(action: onToggleReveal) {
                         // As wide as the longer word, so nothing shifts when it changes.
-                        ZStack {
+                        ZStack(alignment: .trailing) {
                             Text("Reveal").opacity(isRevealed ? 0 : 1)
                             Text("Hide").opacity(isRevealed ? 1 : 0)
                         }
@@ -49,15 +49,19 @@
                 }
                 .buttonStyle(.kit(.ghost, .sm))
                 .foregroundStyle(Theme.mutedForeground)
-                HStack(spacing: 2) {
+                ButtonGroup {
                     ForEach(DesignKit.Rating.allCases, id: \.self) { rating in
                         Button {
                             onRate(rating)
                         } label: {
-                            Text(rating.label)
-                            Kbd(rating.key)
+                            HStack(spacing: 6) {
+                                Text(rating.label).foregroundStyle(Theme.foreground)
+                                Text(rating.key).textStyle(.small, .medium).foregroundStyle(rating.tint)
+                            }
+                            .frame(width: 64)
                         }
-                        .buttonStyle(.kit(.ghost, .sm))
+                        .buttonStyle(.kit(.ghost, .md))
+                        .background(rating.tint.opacity(0.18))
                     }
                 }
                 // Keeps its height before the reveal so the page does not jump.
