@@ -4,6 +4,7 @@ import {
   openItem,
   readCache,
   saveItem,
+  updateItem,
   writeCache,
 } from "./api.js";
 
@@ -127,9 +128,16 @@ const performSave = async (payload, { tabId, silent = false } = {}) => {
 
   try {
     const result = await saveItem(payload);
+    // An item that was already there comes back without its read and favorite
+    // state, so look it up.
     const item = result.ok
-      ? { id: result.itemId, title: result.title }
-      : result.duplicate;
+      ? {
+          id: result.itemId,
+          title: result.title,
+          read: false,
+          starred: false,
+        }
+      : ((await lookupItem(payload.url)).item ?? result.duplicate);
     await writeCache(payload.url, item);
     setBadge(tabId, true);
 
@@ -154,7 +162,7 @@ const performSave = async (payload, { tabId, silent = false } = {}) => {
     } else {
       notify("Couldn't save", "Something went wrong. Try again.");
     }
-    return { ok: false };
+    return { ok: false, code: err?.code };
   }
 };
 
@@ -166,6 +174,31 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     sendResponse,
     () => sendResponse({ ok: false }),
   );
+  return true; // keep the channel open for the async response
+});
+
+// Read and favorite, toggled in the popup. One at a time, so quick clicks reach
+// the server in the order they were made.
+let lastUpdate = Promise.resolve();
+
+const performUpdate = async ({ url, itemId, fields }) => {
+  try {
+    await updateItem(itemId, fields);
+    const cached = await readCache(url);
+    if (cached?.item?.id === itemId) {
+      await writeCache(url, { ...cached.item, ...fields });
+    }
+    return { ok: true };
+  } catch {
+    notify("Couldn't update that item", "Check your connection and try again.");
+    return { ok: false };
+  }
+};
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "update") return undefined;
+  lastUpdate = lastUpdate.then(() => performUpdate(message));
+  lastUpdate.then(sendResponse);
   return true; // keep the channel open for the async response
 });
 
@@ -183,6 +216,171 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   await performSave(payload, {
     tabId: info.menuItemId === MENU_LINK ? undefined : tab?.id,
   });
+});
+
+// --- reading aloud ---------------------------------------------------------
+// --- saying formulas ---------------------------------------------------------
+// The helper runs Claude Code on this Mac (helper/install.sh). Answers are kept,
+// so hearing an article again asks nothing.
+const MATH_HELPER = "com.readinglist.math";
+
+const mathKey = async (model, paragraph) => {
+  const bytes = new TextEncoder().encode(JSON.stringify(paragraph));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const hash = [...digest].map((byte) => byte.toString(16).padStart(2, "0"));
+  return `math:${model}:${hash.join("")}`;
+};
+
+const askMathHelper = async (request) => {
+  try {
+    const reply = await chrome.runtime.sendNativeMessage(MATH_HELPER, request);
+    if (!reply?.error) return reply;
+    console.warn("Couldn't say formulas:", reply.error);
+    return { code: "failed" };
+  } catch (error) {
+    const isMissing = /not found|forbidden/i.test(error.message);
+    return { code: isMissing ? "not-installed" : "failed" };
+  }
+};
+
+const sayMath = async ({ model, paragraphs }) => {
+  const keys = await Promise.all(
+    paragraphs.map((paragraph) => mathKey(model, paragraph)),
+  );
+  const kept = await chrome.storage.local.get(keys);
+  const missing = keys.flatMap((key, index) => (kept[key] ? [] : [index]));
+  if (missing.length > 0) {
+    const reply = await askMathHelper({
+      model,
+      paragraphs: missing.map((index) => paragraphs[index]),
+    });
+    if (reply.code) return reply;
+    const fresh = {};
+    missing.forEach((index, at) => {
+      kept[keys[index]] = reply.words[at];
+      // Ask again another time about any it skipped.
+      if (!reply.words[at].includes(null)) fresh[keys[index]] = reply.words[at];
+    });
+    await chrome.storage.local.set(fresh);
+  }
+  return { words: keys.map((key) => kept[key]) };
+};
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const answers = {
+    "say-math": () => sayMath(message),
+    "check-math": () => askMathHelper({ isCheck: true }),
+  };
+  if (!Object.hasOwn(answers, message?.type)) return undefined;
+  answers[message.type]().then(sendResponse, () => sendResponse({ code: "failed" }));
+  return true; // keep the channel open for the async response
+});
+
+// The player in the page decides what to say. English goes to the natural voice,
+// a model in an offscreen document (voice/). Other languages, and machines
+// without a usable GPU, get the Mac's own voices, spoken from here. A page can't
+// use its own speechSynthesis, because that needs a click on the page first and
+// the click was in the popup.
+
+// The model is far slower than speech without a GPU.
+const hasGpu = async () => {
+  try {
+    return !!(await navigator.gpu?.requestAdapter());
+  } catch {
+    return false;
+  }
+};
+
+// Two calls at once must not both create the document; Chrome allows one.
+let opening = null;
+const openNaturalVoice = async () => {
+  if (!(await hasGpu())) return false;
+  if (await chrome.offscreen.hasDocument()) return true;
+  opening ??= chrome.offscreen
+    .createDocument({
+      url: "voice/voice.html",
+      reasons: ["WORKERS"],
+      justification: "Runs the speech model that reads pages aloud",
+    })
+    .finally(() => {
+      opening = null;
+    });
+  await opening;
+  return true;
+};
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "voice-idle") {
+    chrome.offscreen.closeDocument().catch(() => {});
+    return undefined;
+  }
+  if (message?.type !== "voice-open") return undefined;
+  openNaturalVoice().then(sendResponse, () => sendResponse(false));
+  return true; // keep the channel open for the async response
+});
+
+// --- the Mac's voices
+//
+// The port whose player holds the voice. Unset after the worker restarts.
+let speakingPort = null;
+
+const speakFor = (port, { id, text, from, rate, voice, lang }) => {
+  const report = (event, charIndex = 0) => {
+    try {
+      port.postMessage({
+        type: "speech",
+        id,
+        event,
+        charIndex: from + charIndex,
+      });
+    } catch {
+      // The page went away mid-sentence; onDisconnect stops the voice.
+    }
+  };
+  speakingPort = port;
+  chrome.tts
+    .speak(text.slice(from), {
+      rate,
+      ...(voice ? { voiceName: voice } : { lang }),
+      onEvent: (event) => report(event.type, event.charIndex),
+    })
+    .catch(() => report("error"));
+};
+
+const stopSpeakingFor = (port) => {
+  // Another tab may have taken the voice since; leave that one talking.
+  if (speakingPort && speakingPort !== port) return;
+  speakingPort = null;
+  chrome.tts.stop();
+};
+
+// The Mac's own voices load after the first request, which returns only the
+// online ones. Wait for them, so the first listen doesn't go to a server.
+const VOICE_ATTEMPTS = 15;
+const VOICE_RETRY_MS = 200;
+const loadVoices = async () => {
+  let voices = [];
+  for (let attempt = 0; attempt < VOICE_ATTEMPTS; attempt += 1) {
+    voices = await chrome.tts.getVoices();
+    if (voices.some((voice) => !voice.remote)) break;
+    await new Promise((resolve) => setTimeout(resolve, VOICE_RETRY_MS));
+  }
+  return voices;
+};
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "mac-voice") return;
+  port.onMessage.addListener((message) => {
+    if (message.type === "speak") speakFor(port, message);
+    if (message.type === "stop") stopSpeakingFor(port);
+  });
+  port.onDisconnect.addListener(() => stopSpeakingFor(port));
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "voices") return undefined;
+  loadVoices().then(sendResponse, () => sendResponse([]));
+  return true; // keep the channel open for the async response
 });
 
 // Save without opening the popup at all — the fastest path there is.

@@ -1,0 +1,13 @@
+/* Highlights drawn on the page itself. They tint text without touching the DOM,
+   and stay translucent so they work on light and dark sites. */
+::highlight(reading-list-sentence) {
+  background-color: rgb(26 115 232 / 0.16);
+}
+
+::highlight(reading-list-word) {
+  background-color: rgb(26 115 232 / 0.34);
+}
+
+::highlight(reading-list-hover) {
+  background-color: rgb(128 128 128 / 0.18);
+}
