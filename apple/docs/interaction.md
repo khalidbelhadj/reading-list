@@ -59,7 +59,7 @@ Modelled on the Claude iPhone app.
   rest the top of the page is plain.
 - The notes editor fills the rest and runs to the bottom edge of the screen;
   only its last line stops above the home indicator. Its keyboard toolbar has bold, italic,
-  list, task, make card and dismiss.
+  code (a menu: inline or a block), list, task, formula, make card and dismiss.
 - Typing in the notes never moves the text around the caret: syntax that
   shows on the caret's line (a bullet's "- ", a block's fences) takes the room
   its drawn form had. Return after a just-typed opening fence (```` ```java ````)
@@ -258,7 +258,7 @@ does).
 ### Slash menu in the notes
 
 Typing `/` at the start of a line or after a space opens a menu of what the
-notes can hold under the slash: headings, lists, quote, code block,
+notes can hold under the slash: headings, lists, quote, code block, equation,
 divider, flashcard (with a fresh id, caret in the front), and the inline
 styles with their shortcuts. Letters after the slash filter it (titles,
 then other names such as `todo`, `hr`, `card`); ↑ ↓ (or ⌃P ⌃N) move,
@@ -266,6 +266,35 @@ Return or Tab picks, Escape or a space closes it and leaves the text as
 typed. Picking replaces the `/query` with the command as one undo step.
 Inside a card the block commands that would break it (card, code, divider)
 are left out; inside code the menu never opens.
+
+### Math in the notes (both)
+
+LaTeX between dollars shows typeset: `$x^2$` in a line, or an equation of its
+own between lines of `$$`.
+
+- The caret passes a formula or equation as one character and never opens it
+  by passing. On the Mac, ← and → select it on the way, and the next press moves on.
+- **To open one:** click or tap it, press Return while it is selected, or ⌘⇧E
+  beside it. Its LaTeX shows with the live result under it. An equation is
+  written in what looks like a code block, with the result below it on the
+  page, as part of the note.
+- **To leave:** Escape, ⌘⇧E, or move the caret out. In a line, Return and the
+  closing `$` also finish it. In an equation Return is a new line.
+- **To write one:** type it, or ⌘⇧E (Formula) and `/equation`. `$$` and Return
+  makes an equation. The result shows from the first `$`, before it is closed.
+  ⌘⇧E on selected text makes it a formula.
+- LaTeX that can't be read keeps its source showing. While writing, the last
+  result stays, dimmed, with what is wrong.
+- Backspace beside a formula selects it; a second press deletes it.
+  Deleting by word stops at a formula instead of cutting into it. Typing or
+  pasting on selected math never replaces it: it goes after a formula, and on
+  a line under an equation.
+- ↑ or ← on an equation that starts the note adds a line above it (Mac).
+- On the iPhone the keyboard toolbar turns into LaTeX keys while a formula is
+  open (backslash, super and subscript, fraction, root, next part, done), and
+  autocorrection is off.
+- Tab (next part on the iPhone) goes to the next braces, so from a fraction's
+  top to its bottom, then to the end, then out.
 
 ### Commands
 

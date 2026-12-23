@@ -1,3 +1,4 @@
+import DesignKit
 import Foundation
 
 /// Finds bold, italic, strikethrough, code, links and images inside one
@@ -6,12 +7,14 @@ import Foundation
 struct InlineParser {
     private let chars: [UInt16]
     private let base: Int
+    private let openInline: NSRange?
     private(set) var runs: [StyledRun] = []
     private(set) var markers: [Marker] = []
 
-    init(line: [UInt16], base: Int) {
+    init(line: [UInt16], base: Int, openInline: NSRange? = nil) {
         chars = line
         self.base = base
+        self.openInline = openInline
     }
 
     mutating func parse(from start: Int, to end: Int) {
@@ -27,6 +30,7 @@ struct InlineParser {
                 }
                 index += 2
             case Ch.backtick: index = codeSpan(at: index, end: end)
+            case Ch.dollar: index = math(at: index, end: end)
             case Ch.bang where index + 1 < end && chars[index + 1] == Ch.openBracket:
                 index = link(at: index, end: end, isImage: true)
             case Ch.openBracket: index = link(at: index, end: end, isImage: false)
@@ -67,6 +71,27 @@ struct InlineParser {
             }
         }
         return index + ticks
+    }
+
+    /// The formula that opens here. The one being edited is math as it stands, readable or not.
+    private func formula(at index: Int, end: Int) -> MathScanner.Inline? {
+        if let openInline, openInline.location == base + index, index + openInline.length <= end {
+            let close = index + openInline.length
+            let width = openInline.length >= 4 && chars[index + 1] == Ch.dollar ? 2 : 1
+            return MathScanner.Inline(range: index..<close, content: (index + width)..<(close - width))
+        }
+        return MathScanner.inline(in: chars, at: index, end: end)
+    }
+
+    private mutating func math(at index: Int, end: Int) -> Int {
+        guard let found = formula(at: index, end: end) else {
+            return index + runLength(at: index, of: Ch.dollar, end: end)
+        }
+        markers.append(Marker(range: range(index, found.content.lowerBound), mode: .fadeAlways))
+        markers.append(Marker(range: range(found.content.upperBound, found.range.upperBound), mode: .fadeAlways))
+        let latex = String(decoding: chars[found.content], as: UTF16.self)
+        runs.append(StyledRun(range: range(index, found.range.upperBound), style: .math(latex)))
+        return found.range.upperBound
     }
 
     private mutating func emphasis(at index: Int, end: Int) -> Int {
@@ -118,6 +143,8 @@ struct InlineParser {
                 index += 2
             } else if current == Ch.backtick {
                 index += runLength(at: index, of: Ch.backtick, end: end)
+            } else if current == Ch.dollar, let found = formula(at: index, end: end) {
+                index = found.range.upperBound
             } else if current == unit {
                 let length = runLength(at: index, of: unit, end: end)
                 if length >= count, index > start, !Ch.isSpace(chars[index - 1]),

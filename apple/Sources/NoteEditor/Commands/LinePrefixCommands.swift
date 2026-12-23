@@ -9,7 +9,9 @@ enum LinePrefixCommands {
     static func set(_ prefix: String, in context: EditorContext) -> EditorEdit? {
         let line = context.caretLine
         switch line.kind {
-        case .cardOpen, .cardSeparator, .cardClose, .codeFence, .codeBody: return nil
+        case .cardOpen, .cardSeparator, .cardClose, .codeFence, .codeBody, .equationFence, .equationBody,
+            .equationLine:
+            return nil
         default: break
         }
         let indent = leadingSpaces(of: line, in: context)
@@ -20,22 +22,26 @@ enum LinePrefixCommands {
         return PrefixEditing.edit([change], in: context)
     }
 
-    /// A fenced code block on the caret's line: empty with the caret inside,
-    /// or around the line's text with the caret after it.
+    /// A fenced code block on the caret's or selected lines: empty with the
+    /// caret inside, or around their text with the caret after it.
     static func codeBlock(in context: EditorContext) -> EditorEdit? {
-        let line = context.caretLine
-        guard line.block == nil else { return nil }
-        let text = context.substring(line.range).trimmingCharacters(in: .whitespaces)
+        let lines = context.selectedLines.map { context.document.lines[$0] }
+        guard lines.allSatisfy({ $0.block == nil && $0.equation == nil }), let first = lines.first,
+            let last = lines.last
+        else { return nil }
+        let range = NSRange(location: first.range.location, length: NSMaxRange(last.range) - first.range.location)
+        // Several lines may be code already: their indents matter.
+        let text = context.substring(range).trimmingCharacters(in: lines.count == 1 ? .whitespaces : .newlines)
         let replacement = "```\n" + text + "\n```"
-        let caret = line.range.location + 4 + (text as NSString).length
-        return EditorEdit(range: line.range, replacement: replacement, selection: NSRange(location: caret, length: 0))
+        let caret = range.location + 4 + (text as NSString).length
+        return EditorEdit(range: range, replacement: replacement, selection: NSRange(location: caret, length: 0))
     }
 
     /// A rule: in place of a blank line, or after the caret's line, with the
     /// caret on a fresh line below it.
     static func divider(in context: EditorContext) -> EditorEdit? {
         let line = context.caretLine
-        guard line.block == nil else { return nil }
+        guard line.block == nil, line.equation == nil else { return nil }
         if line.kind == .blank {
             return .replacing(line.range, with: "---\n")
         }

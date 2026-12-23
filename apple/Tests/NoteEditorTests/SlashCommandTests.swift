@@ -112,6 +112,19 @@ struct SlashCommandTests {
 
     @Test func codeBlockOnABlankLine() { #expect(slash(.codeBlock, "a\n/code|") == "a\n```\n|\n```") }
 
+    @Test func bothKindsOfCodeAreOffered() {
+        let commands = SlashCommands.matches("code", inCard: false).map(\.command)
+        #expect(commands.prefix(2) == [.codeBlock, .inlineCode])
+    }
+
+    @Test func codeBlockAroundTheSelectedLines() throws {
+        let context = EditorContext(text: "a\nif x {\n  y\n}\nb", selection: NSRange(location: 3, length: 11))
+        let edit = try #require(LinePrefixCommands.codeBlock(in: context))
+        #expect(
+            context.text.replacingCharacters(in: edit.range, with: edit.replacement)
+                == "a\n```\nif x {\n  y\n}\n```\nb")
+    }
+
     @Test func dividerOnABlankLine() { #expect(slash(.divider, "a\n\n/hr|\nb") == "a\n\n---\n|\nb") }
 
     @Test func emptyCardOnABlankLine() {

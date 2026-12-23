@@ -42,6 +42,8 @@ public enum MarkdownParser {
             }
         }
         let lines = text.components(separatedBy: "\n")
+        let mathLines = MathScanner.classify(lines: lines.map { Array($0.utf16) })
+        let isBalanced = MathScanner.isBalanced(mathLines)
         var index = 0
         while index < lines.count {
             let trimmed = lines[index].trimmingCharacters(in: .whitespaces)
@@ -50,11 +52,14 @@ public enum MarkdownParser {
                 let (body, next) = collect(lines, from: index + 1) { fence.closes($0) }
                 blocks.append(fence.block(body: body))
                 index = next
-            } else if trimmed == "$$" {
+            } else if let end = MathScanner.closingFence(after: index, in: mathLines, isBalanced: isBalanced) {
                 flush()
-                let (body, next) = collect(lines, from: index + 1) { $0.trimmingCharacters(in: .whitespaces) == "$$" }
-                blocks.append(.math(body))
-                index = next
+                blocks.append(.math(lines[(index + 1)..<end].joined(separator: "\n")))
+                index = end + 1
+            } else if let equation = singleLineEquation(lines[index]) {
+                flush()
+                blocks.append(.math(equation))
+                index += 1
             } else if trimmed.isEmpty {
                 flush()
                 index += 1
@@ -69,6 +74,12 @@ public enum MarkdownParser {
         }
         flush()
         return blocks
+    }
+
+    /// The LaTeX of a line that is all `$$…$$`.
+    private static func singleLineEquation(_ line: String) -> String? {
+        let units = Array(line.utf16)
+        return MathScanner.singleLine(units).map { String(decoding: units[$0], as: UTF16.self) }
     }
 
     /// Headings, quotes and lists: blocks decided by their first line.

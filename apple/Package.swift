@@ -30,6 +30,9 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-http-types", from: "1.0.0"),
+        // LaTeX math, typeset natively (CoreText, no web view). Pinned to a minor: it is young, and
+        // only DesignKit/Base/MathFormula.swift may touch it (docs/decisions.md, Math).
+        .package(url: "https://github.com/PhraseHQ/SwaTex.git", .upToNextMinor(from: "0.6.0")),
     ],
     targets: [
         // The server's HTTP API. openapi.json is a link to server/http/openapi.json,
@@ -57,6 +60,7 @@ let package = Package(
         // their demos for the design board. Presentation only.
         .target(
             name: "DesignKit",
+            dependencies: [.product(name: "SwaTexRender", package: "SwaTex")],
             // Not `.copy("Resources")`: a folder named Resources inside an iOS bundle
             // makes codesign reject the bundle.
             resources: [.copy("Resources/Fonts"), .copy("Resources/Icons")]

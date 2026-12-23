@@ -36,6 +36,15 @@ struct TextHit {
         return TextHit(fragment: fragment, local: local, offset: start + max(0, index), onText: onText)
     }
 
+    /// Where the source of the typeset formula under the point starts.
+    func formulaStart(in manager: NSTextLayoutManager) -> Int? {
+        guard let content = manager.textContentManager,
+            let found = fragment.formulas.first(where: { $0.frame.insetBy(dx: -2, dy: -4).contains(local) })
+        else { return nil }
+        return content.offset(from: content.documentRange.location, to: fragment.rangeInElement.location)
+            + found.offset
+    }
+
     func linkURL(in storage: NSTextStorage) -> URL? {
         guard onText, offset < storage.length,
             let string = storage.attribute(.linkURL, at: offset, effectiveRange: nil) as? String

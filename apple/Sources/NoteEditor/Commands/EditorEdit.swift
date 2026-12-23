@@ -7,6 +7,8 @@ struct EditorEdit: Equatable {
     var range: NSRange
     var replacement: String
     var selection: NSRange
+    /// The math the edit leaves open for editing.
+    var opens: OpenMath?
 
     /// A caret after the replacement.
     static func replacing(_ range: NSRange, with replacement: String) -> EditorEdit {

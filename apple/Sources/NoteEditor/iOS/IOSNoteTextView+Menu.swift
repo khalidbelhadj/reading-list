@@ -29,10 +29,21 @@
                     UIAction(title: "Italic", image: UIImage(systemName: "italic")) { [engine] _ in
                         engine?.toggleInline("*")
                     },
-                    UIAction(title: "Code", image: UIImage(systemName: "chevron.left.forwardslash.chevron.right")) {
+                    UIAction(
+                        title: "Inline code", image: UIImage(systemName: "chevron.left.forwardslash.chevron.right")
+                    ) {
                         [engine] _ in engine?.toggleInline("`")
                     },
+                    UIAction(title: "Code block", image: UIImage(systemName: "curlybraces")) { [engine] _ in
+                        engine?.insertCodeBlock()
+                    },
                     UIAction(title: "Link", image: UIImage(systemName: "link")) { [engine] _ in engine?.insertLink() },
+                    UIAction(title: "Formula", image: UIImage(systemName: "function")) { [engine] _ in
+                        engine?.toggleFormula()
+                    },
+                    UIAction(title: "Equation", image: UIImage(systemName: "sum")) { [engine] _ in
+                        engine?.insertEquation()
+                    },
                     UIAction(title: "Bulleted list", image: UIImage(systemName: "list.bullet")) { [engine] _ in
                         engine?.toggleList(.bullet)
                     },

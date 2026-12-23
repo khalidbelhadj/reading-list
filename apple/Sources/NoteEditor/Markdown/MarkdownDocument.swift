@@ -1,3 +1,4 @@
+import DesignKit
 import Foundation
 
 /// The block structure of a text: its lines, classified, and its fenced
@@ -7,6 +8,14 @@ struct MarkdownDocument {
     let length: Int
     var lines: [MarkdownLine]
     var blocks: [Block]
+    var equations: [Equation] = []
+    /// The inline formula being edited: math whatever its LaTeX looks like halfway through.
+    var openInline: NSRange?
+
+    /// What an edit can change from afar: fenced blocks and equations.
+    var regions: [Block] {
+        blocks + equations.map { Block(kind: .equation, lines: $0.lines, range: $0.range) }
+    }
 
     /// The line holding a character offset. The end of the text belongs to
     /// the last line, which is empty when the text ends with a newline.
@@ -55,10 +64,11 @@ struct MarkdownDocument {
 }
 
 enum MarkdownParser {
-    static func parse(_ text: NSString) -> MarkdownDocument {
+    static func parse(_ text: NSString, openInline: NSRange? = nil) -> MarkdownDocument {
         var lines = splitLines(text)
         var blocks: [Block] = []
         let units = lines.map { characters(of: $0, in: text) }
+        var equations = EquationParser(lines: lines, units: units, openInline: openInline)
         var index = 0
         while index < lines.count {
             if let fence = Fence(units[index]) {
@@ -67,15 +77,20 @@ enum MarkdownParser {
                     blocks.append(
                         annotate(
                             &lines, kind: kind, from: index, to: end, fence: fence, blockIndex: blocks.count,
-                            units: units))
+                            units: units, equations: &equations))
                     index = end + 1
                     continue
                 }
             }
+            if let end = equations.parse(at: index, limit: lines.count, in: &lines) {
+                index = end + 1
+                continue
+            }
             apply(LineClassifier.classify(units[index]), to: &lines[index])
             index += 1
         }
-        return MarkdownDocument(length: text.length, lines: lines, blocks: blocks)
+        return MarkdownDocument(
+            length: text.length, lines: lines, blocks: blocks, equations: equations.found, openInline: openInline)
     }
 
     // MARK: Lines
@@ -130,14 +145,14 @@ enum MarkdownParser {
 
     private static func annotate(
         _ lines: inout [MarkdownLine], kind: BlockKind, from start: Int, to end: Int, fence: Fence,
-        blockIndex: Int, units: [[UInt16]]
+        blockIndex: Int, units: [[UInt16]], equations: inout EquationParser
     ) -> Block {
         for index in start...end {
             lines[index].block = blockIndex
             lines[index].inCard = kind == .card
         }
         if kind == .card {
-            annotateCard(&lines, from: start, to: end, units: units)
+            annotateCard(&lines, from: start, to: end, units: units, equations: &equations)
         } else {
             lines[start].kind = .codeFence(opening: true, language: fence.language)
             let closed = end > start && fence.isClosed(by: units[end])
@@ -153,13 +168,18 @@ enum MarkdownParser {
         return Block(kind: kind, lines: start..<(end + 1), range: range)
     }
 
-    private static func annotateCard(_ lines: inout [MarkdownLine], from start: Int, to end: Int, units: [[UInt16]]) {
+    private static func annotateCard(
+        _ lines: inout [MarkdownLine], from start: Int, to end: Int, units: [[UInt16]],
+        equations: inout EquationParser
+    ) {
         lines[start].kind = .cardOpen
         lines[end].kind = .cardClose
         var side = CardSide.front
         var inner: Fence?
         for index in (start + 1)..<end {
             lines[index].cardSide = side
+            // Already part of an equation that began above.
+            if lines[index].equation != nil { continue }
             if let open = inner {
                 lines[index].kind =
                     open.isClosed(by: units[index]) ? .codeFence(opening: false, language: "") : .codeBody
@@ -171,6 +191,8 @@ enum MarkdownParser {
                 lines[index].kind = .cardSeparator
                 side = .back
                 lines[index].cardSide = nil
+            } else if equations.parse(at: index, limit: end, in: &lines) != nil {
+                continue
             } else {
                 apply(LineClassifier.classify(units[index]), to: &lines[index])
             }

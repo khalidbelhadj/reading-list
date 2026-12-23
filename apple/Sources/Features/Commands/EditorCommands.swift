@@ -16,6 +16,8 @@ import SwiftUI
             editor("italic", "Italic", "toggleItalic:", .init("i"), .italic),
             editor("code", "Code", "toggleInlineCode:", .init("e"), .code),
             editor("link", "Link", "insertMarkdownLink:", .init("k", [.command, .option]), .link),
+            editor("formula", "Formula", "toggleFormula:", .init("e", [.command, .shift]), .mathFunction),
+            editor("equation", "Equation", "insertEquation:", nil, .sum),
             editor("bulleted-list", "Bulleted list", "toggleBulletList:", nil, .list),
             editor("task-list", "Task list", "toggleTaskList:", nil, .listCheck),
         ]
