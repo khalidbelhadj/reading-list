@@ -25,6 +25,7 @@ extension CodeLanguage {
         (["sql", "postgres", "postgresql"], sql),
         (["markdown", "md"], markdown),
         (["yaml", "yml"], yaml),
+        (["latex", "tex", "math"], latex),
     ]
 
     static let swift = CodeLanguage(

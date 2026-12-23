@@ -112,6 +112,12 @@ extension CodeLanguage {
         strings: [StringRule("`", escapes: false)],
         capitalizedTypes: false)
 
+    /// Also `$$` math blocks, which are LaTeX.
+    static let latex = CodeLanguage(
+        lineRules: [LineRule("%")],
+        capitalizedTypes: false,
+        backslashCommands: true)
+
     static let yaml = CodeLanguage(
         keywords: words("true false null yes no on off"),
         lineRules: [LineRule("#", afterSpace: true)],

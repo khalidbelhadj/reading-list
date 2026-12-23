@@ -67,6 +67,8 @@ struct CodeLanguage: Sendable {
     var keysBeforeColon = false
     /// The word after `<` or `</` is a tag (HTML).
     var tagNames = false
+    /// `\command` is a keyword (LaTeX).
+    var backslashCommands = false
 
     /// The table for a fence's language word, by name or alias, any case.
     static func named(_ name: String) -> CodeLanguage? {

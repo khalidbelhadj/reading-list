@@ -99,6 +99,14 @@ struct CodeHighlighterTests {
         #expect(spans("# Title\ntext # not\n> quote", "md", .comment) == ["> quote"])
     }
 
+    @Test func latexCommandsEnvironmentsAndComments() {
+        let source = #"\begin{align*} x &= \frac{a}{2} \% 50\\ % note"# + "\n" + #"\end{align*}"#
+        #expect(spans(source, "latex", .keyword) == [#"\begin"#, #"\frac"#, #"\%"#, #"\\"#, #"\end"#])
+        #expect(spans(source, "latex", .type) == ["align*", "align*"])
+        #expect(spans(source, "latex", .comment) == ["% note"])
+        #expect(spans(source, "tex", .number) == ["2", "50"])
+    }
+
     @Test func zigMultilineStringLines() {
         #expect(spans("const s =\n    \\\\ hello\n;", "zig", .string) == ["\\\\ hello"])
     }

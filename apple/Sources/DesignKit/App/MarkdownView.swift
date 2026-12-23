@@ -88,7 +88,7 @@ private struct MarkdownBlockView: View {
         case .code(let language, let source):
             codeBox(language: language, source: source)
         case .math(let source):
-            codeBox(language: nil, source: source)
+            codeBox(language: nil, source: source, syntax: "latex")
         case .card(_, let front, let back):
             if showsCards {
                 CardBlock(front: front, back: back)
@@ -98,14 +98,15 @@ private struct MarkdownBlockView: View {
         }
     }
 
-    private func codeBox(language: String?, source: String) -> some View {
+    /// `syntax` colours the code when it differs from the label (math has no label).
+    private func codeBox(language: String?, source: String, syntax: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let language {
                 Text(language)
                     .textStyle(.micro, .medium)
                     .foregroundStyle(Theme.mutedForeground)
             }
-            Text(AttributedString.highlightingCode(source, language: language))
+            Text(AttributedString.highlightingCode(source, language: syntax ?? language))
                 .font(Typography.mono(Theme.isPhone ? 14 : 12))
                 .textSelection(.enabled)
         }

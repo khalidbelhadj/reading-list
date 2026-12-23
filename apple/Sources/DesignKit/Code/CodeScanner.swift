@@ -17,7 +17,9 @@ struct CodeScanner {
 
     mutating func run() {
         while position < units.count {
-            if scanLineRule() || scanBlockComment() || scanString() || scanCharacter() || scanNumber() || scanWord() {
+            if scanCommand() || scanLineRule() || scanBlockComment() || scanString() || scanCharacter()
+                || scanNumber() || scanWord()
+            {
                 continue
             }
             position += 1
@@ -25,6 +27,38 @@ struct CodeScanner {
     }
 
     // MARK: Rules
+
+    /// LaTeX: `\frac` or `\%` is a command, coloured as a keyword, and the
+    /// environment in `\begin{align*}` is coloured as a type. Commands come
+    /// first so `\%` isn't read as a comment.
+    private mutating func scanCommand() -> Bool {
+        guard language.backslashCommands, units[position] == Unit.backslash, position + 1 < units.count,
+            units[position + 1] != Unit.newline
+        else { return false }
+        let start = position
+        position += 1
+        if Unit.isLetter(units[position]) {
+            while position < units.count, Unit.isLetter(units[position]) { position += 1 }
+        } else {
+            position += 1
+        }
+        emit(.keyword, from: start)
+        let name = String(decoding: units[(start + 1)..<position], as: UTF16.self)
+        if name == "begin" || name == "end" { scanEnvironment() }
+        return true
+    }
+
+    private mutating func scanEnvironment() {
+        guard position < units.count, units[position] == Unit.openBrace else { return }
+        var end = position + 1
+        while end < units.count, units[end] != Unit.closeBrace, units[end] != Unit.newline { end += 1 }
+        guard end < units.count, units[end] == Unit.closeBrace else { return }
+        position += 1
+        let start = position
+        position = end
+        emit(.type, from: start)
+        position = end + 1
+    }
 
     private mutating func scanLineRule() -> Bool {
         for rule in language.lineRules where matches(rule.prefix, at: position) {
@@ -217,10 +251,13 @@ enum Unit {
     static let dash: UInt16 = 0x2D
     static let underscore: UInt16 = 0x5F
     static let dollar: UInt16 = 0x24
+    static let openBrace: UInt16 = 0x7B
+    static let closeBrace: UInt16 = 0x7D
 
     static func isDigit(_ unit: UInt16) -> Bool { unit >= 0x30 && unit <= 0x39 }
     static func isUpper(_ unit: UInt16) -> Bool { unit >= 0x41 && unit <= 0x5A }
     static func isLower(_ unit: UInt16) -> Bool { unit >= 0x61 && unit <= 0x7A }
+    static func isLetter(_ unit: UInt16) -> Bool { isUpper(unit) || isLower(unit) }
     static func isSpace(_ unit: UInt16) -> Bool { unit == space || unit == tab }
     static func isSpaceOrNewline(_ unit: UInt16) -> Bool {
         isSpace(unit) || unit == newline || unit == carriageReturn

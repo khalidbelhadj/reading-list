@@ -16,6 +16,10 @@ private let sampleNotes = """
     - [x] Watch the video
     - [ ] Write the card
 
+    $$
+    \\text{cost} = \\frac{n_{\\text{calls}}}{2} \\cdot t_{\\text{load}} % per call
+    $$
+
     ```card id=3f9a2c1e
     What does a trait object's vtable store besides method pointers?
     ---
