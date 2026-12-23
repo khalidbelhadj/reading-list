@@ -17,7 +17,7 @@ struct BacklinksFooter: View {
                     .padding(.bottom, 2)
                 ForEach(linking.prefix(4)) { linked in
                     Button {
-                        model.openItem(linked.id)
+                        model.follow(.item(linked.id))
                     } label: {
                         Text(linked.displayTitle)
                             .textStyle(.body)

@@ -94,27 +94,40 @@ public enum AppCommands {
         Command(
             id: "review-item", title: "Review this item's cards",
             shortcut: .init("r", [.command, .shift]), group: .review, icon: .cards,
-            isAvailable: { model in model.currentItem.map { model.cardCount(for: $0.id) > 0 } ?? false },
+            isAvailable: { model in
+                !model.isInReviewNotes && (model.currentItem.map { model.cardCount(for: $0.id) > 0 } ?? false)
+            },
             run: { model in model.currentItem.map { model.startReview(scope: .item($0.id), cram: true) } }),
         Command(
-            id: "review-notes", title: "Show notes beside the card", shortcut: .init("o"),
-            group: .review, isAvailable: inReview, run: { $0.review?.showsNotes.toggle() }),
+            id: "review-notes", title: "Show the card in its notes, or go back", shortcut: .init("o"),
+            group: .review, icon: .fileText, isAvailable: { inReview($0) && !Theme.isPhone },
+            run: { $0.review?.toggleNotes() }),
         Command(
             id: "review-undo", title: "Undo last rating", shortcut: .init("z"), group: .review,
             icon: .arrowBackUp,
-            isAvailable: { model in
-                inReview(model) && model.review?.canUndo == true && model.review?.showsNotes == false
-            },
+            // In the notes, ⌘Z is the editor's.
+            isAvailable: { inReview($0) && $0.review?.canUndo == true && !$0.isInReviewNotes },
             run: { $0.review?.undo() }),
         Command(
             id: "review-end", title: "Leave review", group: .review, isAvailable: inReview, run: { $0.endReview() }),
     ]
 
-    private static let view: [Command] = [
-        Command(
-            id: "toggle-sidebar", title: "Toggle sidebar", shortcut: .init("s", [.command, .option]),
-            group: .view, icon: .layoutSidebar, isAvailable: ready, run: { $0.isSidebarVisible.toggle() })
-    ]
+    private static let view: [Command] =
+        [
+            Command(
+                id: "toggle-sidebar", title: "Toggle sidebar", shortcut: .init("s", [.command, .option]),
+                group: .view, icon: .layoutSidebar, isAvailable: ready, run: { $0.isSidebarVisible.toggle() })
+        ] + windows
+
+    #if os(macOS)
+        private static let windows: [Command] = [
+            Command(
+                id: "new-window", title: "Open in new window", shortcut: .init("n", [.command, .option]),
+                group: .view, icon: .appWindow, isAvailable: ready, run: { $0.openCurrentPageInNewWindow() })
+        ]
+    #else
+        private static let windows: [Command] = []
+    #endif
 
     private static let app: [Command] = [
         Command(

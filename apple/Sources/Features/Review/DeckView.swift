@@ -146,12 +146,13 @@ struct DeckView: View {
 
     private var reviewButton: some View {
         Button {
-            model.startReview(scope: .due)
+            model.follow(.dueReview)
         } label: {
             Text("Review")
         }
         .buttonStyle(.kit(.primary, .sm))
         .fixedSize()
+        .dragsToWindow(.dueReview, title: "Review due cards", model: model)
         .help("Review due cards (⌘R)")
         .accessibilityIdentifier("deck-review")
     }
@@ -160,7 +161,7 @@ struct DeckView: View {
     private func groupHeader(_ group: ItemCards) -> some View {
         HStack(spacing: 8) {
             Button {
-                if let item = group.item { model.openItem(item.id) }
+                if let item = group.item { model.follow(.item(item.id)) }
             } label: {
                 HStack(spacing: 8) {
                     if let item = group.item { Favicon(url: item.url, storedFaviconURL: item.faviconUrl, size: 16) }
@@ -172,14 +173,17 @@ struct DeckView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .modifier(GroupDrag(model: model, item: group.item, due: group.due))
             Text(group.due > 0 ? "\(group.due) due" : String(group.cards.count))
                 .textStyle(.small)
                 .monospacedDigit()
                 .foregroundStyle(Theme.mutedForeground)
             Spacer(minLength: 8)
             if let item = group.item {
-                Button("Review") { model.startReview(scope: .item(item.id), cram: group.due == 0) }
+                let review = WindowPage.Content.itemReview(item.id, cram: group.due == 0)
+                Button("Review") { model.follow(review) }
                     .buttonStyle(.kit(.secondary, .sm))
+                    .dragsToWindow(review, title: "Review \(item.displayTitle)", model: model)
                     .help(group.due > 0 ? "Review this item's due cards" : "Practise this item's cards")
             }
         }
@@ -241,6 +245,22 @@ struct DeckView: View {
         return "Due in " + ReviewModel.label(seconds)
     }
 
+}
+
+/// A group's title, dragged out, starts a review of its cards in a window of its own.
+private struct GroupDrag: ViewModifier {
+    let model: AppModel
+    let item: Item?
+    let due: Int
+
+    func body(content: Content) -> some View {
+        if let item {
+            content.dragsToWindow(
+                .itemReview(item.id, cram: due == 0), title: "Review \(item.displayTitle)", model: model)
+        } else {
+            content
+        }
+    }
 }
 
 extension AppModel {

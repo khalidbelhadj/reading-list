@@ -9,7 +9,6 @@ import SwiftUI
 struct ItemLinkChip: View {
     let model: AppModel
     let item: Item
-    var isEmbedded = false
     /// The header column's width, which the open preview grows to.
     let width: CGFloat
 
@@ -21,7 +20,7 @@ struct ItemLinkChip: View {
 
     var body: some View {
         Group {
-            if editing.wrappedValue || (item.domain == nil && !isEmbedded) {
+            if editing.wrappedValue || item.domain == nil {
                 LinkField(editing: editing, link: item.url) { model.setLink(item.id, to: $0) }
             } else if let domain = item.domain {
                 LinkPreview(

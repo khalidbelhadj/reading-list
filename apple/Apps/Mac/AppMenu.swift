@@ -3,7 +3,10 @@ import SwiftUI
 
 /// The menu bar, built from the one command list.
 struct AppMenu: Commands {
-    let model: AppModel
+    let main: AppModel
+    let windows: AppWindows
+    /// The window in use; with none open, the main window's.
+    private var model: AppModel { windows.front ?? main }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) { button(for: "new-item") }

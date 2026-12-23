@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Launches an app straight onto a screen and saves a screenshot.
 #   scripts/shot.sh mac|ios <screen> [light|dark]   -> build/shots/<app>-<screen>-<appearance>.png
-# SHOT_ARGS adds launch arguments (e.g. SHOT_ARGS=-signin-dev).
+# Launches are silent (-muted). SHOT_ARGS adds launch arguments (e.g. SHOT_ARGS=-signin-dev).
 # Build first (scripts/build.sh). Prints the PNG's path.
 set -euo pipefail
 cd "${0:A:h}/.."
@@ -21,7 +21,7 @@ case $app in
          $(ps -o command= -p $running) == $binary* ]] && kill $running 2>/dev/null
     done
     sleep 0.5
-    "$binary" -screen "$screen" -appearance "$appearance" ${=SHOT_ARGS:-} \
+    "$binary" -screen "$screen" -appearance "$appearance" -muted ${=SHOT_ARGS:-} \
       >build/shots/mac.log 2>&1 &
     pid=$!
     # Settings opens a second window: shoot that one.
@@ -43,7 +43,7 @@ case $app in
     xcrun simctl ui "$udid" appearance "$appearance"
     xcrun simctl install "$udid" "$products/Debug-iphonesimulator/Reading List.app"
     xcrun simctl terminate "$udid" com.khalidbelhadj.readinglist.ios 2>/dev/null || true
-    xcrun simctl launch "$udid" com.khalidbelhadj.readinglist.ios -screen "$screen" -appearance "$appearance" ${=SHOT_ARGS:-} >/dev/null
+    xcrun simctl launch "$udid" com.khalidbelhadj.readinglist.ios -screen "$screen" -appearance "$appearance" -muted ${=SHOT_ARGS:-} >/dev/null
     sleep ${SHOT_DELAY:-3}
     xcrun simctl io "$udid" screenshot "$out" >/dev/null 2>&1
     ;;

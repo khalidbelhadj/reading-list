@@ -3,8 +3,8 @@ import ReadingCore
 import SwiftUI
 
 /// The review pane: the stage, or the summary when the queue is empty. The
-/// notes open beside the card on the Mac (⌘O) and in a sheet on iPhone, and
-/// the run carries on where it was.
+/// card's notes open around it on the Mac and in a sheet on iPhone, and the run
+/// carries on where it was.
 struct ReviewScreen: View {
     let model: AppModel
 
@@ -23,34 +23,26 @@ private struct ReviewContent: View {
 
     var body: some View {
         Group {
-            if review.isFinished {
+            // Notes left open on a card that has gone are still being read.
+            if review.isFinished, review.notes == nil {
                 ReviewSummary(model: model, review: review)
             } else {
-                stageWithNotes
+                stage
             }
         }
         .background(Theme.isPhone ? Theme.reviewPage : Theme.background)
         #if os(macOS)
             // A page like the others: its title and a faint count in the window's bar.
-            .navigationTitle(review.title)
-            .navigationSubtitle(review.countLine)
+            // While there are cards, `MacReviewBar` draws them.
+            .navigationTitle(review.isFinished && review.notes == nil ? review.title : "")
+            .navigationSubtitle(review.isFinished && review.notes == nil ? review.countLine : "")
         #endif
     }
 
     @ViewBuilder
-    private var stageWithNotes: some View {
+    private var stage: some View {
         #if os(macOS)
-            HStack(spacing: 0) {
-                MacReviewStage(model: model, review: review)
-                if review.showsNotes, let itemId = review.current?.itemId {
-                    Rectangle().fill(Theme.hairline).frame(width: 1)
-                    ItemView(model: model, itemId: itemId, isEmbedded: true)
-                        .id(itemId)
-                        .frame(width: 440)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
-            }
-            .animation(Theme.layoutMotion, value: review.showsNotes)
+            MacReviewPage(model: model, review: review)
         #else
             ReviewStage(model: model, review: review)
                 .sheet(isPresented: $review.showsNotesSheet) {

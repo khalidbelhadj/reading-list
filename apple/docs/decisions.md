@@ -195,11 +195,20 @@ left. Restoring a deleted item (the Undo on delete) re-creates it on the
 server with new cards, so the card schedules are kept locally only until the
 next pull.
 
-## Mac: one window, palette on ⌘K, link on ⌘⌥K
+## Mac: a main window and page windows, palette on ⌘K, link on ⌘⌥K
 
-- The Mac app is a single `Window` scene, not a `WindowGroup`, so a
+- The main window is a single `Window` scene, so a
   `readinglist-app-dev://item/<id>` link opens in the running window instead
-  of a new one.
+  of a new one. Pages opened on purpose (⌘-click, drag, ⌘⌥N) are a separate
+  `WindowGroup` that takes no links and is not restored at launch.
+- `AppModel` is one window's; what windows share moved to `AppCore`. The menu
+  bar acts on `AppWindows.front`, the last window used, rather than on a
+  focused value, which is nil while Settings is in front.
+- One review of the due cards at a time: asking for a second brings the first
+  forward. Two would ask the same cards. A card rated in another review
+  (an item's own cards) leaves every other queue.
+- A dragged row's payload is visible to this app only. With a link or text in
+  it, Finder would take the drop on the desktop and leave a file there.
 - ⌘K is the command palette (go to item), as in the spec; the editor's Link
   shortcut moved from ⌘K to ⌘⌥K. ⌘P also opens the palette (a hidden shortcut
   in `MacShell`; Print is removed).
@@ -353,7 +362,13 @@ nothing said the edge could be dragged. `SidebarResizeEdge` is an 8pt
 SwiftUI strip with `pointerStyle(.columnResize)`, laid over the whole split
 view at the sidebar's measured width (6pt over the sidebar, 2pt over the
 page). Dragging it moves the `NSSplitView`'s divider, clamped to the
-column's min and max, which `setPosition` alone ignores.
+column's min and max.
+
+`navigationSplitViewColumnWidth` must be the last modifier on the sidebar.
+With `onGeometryChange` or `toolbar` outside it, SwiftUI silently dropped it:
+the split view item kept a 140pt minimum and no maximum, so dragging the real
+divider, just past our strip, squashed the sidebar to 140pt. Verified by
+reading `minimumThickness` off the `NSSplitViewItem`.
 
 The first version, an AppKit view inside the sidebar column with a cursor
 rect and `cursorUpdate`, never changed the pointer, and neither did a
@@ -455,3 +470,34 @@ version is held to its minor; replacing it means rewriting that file.
   lengths differ; it crashed otherwise. Undoing a command's edit may not
   call `didChangeText` at all, so `NoteTextView.undo` reports the change itself;
   without that the undone text was neither restyled nor saved.
+
+## Mac review: the card becomes its block in the notes
+
+The first version showed the notes in a split beside the card: two copies of
+the same text, and the card moved to make room. Now `MacReviewPage` lays the
+real `ItemView` under the card, scrolled by `NoteCardAnchor` so that the
+card's block sits under it. The card's surface settles into the block's while
+the rest of the notes fades in, and only then does the card, by now the same
+picture, fade out.
+
+- The review card is set line for line as the notes set a block
+  (`TextStyle.note`, the "Back" row's height around its hairline). A plain
+  crossfade between two settings of the same text read as a smudge and a snap.
+- The card is a `compositingGroup` while it fades: without it each layer
+  fades alone, and the text dims halfway.
+- The answer unfolds in an overlay on the way in. Revealing the card itself
+  would recentre it, so that waits until the card is hidden.
+- The title bar's items stay put and hand over by opacity (`MacReviewBar`),
+  and the bar has no system glass in review: swapping items blinked, and
+  changing `toolbarBackgroundVisibility` mid-way stalled for three frames.
+- A card near either end of the notes can't scroll all the way; the card
+  glides the difference instead.
+- Judge changes here from a 60 fps recording of `-screen review:return`, not
+  from stills: every frame of the motion should differ a little from the last.
+
+## The same item open in two windows
+
+`ItemView` saves its notes only when they differ from the text it last took
+from the library (`savedNotes`), not from what the library has now. Taking
+over the other window's text used to schedule a save of its own, which could
+write an older copy over the last words typed there.

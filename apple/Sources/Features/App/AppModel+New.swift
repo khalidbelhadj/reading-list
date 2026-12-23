@@ -37,6 +37,13 @@ extension AppModel {
     func discardUntouchedNote(leaving previous: Destination) {
         guard case .item(let id) = previous, id == freshNoteId else { return }
         freshNoteId = nil
+        #if os(macOS)
+            // Open in another window as well: that one looks after it now.
+            if let other = core.windows.models.first(where: { $0 !== self && $0.destination == previous }) {
+                other.freshNoteId = id
+                return
+            }
+        #endif
         guard let item = library?.items.first(where: { $0.id == id }) else { return }
         let isEmpty =
             item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && item.url.isEmpty
