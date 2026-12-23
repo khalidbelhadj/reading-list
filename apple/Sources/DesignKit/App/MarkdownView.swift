@@ -54,7 +54,7 @@ private struct MarkdownBlockView: View {
         case .math(let source):
             let formula = MathFormula(latex: source, isEquation: true, textSize: size)
             if formula.metrics == nil {
-                codeBox(language: nil, source: source)
+                codeBox(language: nil, source: source, syntax: "latex")
             } else {
                 EquationView(formula)
             }
@@ -67,14 +67,15 @@ private struct MarkdownBlockView: View {
         }
     }
 
-    private func codeBox(language: String?, source: String) -> some View {
+    /// `syntax` colours the code when it differs from the label (math has no label).
+    private func codeBox(language: String?, source: String, syntax: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let language {
                 Text(language)
                     .textStyle(.micro, .medium)
                     .foregroundStyle(Theme.mutedForeground)
             }
-            Text(source)
+            Text(AttributedString.highlightingCode(source, language: syntax ?? language))
                 .font(Typography.mono(Theme.isPhone ? 14 : 12))
                 .textSelection(.enabled)
         }

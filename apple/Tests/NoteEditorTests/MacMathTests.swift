@@ -153,6 +153,21 @@
             #expect(shown == "a $x^2$| b")
         }
 
+        @Test func openLatexIsHighlighted() throws {
+            func color(of text: String) -> NSColor? {
+                let at = (view.string as NSString).range(of: text).location
+                return view.textStorage?.attribute(.foregroundColor, at: at, effectiveRange: nil) as? NSColor
+            }
+            open("|a $\\pi r$ b\n$$\n\\alpha x\n$$")
+            view.engine.openFormula(startingAt: 2)
+            #expect(color(of: "\\pi") == EditorColors.syntax(.keyword))
+            #expect(color(of: "r$") != EditorColors.syntax(.keyword))
+            #expect(color(of: "$") == EditorColors.marker)
+            view.engine.openFormula(startingAt: (view.string as NSString).range(of: "$$").location)
+            #expect(color(of: "\\alpha") == EditorColors.syntax(.keyword))
+            #expect(color(of: "$$") == EditorColors.marker)
+        }
+
         @Test func aClickOpensAnEquation() throws {
             open("|a\n$$\nx^2 + y\n$$\nb")
             let frame = try formulaFrame(inParagraphAt: 2)

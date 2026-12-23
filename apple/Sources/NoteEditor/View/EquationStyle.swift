@@ -75,6 +75,7 @@ enum EquationStyle {
             attributes[.paragraphStyle] = style
         }
         storage.setAttributes(attributes, range: line.fullRange)
+        StyleApplier.colorLatex(in: line.range, of: storage)
         for marker in styling.markers where marker.range.length > 0 {
             storage.addAttribute(.foregroundColor, value: EditorColors.marker, range: marker.range)
         }

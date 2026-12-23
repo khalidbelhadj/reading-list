@@ -5,13 +5,20 @@ import Foundation
 /// syntax markers and the decoration its layout fragment draws. Pure, so it
 /// is tested without a view.
 enum MarkdownStyler {
-    static func styling(forLine index: Int, in document: MarkdownDocument, text: NSString) -> LineStyling {
+    /// `codeTokens` keeps a code block's tokens across the lines of one
+    /// restyle pass, so a block is tokenized once, not once per line.
+    static func styling(
+        forLine index: Int, in document: MarkdownDocument, text: NSString,
+        codeTokens: CodeTokenCache = CodeTokenCache()
+    ) -> LineStyling {
         let line = document.lines[index]
         var styling = LineStyling()
         let leading = leadingInset(of: line)
         switch line.kind {
-        case .blank, .codeBody:
+        case .blank:
             break
+        case .codeBody:
+            styling.runs = CodeRuns.runs(forLine: index, in: document, text: text, cache: codeTokens)
         case .paragraph, .heading, .quote, .bullet, .ordered, .task:
             styleText(line, document: document, text: text, into: &styling)
         case .rule:

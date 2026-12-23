@@ -72,6 +72,8 @@ enum InlineStyle: Equatable {
     case link(String)
     /// A formula with its dollars; the string is the LaTeX.
     case math(String)
+    /// A token in a code block: sets only the colour.
+    case syntax(CodeTokenKind)
 }
 
 struct StyledRun: Equatable {
