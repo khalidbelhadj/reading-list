@@ -18,6 +18,10 @@ enum LineKind: Equatable {
     case cardOpen
     case cardSeparator
     case cardClose
+    /// The `$$` lines around an equation, the LaTeX between them, or all of it on one line.
+    case equationFence
+    case equationBody
+    case equationLine
 }
 
 enum CardSide: Equatable {
@@ -25,7 +29,7 @@ enum CardSide: Equatable {
 }
 
 enum BlockKind: Equatable {
-    case code, card
+    case code, card, equation
 }
 
 /// A fenced block: a code block or a card, from its opening line to its
@@ -35,6 +39,15 @@ struct Block: Equatable {
     var lines: Range<Int>
     /// Characters, including every line's terminator.
     var range: NSRange
+}
+
+/// A display equation: `$$` lines around LaTeX, or one `$$…$$` line.
+struct Equation: Equatable {
+    var lines: Range<Int>
+    /// From the opening dollars to the closing ones, without the last line's terminator.
+    var range: NSRange
+    /// The LaTeX between the dollars.
+    var content: NSRange
 }
 
 struct MarkdownLine {
@@ -48,6 +61,8 @@ struct MarkdownLine {
     /// Where the line's content begins, after its markers.
     var contentStart: Int
     var block: Int?
+    /// The equation the line is part of; equations may sit inside cards.
+    var equation: Int?
     var inCard = false
     var cardSide: CardSide?
 }
@@ -55,6 +70,8 @@ struct MarkdownLine {
 enum InlineStyle: Equatable {
     case bold, italic, strike, code, image
     case link(String)
+    /// A formula with its dollars; the string is the LaTeX.
+    case math(String)
     /// A token in a code block: sets only the colour.
     case syntax(CodeTokenKind)
 }
@@ -105,6 +122,26 @@ struct BlockDecoration: Hashable {
     var revealed = false
     /// The language of a code block, drawn on its top bar.
     var label: String?
+    /// Drawn under the last line of an equation that shows its source.
+    var preview: EquationPreview?
+}
+
+/// The live result under an equation's source.
+struct EquationPreview: Hashable {
+    /// What to draw: the equation, or the last version of it that could be read.
+    var formula: MathFormula?
+    /// `formula` is the last good version, not what is written.
+    var isStale = false
+    var message: String?
+    /// The surface goes on this far under the source, before the result.
+    var sourcePadding: CGFloat = 0
+
+    /// The room under the source.
+    var height: CGFloat { sourcePadding + resultHeight }
+
+    var resultHeight: CGFloat {
+        (formula?.metrics?.height ?? 14) + Metrics.previewTop + Metrics.previewBottom
+    }
 }
 
 struct LineStyling: Equatable {
@@ -129,4 +166,12 @@ enum Metrics {
     static let taskHang: CGFloat = 24
     static let quoteInset: CGFloat = 16
     static let orderedHang: CGFloat = 24
+    /// Around the live result under an equation's source. The message sits in the
+    /// bottom part, whose room is always kept: a half-typed command must not make the page jump.
+    /// Above and below the source of an equation written on one line. Less above, where the
+    /// line height already leaves room over the text.
+    static let linePaddingTop: CGFloat = 6
+    static let linePaddingBottom: CGFloat = 10
+    static let previewTop: CGFloat = 14
+    static let previewBottom: CGFloat = 20
 }

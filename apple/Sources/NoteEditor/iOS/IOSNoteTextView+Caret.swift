@@ -3,6 +3,17 @@
 
     /// The caret fitted to its text, as on the Mac (`NoteTextView.caretRect(around:)`).
     extension NoteTextView {
+        /// A tap in the empty space under the last line starts editing at the
+        /// end of the note, as it would in any notes app.
+        func focusAtEnd(ifBelowTextAt location: CGPoint) {
+            guard !isFirstResponder, let manager = textLayoutManager else { return }
+            manager.ensureLayout(for: manager.documentRange)
+            let textBottom = manager.usageBoundsForTextContainer.maxY + textContainerInset.top
+            guard location.y > textBottom else { return }
+            selectedRange = NSRange(location: textStorage.length, length: 0)
+            becomeFirstResponder()
+        }
+
         override func caretRect(for position: UITextPosition) -> CGRect {
             let rect = super.caretRect(for: position)
             let offset = self.offset(from: beginningOfDocument, to: position)

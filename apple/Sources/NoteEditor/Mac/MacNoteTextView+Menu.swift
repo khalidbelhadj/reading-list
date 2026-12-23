@@ -9,6 +9,8 @@
         @objc func toggleInlineCode(_ sender: Any?) { engine.toggleInline("`") }
         @objc func toggleStrikethrough(_ sender: Any?) { engine.toggleInline("~~") }
         @objc func insertMarkdownLink(_ sender: Any?) { engine.insertLink() }
+        @objc func toggleFormula(_ sender: Any?) { engine.toggleFormula() }
+        @objc func insertEquation(_ sender: Any?) { engine.insertEquation() }
         @objc func toggleBulletList(_ sender: Any?) { engine.toggleList(.bullet) }
         @objc func toggleTaskList(_ sender: Any?) { engine.toggleList(.task) }
         @objc func makeFlashcard(_ sender: Any?) { engine.makeFlashcard() }
@@ -54,11 +56,14 @@
             let italic = menuItem("Italic", #selector(toggleItalic(_:)), key: "i")
             let code = menuItem("Code", #selector(toggleInlineCode(_:)), key: "e")
             let link = menuItem("Link", #selector(insertMarkdownLink(_:)), key: "k")
+            let formula = menuItem("Formula", #selector(toggleFormula(_:)), key: "e")
+            formula.keyEquivalentModifierMask = [.command, .shift]
             for item in [bold, italic, code] { item.keyEquivalentModifierMask = [.command] }
             // ⌘K belongs to the command palette.
             link.keyEquivalentModifierMask = [.command, .option]
             menu.items = [
                 bold, italic, code, menuItem("Strikethrough", #selector(toggleStrikethrough(_:))), link,
+                .separator(), formula, menuItem("Equation", #selector(insertEquation(_:))),
                 .separator(), menuItem("Bulleted list", #selector(toggleBulletList(_:))),
                 menuItem("Task list", #selector(toggleTaskList(_:))),
             ]

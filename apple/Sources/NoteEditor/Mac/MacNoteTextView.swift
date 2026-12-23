@@ -8,6 +8,7 @@
         let layoutDelegate = EditorLayoutDelegate()
         private(set) var engine: EditorEngine!
         private lazy var slashMenu = SlashMenuPresenter(textView: self)
+        private lazy var mathPreview = MathPreviewPresenter(textView: self)
         var placeholder = ""
         /// The least room beside the text column; the column is centred above this.
         var minimumSideInset: CGFloat = 24
@@ -20,11 +21,22 @@
         /// ⌘Z undoes typing first; once the note has nothing left, the
         /// window's last action (a deleted item, say).
         @objc func undo(_ sender: Any?) {
-            if noteUndo.canUndo { noteUndo.undo() } else { window?.undoManager?.undo() }
+            if noteUndo.canUndo { reportingChange { noteUndo.undo() } } else { window?.undoManager?.undo() }
         }
 
         @objc func redo(_ sender: Any?) {
-            if noteUndo.canRedo { noteUndo.redo() } else { window?.undoManager?.redo() }
+            if noteUndo.canRedo { reportingChange { noteUndo.redo() } } else { window?.undoManager?.redo() }
+        }
+
+        private var didReportChange = false
+
+        /// AppKit can undo a command's edit without calling `didChangeText`: the note would be
+        /// neither restyled nor saved.
+        private func reportingChange(_ change: () -> Void) {
+            let before = string
+            didReportChange = false
+            change()
+            if !didReportChange, string != before { didChangeText() }
         }
 
         override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
@@ -57,7 +69,14 @@
         private func configure(layoutManager: NSTextLayoutManager) {
             engine = EditorEngine(host: self)
             engine.onSlashMenuChange = { [weak self] menu in self?.slashMenu.show(menu) }
+            engine.onMathPreviewChange = { [weak self] preview in
+                self?.mathPreview.show(preview)
+                // Marks from before it looked like math.
+                if let preview { self?.setSpellingState(0, range: preview.range) }
+            }
+            engine.onEquationEdit = { [weak self] in self?.showEquationResult() }
             layoutManager.delegate = layoutDelegate
+            (layoutManager.textContentManager as? NSTextContentStorage)?.delegate = layoutDelegate
             isRichText = false
             allowsUndo = true
             drawsBackground = false
@@ -145,6 +164,7 @@
                 textContainerInset = NSSize(width: side, height: textContainerInset.height)
             }
             if engine?.slashMenu != nil { slashMenu.show(engine.slashMenu) }
+            if engine?.mathPreview != nil { mathPreview.show(engine.mathPreview) }
         }
 
         override func draw(_ dirtyRect: NSRect) {
@@ -170,6 +190,7 @@
         override func layout() {
             super.layout()
             fitInsertionIndicator()
+            mathPreview.place()
         }
 
         override func handleTextCheckingResults(
@@ -179,6 +200,12 @@
             super.handleTextCheckingResults(
                 results.filter { !isSyntax($0.range) }, forRange: range, types: checkingTypes, options: options,
                 orthography: orthography, wordCount: wordCount)
+        }
+
+        /// Every mark ends up here. Some skip the results above: a word the caret has just left is
+        /// marked directly.
+        override func setSpellingState(_ value: Int, range: NSRange) {
+            super.setSpellingState(value != 0 && isSyntax(range) ? 0 : value, range: range)
         }
 
         /// Scrolls to the first match of a search and selects it, with the
@@ -195,6 +222,11 @@
         // MARK: Text changes
 
         override func shouldChangeText(in range: NSRange, replacementString: String?) -> Bool {
+            if replacementString?.isEmpty == true, !noteUndo.isUndoing, !noteUndo.isRedoing,
+                engine.handleMathDeletion(of: range)
+            {
+                return false
+            }
             let allowed = super.shouldChangeText(in: range, replacementString: replacementString)
             if allowed { engine.willChange(range: range, replacement: replacementString ?? "") }
             return allowed
@@ -202,6 +234,7 @@
 
         override func didChangeText() {
             super.didChangeText()
+            didReportChange = true
             if !isContinuousSpellCheckingEnabled { isContinuousSpellCheckingEnabled = true }
             engine.didChange()
             needsDisplay = true
@@ -210,11 +243,25 @@
         override func setSelectedRanges(
             _ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool
         ) {
+            // AppKit sets a selection while the view is being made, before there is an engine.
+            let ranges =
+                engine == nil || ranges.count != 1
+                ? ranges : ranges.map { NSValue(range: engine.snapped($0.rangeValue)) }
             super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
-            engine.selectionDidChange()
+            engine?.selectionDidChange()
         }
 
         // MARK: Keys
+
+        override func insertText(_ string: Any, replacementRange: NSRange) {
+            if !hasMarkedText(), let text = string as? String, engine.handleMathTyping(text) { return }
+            super.insertText(string, replacementRange: replacementRange)
+        }
+
+        override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+            if !hasMarkedText() { engine.prepareForMarkedText() }
+            super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        }
 
         override func doCommand(by selector: Selector) {
             if let key = slashKey(for: selector), engine.handleSlashKey(key) { return }
@@ -224,8 +271,14 @@
             case #selector(insertTab(_:)): handled = engine.handleTab(backward: false)
             case #selector(insertBacktab(_:)): handled = engine.handleTab(backward: true)
             case #selector(deleteBackward(_:)): handled = engine.handleBackspace()
-            case #selector(moveLeft(_:)), #selector(moveBackward(_:)): handled = engine.moveCaret(forward: false)
+            case #selector(deleteWordBackward(_:)): handled = engine.handleMathBackspace()
+            case #selector(deleteForward(_:)), #selector(deleteWordForward(_:)):
+                handled = engine.handleMathForwardDelete()
+            case #selector(moveUp(_:)): handled = engine.handleMoveAboveMath()
+            case #selector(moveLeft(_:)), #selector(moveBackward(_:)):
+                handled = engine.handleMoveAboveMath() || engine.moveCaret(forward: false)
             case #selector(moveRight(_:)), #selector(moveForward(_:)): handled = engine.moveCaret(forward: true)
+            case #selector(cancelOperation(_:)) where engine.handleMathEscape(): handled = true
             case #selector(cancelOperation(_:)):
                 // Escape leaves the notes for the list beside them (not the word-completion popup).
                 NotificationCenter.default.post(name: NoteEditorFocus.didAskToLeave, object: self)
@@ -254,6 +307,7 @@
             case ("b", .command): engine.toggleInline("**")
             case ("i", .command): engine.toggleInline("*")
             case ("e", .command): engine.toggleInline("`")
+            case ("e", [.command, .shift]): engine.toggleFormula()
             case ("k", [.command, .option]): engine.insertLink()
             case ("k", [.command, .shift]): engine.makeFlashcard()
             default: return super.performKeyEquivalent(with: event)
@@ -272,6 +326,7 @@
                 engine.pasteImage(png, mimeType: "image/png")
                 return
             }
+            if let text = board.string(forType: .string), engine.handleMathTyping(text) { return }
             pasteAsPlainText(sender)
         }
 
@@ -293,6 +348,7 @@
         override func mouseDown(with event: NSEvent) {
             if let hit = hit(for: event) {
                 if hit.isOnCheckbox, engine.toggleTask(atOffset: hit.offset) { return }
+                if openFormula(at: hit, with: event) { return }
                 if event.modifierFlags.contains(.command), let url = hit.linkURL(in: storage) {
                     NSWorkspace.shared.open(url)
                     return

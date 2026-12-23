@@ -13,7 +13,8 @@ enum LineAppearance {
         switch line.kind {
         case .heading(let level):
             return FontSpec(size: EditorScale.headingSize(level), weight: level <= 2 ? 680 : 620)
-        case .codeBody, .codeFence, .cardOpen, .cardSeparator, .cardClose:
+        case .codeBody, .codeFence, .cardOpen, .cardSeparator, .cardClose, .equationFence, .equationBody,
+            .equationLine:
             return FontSpec(size: EditorScale.code, mono: true)
         default:
             return FontSpec(size: EditorScale.body)
@@ -23,7 +24,7 @@ enum LineAppearance {
     static func color(for line: MarkdownLine) -> PlatformColor {
         switch line.kind {
         case .quote: EditorColors.secondary
-        case .codeFence, .cardOpen, .cardSeparator, .cardClose: EditorColors.marker
+        case .codeFence, .cardOpen, .cardSeparator, .cardClose, .equationFence: EditorColors.marker
         default: EditorColors.text
         }
     }
@@ -77,7 +78,8 @@ enum LineAppearance {
         // caret into a block must not move the text around it.
         case .rule:
             fixed(26, into: style)
-        case .codeBody:
+        // A one-line equation has no fence rows to pad it: its fragment does (`Metrics.linePadding`).
+        case .codeBody, .equationBody, .equationLine:
             style.minimumLineHeight = EditorScale.codeLineHeight
             style.maximumLineHeight = EditorScale.codeLineHeight
         case .codeFence:
@@ -89,6 +91,8 @@ enum LineAppearance {
             fixed(30, into: style)
         case .cardClose:
             fixed(Metrics.fenceRowHeight, into: style)
+        case .equationFence:
+            fixed(line.inCard ? EditorScale.codeLineHeight : Metrics.fenceRowHeight, into: style)
         case .paragraph:
             break
         }

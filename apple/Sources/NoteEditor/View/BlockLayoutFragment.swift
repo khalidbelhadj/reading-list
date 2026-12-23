@@ -25,22 +25,41 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
 
     private var columnWidth: CGFloat { textLayoutManager?.textContainer?.size.width ?? layoutFragmentFrame.width }
 
+    /// The spacing after a paragraph is where an equation's live result goes, but the text's
+    /// last paragraph gets none: there the fragment keeps the room itself.
+    private var previewRoom: CGFloat {
+        guard let preview = decoration?.preview,
+            let text = (textElement as? NSTextParagraph)?.attributedString.string, !text.hasSuffix("\n")
+        else { return 0 }
+        return preview.height
+    }
+
+    override var topMargin: CGFloat {
+        let isPadded = (decoration?.preview?.sourcePadding ?? 0) > 0
+        return super.topMargin + (isPadded ? Metrics.linePaddingTop : 0)
+    }
+
+    override var bottomMargin: CGFloat { super.bottomMargin + previewRoom }
+
     /// Surfaces span the whole column, wider than the text the fragment
     /// holds, so the drawing area must too.
     override var renderingSurfaceBounds: CGRect {
         guard decoration != nil else { return super.renderingSurfaceBounds }
         let column = CGRect(
-            x: -layoutFragmentFrame.minX - 2, y: -2, width: columnWidth + 4, height: layoutFragmentFrame.height + 4)
+            x: -layoutFragmentFrame.minX - 2, y: -2, width: columnWidth + 4,
+            height: layoutFragmentFrame.height + 4)
         return super.renderingSurfaceBounds.union(column)
     }
 
     override func draw(at point: CGPoint, in context: CGContext) {
+        defer { drawFormulas(at: point, in: context) }
         guard let decoration else {
             super.draw(at: point, in: context)
             return
         }
         let bounds = CGRect(
-            x: point.x - layoutFragmentFrame.minX, y: point.y, width: columnWidth, height: layoutFragmentFrame.height)
+            x: point.x - layoutFragmentFrame.minX, y: point.y, width: columnWidth,
+            height: layoutFragmentFrame.height)
         let baseline = firstBaseline
         let box = SendableContext(context: context)
         let me = SendableFragment(fragment: self)
@@ -50,13 +69,50 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
             FragmentPainter(context: box.context, bounds: bounds, decoration: decoration, baseline: baseline)
                 .paintSurface()
             if decoration.container != nil {
-                me.fragment.paintSelection(in: box.context, origin: origin, column: bounds)
+                me.fragment.paintSelection(
+                    in: box.context, origin: origin, column: FragmentPainter.surface(of: decoration, in: bounds))
             }
         }
         super.draw(at: point, in: context)
         MainActor.assumeIsolated {
             FragmentPainter(context: box.context, bounds: bounds, decoration: decoration, baseline: baseline)
                 .paintGlyphs()
+        }
+    }
+
+    /// The typeset formulas in the paragraph: where each one's source starts in the
+    /// paragraph, and its box in the fragment's coordinates.
+    var formulas: [(offset: Int, frame: CGRect, formula: MathFormula)] {
+        guard let text = (textElement as? NSTextParagraph)?.attributedString,
+            let content = textLayoutManager?.textContentManager
+        else { return [] }
+        var found: [(offset: Int, frame: CGRect, formula: MathFormula)] = []
+        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            guard let attachment = value as? MathAttachment,
+                let location = content.location(rangeInElement.location, offsetBy: range.location)
+            else { return }
+            var frame = frameForTextAttachment(at: location)
+            if attachment.formula.isEquation, let metrics = attachment.formula.metrics {
+                frame = frame.insetBy(dx: 0, dy: MathAttachment.equationPadding)
+                let width = min(frame.width, metrics.width)
+                frame = CGRect(x: frame.midX - width / 2, y: frame.minY, width: width, height: frame.height)
+            }
+            found.append((range.location, frame, attachment.formula))
+        }
+        return found
+    }
+
+    private func drawFormulas(at point: CGPoint, in context: CGContext) {
+        let formulas = formulas
+        guard !formulas.isEmpty else { return }
+        let box = SendableContext(context: context)
+        MainActor.assumeIsolated {
+            for (_, frame, formula) in formulas {
+                guard let metrics = formula.metrics else { continue }
+                formula.draw(
+                    in: box.context, at: CGPoint(x: point.x + frame.minX, y: point.y + frame.minY),
+                    scale: frame.width / metrics.width, color: EditorColors.cgColor(EditorColors.text))
+            }
         }
     }
 
@@ -130,8 +186,15 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
     }
 }
 
-/// Supplies `BlockLayoutFragment`s to the layout manager.
-final class EditorLayoutDelegate: NSObject, NSTextLayoutManagerDelegate {
+/// Supplies `BlockLayoutFragment`s to the layout manager, and to the content
+/// storage the paragraphs whose formulas show typeset.
+final class EditorLayoutDelegate: NSObject, NSTextLayoutManagerDelegate, NSTextContentStorageDelegate {
+    func textContentStorage(
+        _ textContentStorage: NSTextContentStorage, textParagraphWith range: NSRange
+    ) -> NSTextParagraph? {
+        textContentStorage.textStorage.flatMap { MathSubstitution.paragraph(range, of: $0) }
+    }
+
     /// iPhone: the text view's selection, for card and code rows to paint.
     var selection: NSTextRange?
 

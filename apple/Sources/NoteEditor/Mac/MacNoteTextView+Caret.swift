@@ -61,6 +61,9 @@
         func isSyntax(_ range: NSRange) -> Bool {
             guard let storage = textStorage, range.location < storage.length else { return false }
             if storage.attribute(.linkURL, at: range.location, effectiveRange: nil) != nil { return true }
+            if storage.attribute(.math, at: range.location, effectiveRange: nil) != nil { return true }
+            // A formula typed by hand is prose to the styler until its last dollar.
+            if let written = engine.mathPreview?.range, NSIntersectionRange(written, range).length > 0 { return true }
             guard let font = storage.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont else {
                 return false
             }
