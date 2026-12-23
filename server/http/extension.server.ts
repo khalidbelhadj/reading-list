@@ -29,6 +29,8 @@ export async function GET(request: Request) {
           title: items.title,
           url: items.url,
           faviconUrl: items.faviconUrl,
+          read: items.read,
+          starred: items.starred,
         })
         .from(items)
         .where(and(eq(items.userId, userId), eq(items.url, normalized)))
