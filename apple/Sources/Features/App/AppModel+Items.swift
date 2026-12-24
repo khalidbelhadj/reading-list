@@ -101,8 +101,8 @@ extension AppModel {
         return id
     }
 
-    /// Deletes at once; nothing is asked first. Undo is ⌘Z on the Mac and a
-    /// notice's button on iPhone.
+    /// Deletes at once; asking first is up to the caller. Undo is ⌘Z on the
+    /// Mac and a notice's button on iPhone.
     public func delete(_ id: String) {
         guard let library, let item = item(id) else { return }
         let cards = library.cards.filter { $0.itemId == id }
@@ -165,6 +165,15 @@ extension AppModel {
         navigate(to: .review)
     }
 
+    /// The Mac asks before leaving cards behind (`MacReviewBar`); a finished run just closes.
+    func askToEndReview() {
+        if Theme.isPhone || review?.isFinished != false {
+            endReview()
+        } else {
+            review?.isConfirmingEnd = true
+        }
+    }
+
     public func endReview() {
         review?.finish()
         review = nil
@@ -211,6 +220,12 @@ extension AppModel {
             #else
                 case "notes": review?.showsNotesSheet = true
             #endif
+            case "end":
+                Task {
+                    // The title bar is in place first, as it is for a person.
+                    try? await Task.sleep(for: .milliseconds(600))
+                    askToEndReview()
+                }
             case "summary": review?.debugFinish()
             default: break
             }
