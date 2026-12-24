@@ -47,6 +47,14 @@ the callback URL added to Supabase's redirect allow list (see
 - `scripts/shot.sh mac|ios <screen> [light|dark]` saves a screenshot to
   `build/shots/`.
 
+## Build folders
+
+Each worktree's builds take 5-10 GB. `scripts/clean-builds.sh` deletes them from
+worktrees that have been idle for 6 hours, never from the main checkout. Run it
+alone to see its status and what it would clear, `start` or `stop` to switch the
+hourly background run on or off, and `log` for what it has cleared. Screenshots
+in `build/shots/` go too, so copy out any you want to keep.
+
 ## Where things are
 
 | Folder | What |
