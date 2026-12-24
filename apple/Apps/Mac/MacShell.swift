@@ -8,6 +8,7 @@ import SwiftUI
 struct MacShell: View {
     @Bindable var model: AppModel
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     /// Where the sidebar ends, for the resize edge laid over the split view.
     @State private var sidebarWidth: CGFloat = 0
     private static let sidebarWidths: ClosedRange<CGFloat> = 250...400
@@ -61,6 +62,10 @@ struct MacShell: View {
         }
         .navigationTitle("")
         .toolbar(removing: .sidebarToggle)
+        // What the sidebar's glass has behind it; the pages stop at its edge (pageBackground).
+        .background {
+            Theme.background.opacity(reduceTransparency ? 1 : model.transparency.sidebarPage).ignoresSafeArea()
+        }
         // Over the split view, not inside a column: see SidebarResizeEdge.
         .overlay(alignment: .topLeading) {
             if model.isSidebarVisible, sidebarWidth > 0 {

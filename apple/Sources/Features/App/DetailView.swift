@@ -24,7 +24,7 @@ public struct DetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
+        .pageBackground()
     }
 
     /// No selection is not an error: a quiet prompt, or the empty-library line.

@@ -41,8 +41,22 @@
             #expect(transparency.sidebarSolidity == 0.5)
             transparency.set(0)
             #expect(transparency.sidebarSolidity == 1)
-            transparency.set(0.8)
-            #expect(transparency.sidebarSolidity == 0)
+            #expect(transparency.sidebarPage == 1)
+        }
+
+        @Test func sidebarEndsWithNoPageBehindIt() throws {
+            let defaults = try #require(UserDefaults(suiteName: domain))
+            defer { defaults.removePersistentDomain(forName: domain) }
+            // The clear end is clear whatever the system is set to.
+            for tint in [0, 0.5, 1] {
+                let transparency = make(defaults, systemTint: tint)
+                transparency.set(1)
+                #expect(transparency.sidebarSolidity == 0)
+                #expect(transparency.sidebarPage == 0)
+                transparency.matchSystem()
+                #expect(transparency.sidebarSolidity == 0)
+                #expect(transparency.sidebarPage == 1)
+            }
         }
 
         @Test func canGoBackToTheSystem() throws {

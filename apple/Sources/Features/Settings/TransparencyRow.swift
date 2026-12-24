@@ -10,9 +10,7 @@
 
         private var hint: String {
             if reduceTransparency { return "Off while Reduce transparency is on in System Settings" }
-            if !transparency.isOverridden { return "Matches the system" }
-            // Past the system's setting only the glass controls still change.
-            return transparency.isPastSystem ? "The sidebar is at its clearest" : "Set for this app"
+            return transparency.isOverridden ? "Set for this app" : "Matches the system"
         }
 
         var body: some View {

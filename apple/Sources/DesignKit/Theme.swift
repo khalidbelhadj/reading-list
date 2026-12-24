@@ -172,6 +172,17 @@ extension View {
         glassEffect(.regular.tint(Theme.surface.opacity(0.5)), in: Theme.shape(radius))
     }
 
+    /// A page's opaque surface. On the Mac it stops at the sidebar's edge: the
+    /// split view runs pages on beneath the sidebar, where an opaque one would
+    /// hide the desktop from the sidebar's glass.
+    public func pageBackground(_ color: Color = Theme.background) -> some View {
+        #if os(macOS)
+            background(color, ignoresSafeAreaEdges: [.top, .bottom, .trailing])
+        #else
+            background(color)
+        #endif
+    }
+
     /// Liquid Glass only when `enabled`, so a variant can opt in.
     @ViewBuilder
     func glassEffect(_ glass: Glass, in shape: some Shape, when enabled: Bool) -> some View {

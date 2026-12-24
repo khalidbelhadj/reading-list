@@ -18,7 +18,8 @@ public struct RootView<Shell: View>: View {
     public var body: some View {
         screen
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.background)
+            // The Mac shell draws its own: its sidebar can show the desktop.
+            .background { if Theme.isPhone || model.phase != .ready { Theme.background.ignoresSafeArea() } }
             // No toasts on iPhone: failures are logged and the screen speaks for itself.
             .overlay { if !Theme.isPhone { NotificationHost() } }
             .onOpenURL { model.open($0) }
