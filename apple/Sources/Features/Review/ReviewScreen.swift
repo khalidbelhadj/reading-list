@@ -30,7 +30,7 @@ private struct ReviewContent: View {
                 stage
             }
         }
-        .background(Theme.isPhone ? Theme.reviewPage : Theme.background)
+        .pageBackground(Theme.isPhone ? Theme.reviewPage : Theme.background)
         #if os(macOS)
             // A page like the others: its title and a faint count in the window's bar.
             // While there are cards, `MacReviewBar` draws them.

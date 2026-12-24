@@ -93,7 +93,7 @@ struct DeckView: View {
         #if os(macOS)
             .pageListKeys(keys)
         #endif
-        .background(Theme.background)
+        .pageBackground()
         .accessibilityIdentifier("deck")
         .navigationTitle("Flashcards")
         #if os(macOS)

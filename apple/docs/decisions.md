@@ -259,10 +259,15 @@ this Mac's setting and desktop. The iPhone app has no such setting.
 - **A changed default alone shows only at the next launch.** Posting
   `accessibilityDisplayOptionsDidChangeNotification` inside the app makes glass
   on screen read it again.
-- **The sidebar ignores the tint.** The system draws sidebar glass the same at
-  any setting, so an override below the system's lays `Theme.sidebarSolid` over
-  it, solid at 0. It never goes clearer than the system draws it: the clear
-  glass style let no desktop through there at all.
+- **The sidebar ignores the tint**, so the app moves it itself. Below the
+  system's setting, `Theme.sidebarSolid` covers the glass, solid at 0. Above it
+  the page behind the glass fades out, so the desktop comes through the frost.
+  It stops there on purpose: `NSGlassEffectView`'s clear style shows the desktop
+  unblurred, and the list on it can't be read.
+- **Pages stop at the sidebar's edge** (`pageBackground`). The split view runs
+  them on beneath the sidebar, where an opaque page hides the desktop. A new page
+  needs `pageBackground`, not `background(Theme.background)`.
+- **The Settings window's sidebar** only turns solid: its window is opaque.
 
 ## Glass containers do not wrap the iPhone bottom bar
 

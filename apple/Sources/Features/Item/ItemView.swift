@@ -109,7 +109,7 @@ struct ItemView: View {
             // through the bar as text, then the glass and the small title take over together.
             .toolbarBackgroundVisibility(isBarShown ? .visible : .hidden, for: .windowToolbar)
         #endif
-        .background(Theme.background)
+        .pageBackground()
         .onAppear { if model.pendingFocus?.itemId == itemId { model.pendingFocus = nil } }
         .onChange(of: notes) { if notes != savedNotes { scheduleSave() } }
         .onChange(of: item.notes) { _, stored in
