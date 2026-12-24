@@ -288,7 +288,7 @@ final class EditorEngine {
     func unwrapCard() { run { CardCommands.unwrap(in: $0) } }
 
     func handleReturn() -> Bool {
-        if handleMathReturn() { return true }
+        if handleMathReturn() || handleStickyReturn() { return true }
         return run {
             FenceCommands.closeOnReturn(in: $0) ?? MathCommands.closeOnReturn(in: $0) ?? ListCommands.returnKey(in: $0)
         }

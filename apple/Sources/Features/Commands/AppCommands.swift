@@ -54,10 +54,8 @@ public enum AppCommands {
             run: { model in
                 #if os(macOS)
                     if Platform.handOverDeleteToText() { return }
-                    if let id = model.currentItem?.id { model.delete(id) }
-                #else
-                    model.deleteRequest = model.currentItem?.id
                 #endif
+                model.deleteRequest = model.currentItem?.id
             }),
     ]
 
@@ -128,7 +126,8 @@ public enum AppCommands {
             isAvailable: { inReview($0) && $0.review?.canUndo == true && !$0.isInReviewNotes },
             run: { $0.review?.undo() }),
         Command(
-            id: "review-end", title: "Leave review", group: .review, isAvailable: inReview, run: { $0.endReview() }),
+            id: "review-end", title: "Leave review", group: .review, isAvailable: inReview, run: { $0.askToEndReview() }
+        ),
     ]
 
     private static let view: [Command] =

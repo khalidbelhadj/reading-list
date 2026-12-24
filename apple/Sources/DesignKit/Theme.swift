@@ -120,6 +120,15 @@ public enum Theme {
     public static let shadowSoft = dynamic(oklch(0, 0, 0, alpha: 0.04), oklch(0, 0, 0, alpha: 0.2))
     public static let shadowAmbient = dynamic(oklch(0, 0, 0, alpha: 0.1), oklch(0, 0, 0, alpha: 0.4))
 
+    /// Over a window whose popover is asking something: around the popover, and away from it.
+    static let spotlightGlow = dynamic(oklch(1, 0, 0, alpha: 0), oklch(1, 0, 0, alpha: 0.05))
+    static let spotlightDim = dynamic(oklch(0, 0, 0, alpha: 0.13), oklch(0, 0, 0, alpha: 0.32))
+    /// The popover's glass and edge: lighter than the page around it in both modes.
+    static let confirmGlass = dynamic(oklch(1, 0, 0, alpha: 0.6), oklch(1, 0, 0, alpha: 0.03))
+    static let confirmEdge = dynamic(oklch(0, 0, 0, alpha: 0), oklch(1, 0, 0, alpha: 0.12))
+    /// `destructive` as a label on a wash of itself, where it needs more contrast.
+    static let destructiveLabel = dynamic(oklch(0.5, 0.19, 27), oklch(0.77, 0.13, 25))
+
     // MARK: Shape and density
 
     /// True on iPhone: touch targets and type are larger.

@@ -253,6 +253,11 @@ you:
   closed. Dropping back on one of the app's windows does nothing.
 - Scroll bars are the thin overlay kind everywhere, shown only while
   scrolling or hovering, whatever the Mac's setting or a mouse.
+- Ending a review with cards left, and deleting an item, ask first in a small
+  glass popover pointing at what was clicked (the review's x, the item menu's
+  button, the row). The rest of the window dims, with a soft pool of light
+  around the popover. Return confirms; Escape or a click elsewhere cancels. A
+  finished review closes without asking.
 - Deleting an item or a card is undone with ⌘Z (and redone with ⌘⇧Z), not a
   notification. ⌘⌫ in a text field deletes to the line's start; elsewhere
   it deletes the item.
@@ -293,13 +298,20 @@ does).
 
 Typing `/` at the start of a line or after a space opens a menu of what the
 notes can hold under the slash: headings, lists, quote, code block, equation,
-divider, flashcard (with a fresh id, caret in the front), and the inline
+divider, flashcard (with a fresh id, caret in the front), sticky, and the inline
 styles with their shortcuts. Letters after the slash filter it (titles,
 then other names such as `todo`, `hr`, `card`); ↑ ↓ (or ⌃P ⌃N) move,
 Return or Tab picks, Escape or a space closes it and leaves the text as
 typed. Picking replaces the `/query` with the command as one undo step.
-Inside a card the block commands that would break it (card, code, divider)
+Inside a card the block commands that would break it (card, sticky, code, divider)
 are left out; inside code the menu never opens.
+
+### Stickies in the notes (both)
+
+`/sticky` adds a short note that also shows under the item in the lists; the
+last one in the notes is the one shown. Return leaves it. Backspace at its
+start turns it into a paragraph, or removes it when it is empty. Leaving the
+last one empty clears the row.
 
 ### Math in the notes (both)
 

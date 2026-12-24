@@ -4,14 +4,10 @@ import ReadingCore
 /// Making, removing and unwrapping flashcards in the notes. A card is a
 /// fenced block (server/docs/card-format.md); ReadingCore writes it.
 enum CardCommands {
-    /// True when a card can be made at the selection: not inside a card or a
-    /// code block.
+    /// True when a card can be made at the selection: not inside another
+    /// block (a card, a sticky or code).
     static func canMakeCard(in context: EditorContext) -> Bool {
-        let lines = context.selectedLines
-        return lines.allSatisfy { index in
-            let line = context.document.lines[index]
-            return !line.inCard && !(line.block.map { context.document.blocks[$0].kind == .code } ?? false)
-        }
+        context.selectedLines.allSatisfy { context.document.lines[$0].block == nil }
     }
 
     /// The selection becomes the front of a new card and the caret lands in
@@ -57,7 +53,7 @@ enum CardCommands {
 
     /// A selection that starts and ends at line edges (ignoring spaces), or a
     /// caret on a blank line, can be replaced by the card directly.
-    private static func coversWholeLines(_ range: NSRange, in context: EditorContext) -> Bool {
+    static func coversWholeLines(_ range: NSRange, in context: EditorContext) -> Bool {
         let document = context.document
         let first = document.lines[document.lineIndex(at: range.location)]
         if range.length == 0 { return first.kind == .blank }
@@ -70,7 +66,7 @@ enum CardCommands {
 
     /// The end of the paragraph the selection ends in: the last of the
     /// following non-blank lines that are not part of a fenced block.
-    private static func paragraphEnd(after range: NSRange, in context: EditorContext) -> Int {
+    static func paragraphEnd(after range: NSRange, in context: EditorContext) -> Int {
         let document = context.document
         var index = document.lineIndex(at: range.length > 0 ? NSMaxRange(range) - 1 : range.location)
         while index + 1 < document.lines.count {
@@ -85,7 +81,12 @@ enum CardCommands {
         guard let card = context.document.card(at: context.document.lineIndex(at: context.selection.location)) else {
             return nil
         }
-        var range = card.range
+        return removal(of: card, in: context)
+    }
+
+    /// Takes a whole block out, with the caret where it was.
+    static func removal(of block: Block, in context: EditorContext) -> EditorEdit {
+        var range = block.range
         if range.length > 0, range.location > 0, NSMaxRange(range) == context.text.length,
             context.character(at: range.location - 1) == 0x0A
         {
@@ -140,14 +141,14 @@ enum CardCommands {
     }
 
     /// A blank line before the card, unless one is there already.
-    private static func leadingBreak(before location: Int, in context: EditorContext) -> String {
+    static func leadingBreak(before location: Int, in context: EditorContext) -> String {
         guard location > 0 else { return "" }
         let previous = context.character(at: location - 1)
         guard previous == 0x0A else { return "\n\n" }
         return context.character(at: location - 2) == 0x0A || location == 1 ? "" : "\n"
     }
 
-    private static func trailingBreak(after location: Int, in context: EditorContext) -> String {
+    static func trailingBreak(after location: Int, in context: EditorContext) -> String {
         guard location < context.text.length else { return "" }
         guard context.character(at: location) == 0x0A else { return "\n\n" }
         if location + 1 >= context.text.length { return "" }

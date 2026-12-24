@@ -15,6 +15,7 @@ struct ListGroupHeader: View {
     let open: () -> Void
     #if os(macOS)
         @State private var drop: ListDrop?
+        @State private var isConfirmingDelete = false
     #endif
 
     var body: some View {
@@ -22,10 +23,20 @@ struct ListGroupHeader: View {
             title: list.displayTitle, color: list.dot ?? Theme.mutedForeground, count: count, expanded: expanded,
             selected: selected, isTargeted: isTargeted, action: open
         )
-        .contextMenu { ListMenuContent(model: model, list: list) }
+        .contextMenu {
+            ListMenuContent(model: model, list: list) {
+                #if os(macOS)
+                    isConfirmingDelete = true
+                #else
+                    model.deleteRequest = list.id
+                #endif
+            }
+        }
         .dragsToWindow(.item(list.id), title: list.displayTitle, model: model)
         #if os(macOS)
             .listDrop(model: model, listId: list.id, drop: $drop)
+            .background(isConfirmingDelete ? Theme.destructive.opacity(0.12) : .clear, in: Theme.controlShape)
+            .confirmsDelete(of: list, model: model, isPresented: $isConfirmingDelete, arrowEdge: .trailing)
         #endif
         .accessibilityIdentifier("list-header")
     }

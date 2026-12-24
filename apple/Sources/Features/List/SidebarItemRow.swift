@@ -22,7 +22,7 @@ struct SidebarItemRow: View {
                 cardCount: model.cardCount(for: item.id), hidesTrailing: showsActions)
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .trailing) {
+        .overlay(alignment: snippet == nil ? .topTrailing : .trailing) {
             if showsActions {
                 RowQuickActions(
                     starred: item.starred, read: item.read,
@@ -30,6 +30,8 @@ struct SidebarItemRow: View {
                     onStar: { model.toggleStar(item.id) }, onRead: { model.toggleRead(item.id) }
                 )
                 .padding(.trailing, 4)
+                // Level with the title, not between it and a sticky.
+                .frame(height: Theme.listRowHeight)
                 .transition(.opacity)
             }
         }

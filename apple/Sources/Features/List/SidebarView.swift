@@ -160,7 +160,10 @@
                 if section.isExpanded {
                     ForEach(section.shown) { item in
                         itemRow(item, entry: section.group.rowId(item), list: list)
-                            .indentGuide(isLast: !section.hasMore && item.id == section.shown.last?.id)
+                            .indentGuide(
+                                isLast: !section.hasMore && item.id == section.shown.last?.id,
+                                lineHeight: Theme.listRowHeight
+                            )
                             // An item in two lists is shown twice; one highlight cannot be in two places.
                             .environment(
                                 \.selectionNamespace,

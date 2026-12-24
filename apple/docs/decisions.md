@@ -536,6 +536,37 @@ from the library (`savedNotes`), not from what the library has now. Taking
 over the other window's text used to schedule a save of its own, which could
 write an older copy over the last words typed there.
 
+## Stickies live in the notes
+
+The short note under an item in the lists is a fenced `sticky` block in its
+notes (`../../server/docs/sticky-format.md`), not a field on the item. It syncs,
+merges, searches and undoes with the notes, needs no migration, and older ones
+stay where they were written. **Cost:** the lists parse notes to draw a row, so
+`StickyFormat.current` gives up early on notes without the word.
+
+- The last one wins, by place and not by time: blocks carry no date. An empty
+  last one clears the row.
+- The fences never show, not even with the caret inside, unlike a code block's.
+  So the caret skips their rows, and a delete that would cut one is widened or
+  refused (`EditorEngine+Sticky.swift`).
+- A merge treats one as a unit, like a card, so two edits can't leave half a
+  fence.
+- A search snippet takes the sticky's place in a row: it says why the row is
+  there.
+
+## The Mac's confirmation popover is drawn in the window
+
+`confirmPopover` (`ConfirmAnchor`, `ConfirmOverlay`) is not a system popover.
+`NSPopover` centres itself on its control and only moves for the screen's edge,
+so from the buttons at the end of the title bar it hung out of the window. Ours
+stays inside and moves its arrow instead.
+
+- The overlay goes in the window's frame view, above the content view: the
+  title bar is drawn over the content, and has to dim too.
+- It never takes the focus. A key monitor answers Return and Escape, so the
+  review still has its keys after a Cancel.
+- The iPhone keeps the system alert.
+
 ## Lists are items (December 2026)
 
 A list is a row in `items` with `kind = 'list'`, plus a `list_items` table of

@@ -50,6 +50,12 @@ extension AppModel {
         #endif
         #if DEBUG
             case "flow": runDebugFlow()
+            case "delete":
+                Task {
+                    // The item's page comes first, as it does for a person.
+                    try? await Task.sleep(for: .milliseconds(600))
+                    deleteRequest = currentItem?.id
+                }
         #endif
         default: break
         }

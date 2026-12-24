@@ -23,17 +23,45 @@ struct ItemListRow: View {
             cardCount: Theme.isPhone ? 0 : cardCount,
             // One line on both: the title alone, no domain under it.
             density: Theme.isPhone ? .single : .compact, selected: selected, snippet: snippet,
-            snippetSource: snippetSource, highlight: highlight, dot: item.dot, hidesTrailing: hidesTrailing)
+            snippetSource: snippetSource, highlight: highlight, dot: item.dot, hidesTrailing: hidesTrailing,
+            sticky: item.sticky)
     }
 }
 
 extension View {
     /// The context menu with the long-press preview, on rows.
     func itemContextMenu(model: AppModel, item: Item, inList: Item? = nil) -> some View {
-        contextMenu {
-            ItemMenuContent(model: model, item: item, confirmsDelete: false, inList: inList)
-        } preview: {
-            ItemPreview(item: item, cardCount: model.cardCount(for: item.id))
-        }
+        modifier(ItemContextMenu(model: model, item: item, inList: inList))
+    }
+}
+
+private struct ItemContextMenu: ViewModifier {
+    let model: AppModel
+    let item: Item
+    let inList: Item?
+    /// The row's own: an item can be listed twice, and only the row that was clicked asks.
+    @State private var isConfirmingDelete = false
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                ItemMenuContent(model: model, item: item, inList: inList) {
+                    // A list takes its note with it, so the iPhone asks about one here too.
+                    if !Theme.isPhone {
+                        isConfirmingDelete = true
+                    } else if item.isList {
+                        model.deleteRequest = item.id
+                    } else {
+                        model.delete(item.id)
+                    }
+                }
+            } preview: {
+                ItemPreview(item: item, cardCount: model.cardCount(for: item.id))
+            }
+            #if os(macOS)
+                // The row in question, which is often not the selected one.
+                .background(isConfirmingDelete ? Theme.destructive.opacity(0.12) : .clear, in: Theme.controlShape)
+                .confirmsDelete(of: item, model: model, isPresented: $isConfirmingDelete, arrowEdge: .trailing)
+            #endif
     }
 }

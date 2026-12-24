@@ -46,6 +46,18 @@ struct MarkdownDocument {
         return blocks[blockIndex]
     }
 
+    /// The enclosing sticky, when the line is inside one (its fences included).
+    func sticky(at lineIndex: Int) -> Block? {
+        guard let blockIndex = lines[lineIndex].block, blocks[blockIndex].kind == .sticky else { return nil }
+        return blocks[blockIndex]
+    }
+
+    /// The text of a sticky, between its fences.
+    func stickyText(_ sticky: Block) -> NSRange {
+        let start = lines[sticky.lines.lowerBound + 1].range.location
+        return NSRange(location: start, length: NSMaxRange(lines[sticky.lines.upperBound - 2].range) - start)
+    }
+
     /// The card block whose opening fence carries `id=<id>`.
     func cardBlock(id: String, in source: NSString) -> Block? {
         let marker = "id=\(id)"
@@ -73,7 +85,9 @@ enum MarkdownParser {
         while index < lines.count {
             if let fence = Fence(units[index]) {
                 if let end = blockEnd(from: index, fence: fence, units: units) {
-                    let kind: BlockKind = fence.isCard ? .card : .code
+                    // A sticky needs its closing fence and a line to write on; until then it is code.
+                    let isSticky = fence.isSticky && end > index + 1 && fence.isClosed(by: units[end])
+                    let kind: BlockKind = fence.isCard ? .card : isSticky ? .sticky : .code
                     blocks.append(
                         annotate(
                             &lines, kind: kind, from: index, to: end, fence: fence, blockIndex: blocks.count,
@@ -89,6 +103,8 @@ enum MarkdownParser {
             apply(LineClassifier.classify(units[index]), to: &lines[index])
             index += 1
         }
+        let stickies = blocks.indices.filter { blocks[$0].kind == .sticky }
+        for earlier in stickies.dropLast() { blocks[earlier].isCurrent = false }
         return MarkdownDocument(
             length: text.length, lines: lines, blocks: blocks, equations: equations.found, openInline: openInline)
     }
@@ -153,6 +169,10 @@ enum MarkdownParser {
         }
         if kind == .card {
             annotateCard(&lines, from: start, to: end, units: units, equations: &equations)
+        } else if kind == .sticky {
+            for index in start...end { lines[index].kind = .stickyBody }
+            lines[start].kind = .stickyOpen
+            lines[end].kind = .stickyClose
         } else {
             lines[start].kind = .codeFence(opening: true, language: fence.language)
             let closed = end > start && fence.isClosed(by: units[end])

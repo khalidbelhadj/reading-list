@@ -281,7 +281,7 @@
         let isLast: Bool
 
         func body(content: Content) -> some View {
-            if isInList { content.frame(minHeight: 40).indentGuide(isLast: isLast) } else { content }
+            if isInList { content.frame(minHeight: 40).indentGuide(isLast: isLast, lineHeight: 40) } else { content }
         }
     }
 

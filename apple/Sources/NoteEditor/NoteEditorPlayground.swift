@@ -14,7 +14,8 @@ import SwiftUI
 /// `math-equation` (an equation opened), `math-broken` (one broken while typing),
 /// `math-new` (an equation just inserted), `math-line` (a one-line equation opened),
 /// `math-selected` (an equation selected). `editor:code` shows
-/// code blocks in several languages.
+/// code blocks in several languages. `editor:sticky` shows stickies, `sticky-caret` with the
+/// caret in one, `sticky-new` one just inserted, `sticky-select` a selection across one.
 public struct NoteEditorPlayground: View {
     @State private var text: String
     private let script: EditorScript?
@@ -30,7 +31,10 @@ public struct NoteEditorPlayground: View {
                     : ["card-made", "card-empty"].contains(variant)
                         ? Self.shortSample
                         : variant?.hasPrefix("slash") == true
-                            ? Self.shortSample + "\n\n" : variant == "code" ? Self.codeSample : Self.sample
+                            ? Self.shortSample + "\n\n"
+                            : variant == "code"
+                                ? Self.codeSample
+                                : variant?.hasPrefix("sticky") == true ? Self.stickySample : Self.sample
         let source = sample as NSString
         _text = State(initialValue: sample)
         switch variant {
@@ -64,6 +68,14 @@ public struct NoteEditorPlayground: View {
         case "slash-card":
             script = EditorScript(
                 selection: NSRange(location: source.length, length: 0), typed: "/card", command: .pickSlash)
+        case "sticky-caret":
+            script = EditorScript(selection: Self.range(of: "Stopped at", in: source, offset: 10))
+        case "sticky-new":
+            script = EditorScript(
+                selection: NSRange(location: source.length, length: 0), typed: "/sticky", command: .pickSlash)
+        case "sticky-select":
+            script = EditorScript(
+                selection: Self.range(of: "the proof is the hard part\n```\n\nMulti-head", in: source))
         default:
             script = Self.mathScript(variant, in: source)
         }
@@ -124,6 +136,35 @@ public struct NoteEditorPlayground: View {
 
         The last paragraph
         """#
+
+    static let stickySample = """
+        # Attention
+
+        ```sticky
+        Skimmed it, worth a proper read
+        ```
+
+        The encoder maps the input to a sequence of representations.
+
+        ```sticky
+        Stopped at section 4, the proof is the hard part
+        ```
+
+        Multi-head attention lets the model look at different positions at once.
+
+        ```sticky
+        A longer one that says enough to need a second line in the column, which it wraps onto as any \
+        paragraph would
+        ```
+
+        The last paragraph
+
+        ```sticky
+        Several lines, pasted in
+        and the second of them
+        ```
+
+        """
 
     static let shortSample = """
         # Short note

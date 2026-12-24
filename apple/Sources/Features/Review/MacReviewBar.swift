@@ -52,7 +52,8 @@
                         barButton(.arrowBackUp, "Undo last rating", shortcut: "⌘Z", enabled: review.canUndo) {
                             review.undo()
                         }
-                        barButton(.x, "End review", shortcut: "Esc") { model.endReview() }
+                        barButton(.x, "End review", shortcut: "Esc") { model.askToEndReview() }
+                            .modifier(EndConfirmation(model: model, review: review))
                     }
                     .modifier(Handover(progress: surroundings))
                     .allowsHitTesting(review.notes == nil)
@@ -74,6 +75,19 @@
                 .disabled(!enabled)
                 .accessibilityLabel(label)
                 .tooltip("\(label)  \(shortcut)")
+        }
+    }
+
+    private struct EndConfirmation: ViewModifier {
+        let model: AppModel
+        @Bindable var review: ReviewModel
+
+        func body(content: Content) -> some View {
+            content.confirmPopover(
+                "End this review?",
+                detail: review.remaining.count == 1 ? "1 card left" : "\(review.remaining.count) cards left",
+                icon: .cards, actionTitle: "End review", isPresented: $review.isConfirmingEnd
+            ) { model.endReview() }
         }
     }
 

@@ -121,7 +121,7 @@
 
         private func handleKey(_ press: KeyPress) -> KeyPress.Result {
             if press.key == .escape {
-                if review.notes == nil { model.endReview() } else { review.closeNotes() }
+                if review.notes == nil { model.askToEndReview() } else { review.closeNotes() }
                 return .handled
             }
             guard review.notes == nil else { return .ignored }

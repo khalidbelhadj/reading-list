@@ -43,6 +43,7 @@ public final class AppModel {
         didSet {
             guard oldValue != destination else { return }
             discardUntouchedNote(leaving: oldValue)
+            deleteRequest = nil
             if appliedRoute, startPage == nil { LastDestination.save(destination) }
         }
     }

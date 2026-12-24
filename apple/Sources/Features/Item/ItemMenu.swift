@@ -11,7 +11,7 @@ public struct ItemMenu: View {
     public var body: some View {
         if let item = model.currentItem {
             Menu {
-                ItemMenuContent(model: model, item: item)
+                ItemMenuContent(model: model, item: item) { model.deleteRequest = item.id }
             } label: {
                 #if os(iOS)
                     RoundGlassLabel(.dots)
@@ -26,6 +26,10 @@ public struct ItemMenu: View {
                 // The ghost icon button: it answers the pointer before the click.
                 .buttonStyle(.kit(.ghost, .iconMd))
                 .menuIndicator(.hidden)
+                .confirmsDelete(
+                    of: item, model: model,
+                    isPresented: Binding(
+                        get: { model.deleteRequest == item.id }, set: { if !$0 { model.deleteRequest = nil } }))
             #endif
             .accessibilityLabel("Item menu")
         }

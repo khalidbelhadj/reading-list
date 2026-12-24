@@ -7,15 +7,13 @@ import SwiftUI
 struct ItemMenuContent: View {
     let model: AppModel
     let item: Item
-    /// On iPhone the item view asks before deleting; rows, and everything on
-    /// the Mac (where ⌘Z undoes), delete at once.
-    var confirmsDelete = Theme.isPhone
     /// The list whose rows this one is among, to take it out of.
     var inList: Item?
+    let onDelete: () -> Void
 
     var body: some View {
         if item.isList {
-            ListMenuContent(model: model, list: item, confirmsDelete: confirmsDelete || Theme.isPhone)
+            ListMenuContent(model: model, list: item, onDelete: onDelete)
         } else {
             itemContent
         }
@@ -63,7 +61,7 @@ struct ItemMenuContent: View {
                 openTabIn: openTabIn),
             onToggleRead: { model.toggleRead(item.id) }, onToggleStar: { model.toggleStar(item.id) },
             onToggleHidden: { model.toggleHidden(item.id) },
-            onDelete: { if confirmsDelete { model.deleteRequest = item.id } else { model.delete(item.id) } },
+            onDelete: onDelete,
             onOpenLink: { model.openLink(item) }, onCopyLink: { model.copyLink(item) },
             onEditLink: { model.editLink(item.id) })
     }

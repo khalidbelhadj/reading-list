@@ -6,7 +6,8 @@ import SwiftUI
 struct ListMenuContent: View {
     let model: AppModel
     let list: Item
-    var confirmsDelete = Theme.isPhone
+    /// Asks first: from the row or button the menu is on.
+    let onDelete: () -> Void
 
     var body: some View {
         if model.cardCount(for: list.id) > 0 {
@@ -74,7 +75,7 @@ struct ListMenuContent: View {
             MenuLabel("New list", .plus)
         }
         Button(role: .destructive) {
-            if confirmsDelete { model.deleteRequest = list.id } else { model.delete(list.id) }
+            onDelete()
         } label: {
             MenuLabel("Delete list", .trash, destructive: true)
         }
