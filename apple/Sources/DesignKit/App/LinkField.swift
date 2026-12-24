@@ -29,7 +29,6 @@ public struct LinkField: View {
         self.onSave = onSave
     }
 
-    private static let height: CGFloat = Theme.isPhone ? 32 : 26
     private static let fieldWidth: CGFloat = 360
     /// "Add link" and the field's placeholder sit in the same spot: the old
     /// text leaves quickly before the new one fades in, so they never overlap.
@@ -38,17 +37,17 @@ public struct LinkField: View {
         removal: .opacity.animation(.easeOut(duration: 0.08)))
 
     public var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: ChipMetrics.spacing) {
             leadingIcon
             if editing {
                 field.transition(Self.swap)
             } else {
-                Text("Add link").textStyle(.small).lineLimit(1).transition(Self.swap)
+                Text("Add link").textStyle(ChipMetrics.text).lineLimit(1).transition(Self.swap)
             }
         }
         .foregroundStyle(Theme.mutedForeground)
-        .padding(.horizontal, 10)
-        .frame(height: Self.height)
+        .padding(.horizontal, ChipMetrics.inset)
+        .frame(height: ChipMetrics.height)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
@@ -71,9 +70,9 @@ public struct LinkField: View {
     @ViewBuilder
     private var leadingIcon: some View {
         if editing, let faviconLink {
-            Favicon(url: faviconLink, size: 14).transition(.opacity)
+            Favicon(url: faviconLink, size: ChipMetrics.iconSize).transition(.opacity)
         } else {
-            Icon(.link, size: 14).transition(.opacity)
+            Icon(.link, size: ChipMetrics.iconSize).transition(.opacity)
         }
     }
 
@@ -82,7 +81,7 @@ public struct LinkField: View {
             Text("Link")
         }
         .textFieldStyle(.plain)
-        .textStyle(.small)
+        .textStyle(ChipMetrics.text)
         .foregroundStyle(Theme.foreground)
         .focusEffectDisabled()
         .focused($focused)

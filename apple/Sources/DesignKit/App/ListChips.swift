@@ -31,17 +31,18 @@ public struct ListsChip: View {
             HStack(spacing: 8) {
                 ForEach(lists.prefix(Self.named)) { list in
                     HStack(spacing: 4) {
-                        ListDot(list.color, size: 14)
-                        Text(list.title).textStyle(.small).lineLimit(1)
+                        ListDot(list.color, size: ChipMetrics.iconSize)
+                        Text(list.title).textStyle(ChipMetrics.text).lineLimit(1)
                     }
                 }
                 if lists.count > Self.named {
-                    Text("+\(lists.count - Self.named)").textStyle(.small).foregroundStyle(Theme.mutedForeground)
+                    Text("+\(lists.count - Self.named)").textStyle(ChipMetrics.text)
+                        .foregroundStyle(Theme.mutedForeground)
                 }
             }
             .foregroundStyle(Theme.foreground)
-            .padding(.horizontal, 10)
-            .frame(height: Theme.isPhone ? 32 : 26)
+            .padding(.horizontal, ChipMetrics.inset)
+            .frame(height: ChipMetrics.height)
             .background(Theme.fg(0.06), in: Capsule())
             .contentShape(Capsule())
         }
