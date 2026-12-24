@@ -22,7 +22,7 @@
         @State private var cursor: String?
         /// The one selection highlight, sliding from row to row as the selection moves.
         @Namespace private var selectionSpace
-        @State private var listDrag = SidebarListDrag()
+        @State private var listDrag = ListDrag()
 
         public init(model: AppModel) { self.model = model }
 
@@ -55,9 +55,9 @@
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
             // Outside the animations above, which would take over how it settles.
             .overlay(alignment: .topLeading) { liftedList }
-            .coordinateSpace(.named(SidebarListDrag.space))
+            .coordinateSpace(.named(ListDrag.space))
             #if DEBUG
-                .task { if model.route.name == "list-drag" { await listDrag.autoplay(model: model) } }
+                .task { if model.route.screen == "list-drag" { await listDrag.autoplay(model: model) } }
             #endif
         }
 
@@ -85,7 +85,7 @@
                 if !content.starred.isEmpty { starredSection(content) }
                 // Room above the first list. Not its own, or a group would change height with its place.
                 if content.groups.first?.group.list != nil { Color.clear.frame(height: 14) }
-                ForEach(listDrag.arrange(content.groups)) { section in
+                ForEach(listDrag.arrange(content.groups, list: \.group.list)) { section in
                     if let list = section.group.list {
                         listSection(section, list: list, content)
                             .listDragSlot(listDrag, listId: list.id)

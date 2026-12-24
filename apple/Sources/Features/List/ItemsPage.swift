@@ -14,12 +14,25 @@ struct ItemsPage: View {
     /// Mac: the row the keyboard is on, and asks for the search field's focus.
     @State private var cursor: String?
     @State private var searchFocus = 0
+    #if os(macOS)
+        @State private var listDrag = ListDrag(spacing: Self.rowGap)
+    #endif
 
     var body: some View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         list(trimmed)
             #if os(macOS)
                 .pageListKeys(keys(trimmed))
+                // Outside the list's animations, which would take over how it settles.
+                .overlay(alignment: .topLeading) { liftedList(trimmed) }
+                .coordinateSpace(.named(ListDrag.space))
+                    #if DEBUG
+                        .task {
+                            if model.route.screen == "list-drag:page" {
+                                await listDrag.autoplay(model: model, travel: 200)
+                            }
+                        }
+                    #endif
             #endif
             #if os(iOS)
                 .safeAreaBar(edge: .top, spacing: 0) { PageTopBar("All items") }
@@ -96,6 +109,7 @@ struct ItemsPage: View {
             }
             // A page that fits stays put.
             .scrollBounceBehavior(.basedOnSize)
+            .listDragScroll(listDrag)
         #endif
     }
 
@@ -115,7 +129,26 @@ struct ItemsPage: View {
                     }
                     cursor = group.id
                     return true
+                },
+                cancelDrag: {
+                    guard listDrag.isDragging else { return false }
+                    listDrag.cancel(to: model.library?.lists.map(\.id) ?? [])
+                    return true
                 })
+        }
+
+        /// A list's header and rows as one view, which is what a drag lifts.
+        private func listGroup(_ group: ItemGroup, _ trimmed: String) -> some View {
+            VStack(alignment: .leading, spacing: Self.rowGap) { section(group, trimmed, afterStarred: true) }
+                .padding(.vertical, 6)
+        }
+
+        /// The list being dragged, over everything else.
+        @ViewBuilder
+        private func liftedList(_ trimmed: String) -> some View {
+            if let id = listDrag.id, let group = shown(trimmed).groups.first(where: { $0.list?.id == id }) {
+                LiftedList(drag: listDrag, foot: 0) { listGroup(group, trimmed) }
+            }
         }
 
         /// The rows in the order shown: Starred, then the groups one after another.
@@ -197,9 +230,21 @@ struct ItemsPage: View {
                     }
                 }
             }
-            ForEach(groups) { group in
-                Section { section(group, trimmed, afterStarred: !starred.isEmpty) }
-            }
+            #if os(macOS)
+                // Room above the first list. Not its own, or a group would change height with its place.
+                if groups.first?.list != nil { Color.clear.frame(height: 4) }
+                ForEach(listDrag.arrange(groups, list: \.list)) { group in
+                    if let list = group.list {
+                        listGroup(group, trimmed).listDragSlot(listDrag, listId: list.id)
+                    } else {
+                        Section { section(group, trimmed, afterStarred: !starred.isEmpty) }
+                    }
+                }
+            #else
+                ForEach(groups) { group in
+                    Section { section(group, trimmed, afterStarred: !starred.isEmpty) }
+                }
+            #endif
         }
     }
 
@@ -211,8 +256,14 @@ struct ItemsPage: View {
                 model: model, list: list, count: group.items.count, expanded: expanded(group.id, trimmed),
                 selected: cursor == group.id
             ) { model.follow(.item(list.id)) }
-            .dragsToWindow(.item(list.id), title: list.displayTitle, model: model)
-            .padding(.top, 12)
+            #if os(macOS)
+                .listDragHandle(
+                    model: model, drag: listDrag, listId: list.id,
+                    // Among a search's matches there is no telling where it would go.
+                    order: trimmed.isEmpty ? model.library?.lists.map(\.id) ?? [] : [list.id])
+            #else
+                .padding(.top, 12)
+            #endif
             .id(group.id)
             .pageRow()
         // With nothing above it, one list of everything needs no heading.

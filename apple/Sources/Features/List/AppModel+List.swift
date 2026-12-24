@@ -26,8 +26,8 @@ extension AppModel {
     func listOptions(in place: ListPlace) -> ReadingCore.Settings.ListOptions {
         let options = (library?.settings ?? ReadingCore.Settings())[keyPath: place.settings]
         #if DEBUG
-            // Shoots the sidebar's lists without changing the setting.
-            if route.name == "list-drag", place == .sidebar {
+            // Shoots the lists without changing the setting.
+            if route.name == "list-drag", place == (route.argument == "page" ? .page : .sidebar) {
                 var listed = options
                 listed.groupBy = .list
                 return listed

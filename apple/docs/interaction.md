@@ -218,10 +218,10 @@ you:
 - **Lists.** With its Group by set to List, the sidebar or All items shows lists
   in the user's order, their items indented on a guide that curves into each row,
   then No list. A list's name opens its page; the chevron folds it. Every group
-  folds, dates too. Drag a row onto a list to add it; it stays in the lists it was in. In the sidebar,
-  dragging a header lifts the whole group onto a pane of glass that swings from the
-  pointer, and the others make room; held at an end, the list scrolls. In All items it
-  is dropped on another header (a line shows where it lands). Let go outside
+  folds, dates too. Drag a row onto a list to add it; it stays in the lists it was in. Dragging
+  a header lifts the whole group onto a pane of glass that swings from the
+  pointer, and the others make room; held at an end, the list scrolls. A starred list's
+  row in Starred goes onto a header instead (a line shows where it lands). Let go outside
   the window, either opens in a window of its own, like any row. ⌘⇧A opens the
   picker: type to filter, Return ticks, an unknown name offers to make the list.
 - A list's page: title, its items, then its own note and cards. The dot before the
