@@ -40,6 +40,7 @@ enum LineAppearance {
         if var decoration {
             decoration.revealed = revealed
             attributes[.decoration] = decoration
+            if decoration.isFaded { attributes[.foregroundColor] = EditorColors.secondary }
         }
         return attributes
     }
@@ -93,6 +94,11 @@ enum LineAppearance {
             fixed(Metrics.fenceRowHeight, into: style)
         case .equationFence:
             fixed(line.inCard ? EditorScale.codeLineHeight : Metrics.fenceRowHeight, into: style)
+        case .stickyOpen, .stickyClose:
+            fixed(Metrics.stickyRowHeight, into: style)
+            style.lineBreakMode = .byClipping
+        case .stickyBody:
+            style.tailIndent = -Metrics.stickyInset
         case .paragraph:
             break
         }

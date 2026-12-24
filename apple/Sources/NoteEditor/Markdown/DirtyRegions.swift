@@ -22,10 +22,13 @@ enum DirtyRegions {
                 dirty.append(NSRange(location: block.range.location, length: length))
             }
         }
-        for block in new where !survivors.contains(where: { $0.kind == block.kind && $0.range == block.range }) {
+        func isSame(_ left: Block, _ right: Block) -> Bool {
+            left.kind == right.kind && left.range == right.range && left.isCurrent == right.isCurrent
+        }
+        for block in new where !survivors.contains(where: { isSame($0, block) }) {
             dirty.append(block.range)
         }
-        for block in survivors where !new.contains(where: { $0.kind == block.kind && $0.range == block.range }) {
+        for block in survivors where !new.contains(where: { isSame($0, block) }) {
             dirty.append(block.range)
         }
         return dirty

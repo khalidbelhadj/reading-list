@@ -15,17 +15,48 @@ struct FragmentPainter {
     let bounds: CGRect
     let decoration: BlockDecoration
     let baseline: CGFloat
+    /// Where the paragraph's text ends, from the column's left edge: a sticky hugs it.
+    var textEnd: CGFloat = 0
 
     /// Where the block's surface goes: all of the row, but for the live result under an equation
     /// being written, which sits on the page like the rest of the document.
-    static func surface(of decoration: BlockDecoration, in bounds: CGRect) -> CGRect {
+    static func surface(of decoration: BlockDecoration, in bounds: CGRect, textEnd: CGFloat) -> CGRect {
+        if decoration.container == .sticky { return stickySurface(of: decoration, in: bounds, textEnd: textEnd) }
         guard decoration.container == .code, let preview = decoration.preview else { return bounds }
         var surface = bounds
         surface.size.height -= preview.resultHeight
         return surface
     }
 
+    /// A sticky's first and last lines reach into the rows of its hidden fences for its padding.
+    private static func stickySurface(of decoration: BlockDecoration, in bounds: CGRect, textEnd: CGFloat) -> CGRect {
+        var surface = bounds
+        if decoration.part == .single || decoration.part == .top {
+            surface.origin.y -= Metrics.stickyPaddingTop
+            surface.size.height += Metrics.stickyPaddingTop
+        }
+        if decoration.part == .single || decoration.part == .bottom {
+            surface.size.height += Metrics.stickyPaddingBottom
+        }
+        if decoration.part == .single {
+            let placeholder = decoration.placeholder.map { Metrics.stickyInset + stickyPlaceholder($0).size().width }
+            surface.size.width = min(bounds.width, (placeholder ?? textEnd) + Metrics.stickyInset)
+        }
+        return surface
+    }
+
+    private static func stickyPlaceholder(_ text: String) -> NSAttributedString {
+        NSAttributedString(
+            string: text,
+            attributes: [
+                .font: EditorFonts.font(FontSpec(size: EditorScale.body)), .foregroundColor: EditorColors.marker,
+            ])
+    }
+
     private let radius: CGFloat = 10
+    /// A capsule around one line, the same corners around more.
+    private let stickyRadius =
+        (EditorScale.bodyLineHeight + Metrics.stickyPaddingTop + Metrics.stickyPaddingBottom) / 2
     private let labelInset: CGFloat = 14
 
     // MARK: Surfaces
@@ -45,6 +76,14 @@ struct FragmentPainter {
                 let label = decoration.label
             {
                 drawLabel(label, rightAligned: true)
+            }
+        case .sticky:
+            fillSurface(EditorColors.stickySurface, edge: nil)
+            if let placeholder = decoration.placeholder {
+                let ascent = EditorFonts.font(FontSpec(size: EditorScale.body)).ascender
+                draw(
+                    Self.stickyPlaceholder(placeholder),
+                    at: CGPoint(x: bounds.minX + Metrics.stickyInset, y: bounds.minY + baseline - ascent))
             }
         case nil:
             break
@@ -89,7 +128,8 @@ struct FragmentPainter {
         // edge to edge, fractional row heights left hairline seams. Only down,
         // since the next row draws above it; reaching up would cover the
         // selection the row above painted.
-        let surface = Self.surface(of: decoration, in: bounds)
+        let surface = Self.surface(of: decoration, in: bounds, textEnd: textEnd)
+        let radius = decoration.container == .sticky ? stickyRadius : radius
         var clip = surface
         if decoration.part != .bottom, decoration.part != .single { clip.size.height += 1 }
         context.clip(to: clip)
@@ -106,8 +146,9 @@ struct FragmentPainter {
             shape.origin.y -= radius * 2
             shape.size.height += radius * 4
         }
-        // A one-row block (a fence just typed) keeps the block's look, not a capsule's.
-        let corner = decoration.part == .single ? min(radius, shape.height * 0.3) : radius
+        // A one-row block (a fence just typed) keeps the block's look; only a sticky is a capsule.
+        let roundest = shape.height * (decoration.container == .sticky ? 0.5 : 0.3)
+        let corner = decoration.part == .single ? min(radius, roundest) : radius
         let path = CGPath(roundedRect: shape, cornerWidth: corner, cornerHeight: corner, transform: nil)
         context.addPath(path)
         context.setFillColor(EditorColors.cgColor(fill))

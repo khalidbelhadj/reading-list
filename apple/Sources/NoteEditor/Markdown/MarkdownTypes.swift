@@ -18,6 +18,10 @@ enum LineKind: Equatable {
     case cardOpen
     case cardSeparator
     case cardClose
+    /// A sticky's fences, which never show, and the plain text between them.
+    case stickyOpen
+    case stickyBody
+    case stickyClose
     /// The `$$` lines around an equation, the LaTeX between them, or all of it on one line.
     case equationFence
     case equationBody
@@ -29,16 +33,18 @@ enum CardSide: Equatable {
 }
 
 enum BlockKind: Equatable {
-    case code, card, equation
+    case code, card, sticky, equation
 }
 
-/// A fenced block: a code block or a card, from its opening line to its
+/// A fenced block: a code block, a card or a sticky, from its opening line to its
 /// closing line (or the end of the text for an unclosed code block).
 struct Block: Equatable {
     var kind: BlockKind
     var lines: Range<Int>
     /// Characters, including every line's terminator.
     var range: NSRange
+    /// False for a sticky with another after it: the lists show the last one.
+    var isCurrent = true
 }
 
 /// A display equation: `$$` lines around LaTeX, or one `$$…$$` line.
@@ -103,7 +109,7 @@ struct Marker: Equatable {
 
 /// What a layout fragment draws behind or beside a paragraph's text.
 struct BlockDecoration: Hashable {
-    enum Container: Hashable { case card, code }
+    enum Container: Hashable { case card, code, sticky }
     /// `single`: a block of one line (an unclosed fence just typed), rounded all round.
     enum Part: Hashable { case top, middle, divider, bottom, single }
     enum Glyph: Hashable {
@@ -124,6 +130,10 @@ struct BlockDecoration: Hashable {
     var label: String?
     /// Drawn under the last line of an equation that shows its source.
     var preview: EquationPreview?
+    /// An earlier sticky, quieter than the one the lists show.
+    var isFaded = false
+    /// Shown in a sticky with nothing in it yet.
+    var placeholder: String?
 }
 
 /// The live result under an equation's source.
@@ -157,6 +167,13 @@ struct LineStyling: Equatable {
 enum Metrics {
     static let cardInset: CGFloat = 14
     static let codeInset: CGFloat = 14
+    static let stickyInset: CGFloat = 12
+    /// Above and below a sticky's text, inside its surface. Less above, where the line height
+    /// already leaves room over the text.
+    static let stickyPaddingTop: CGFloat = 2
+    static let stickyPaddingBottom: CGFloat = 6
+    /// The rows of a sticky's hidden fences: its padding, and a little room outside it.
+    static let stickyRowHeight: CGFloat = 8
     /// A fence row outside a card (a code block's first and last row, and a
     /// card's closing row): its padding when hidden, room for the faded fence when shown.
     static let fenceRowHeight: CGFloat = 20

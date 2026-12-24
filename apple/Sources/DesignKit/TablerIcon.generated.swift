@@ -66,6 +66,7 @@ public enum TablerIcon: String, CaseIterable, Sendable {
     case mathFunction = "math-function"
     case minus = "minus"
     case moon = "moon"
+    case note = "note"
     case palette = "palette"
     case pencil = "pencil"
     case photoOff = "photo-off"

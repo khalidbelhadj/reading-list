@@ -4,8 +4,8 @@ import Foundation
 /// server last confirmed them, `mine` the local edit, `theirs` what the
 /// server holds now. Changes that touch different lines merge cleanly; when
 /// both sides changed the same lines, both versions are kept, mine first,
-/// with a blank line between. A card block counts as one line, so a block is
-/// never split between the two sides.
+/// with a blank line between. A card or sticky block counts as one line, so a
+/// block is never split between the two sides.
 enum NotesMerge {
     /// A changed region: replaces `base[range]` with `lines`.
     struct Hunk: Equatable {
@@ -22,15 +22,16 @@ enum NotesMerge {
         return combine(base: baseUnits, mine: mineHunks, theirs: theirHunks).joined(separator: "\n")
     }
 
-    /// Lines, with each card block joined into one unit.
+    /// Lines, with each card and sticky block joined into one unit.
     static func units(_ notes: String) -> [String] {
         let lines = CardScanner.lines(of: notes)
         var result: [String] = []
         var index = 0
-        for block in CardScanner.scan(lines) {
-            result.append(contentsOf: lines[index..<block.lines.lowerBound])
-            result.append(lines[block.lines].joined(separator: "\n"))
-            index = block.lines.upperBound + 1
+        let blocks = CardScanner.scan(lines).map(\.lines) + StickyFormat.blocks(in: lines)
+        for block in blocks.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            result.append(contentsOf: lines[index..<block.lowerBound])
+            result.append(lines[block].joined(separator: "\n"))
+            index = block.upperBound + 1
         }
         result.append(contentsOf: lines[index...])
         return result

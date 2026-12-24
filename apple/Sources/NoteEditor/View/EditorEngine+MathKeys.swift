@@ -110,6 +110,7 @@ extension EditorEngine {
     /// There is no place for the caret above an equation that starts the note until there is
     /// a line there.
     func handleMoveAboveMath() -> Bool {
+        if handleMoveAboveSticky() { return true }
         guard let selected = selectedFormula, selected.isEquation, selected.range.location == 0 else { return false }
         return run { _ in
             EditorEdit(

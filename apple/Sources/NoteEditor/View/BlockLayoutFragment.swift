@@ -7,8 +7,8 @@ import SwiftUI
     import UIKit
 #endif
 
-/// A paragraph that draws what its text cannot: the surface behind a card or
-/// code block, a card's labels and divider, a checkbox, a bullet, a quote bar
+/// A paragraph that draws what its text cannot: the surface behind a card,
+/// sticky or code block, a card's labels and divider, a checkbox, a bullet, a quote bar
 /// or a horizontal rule. The text of those lines is hidden or faded by the
 /// styler; this is what the reader sees instead.
 private struct SendableContext: @unchecked Sendable {
@@ -45,9 +45,10 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
     /// holds, so the drawing area must too.
     override var renderingSurfaceBounds: CGRect {
         guard decoration != nil else { return super.renderingSurfaceBounds }
+        let reach = decoration?.container == .sticky ? Metrics.stickyPaddingBottom + 2 : 2
         let column = CGRect(
-            x: -layoutFragmentFrame.minX - 2, y: -2, width: columnWidth + 4,
-            height: layoutFragmentFrame.height + 4)
+            x: -layoutFragmentFrame.minX - 2, y: -reach, width: columnWidth + 4,
+            height: layoutFragmentFrame.height + reach * 2)
         return super.renderingSurfaceBounds.union(column)
     }
 
@@ -61,16 +62,23 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
             x: point.x - layoutFragmentFrame.minX, y: point.y, width: columnWidth,
             height: layoutFragmentFrame.height)
         let baseline = firstBaseline
+        // Text that wraps fills the column, wherever its longest line happens to break.
+        let textEnd =
+            textLineFragments.count > 1
+            ? columnWidth : layoutFragmentFrame.minX + (textLineFragments.first?.typographicBounds.maxX ?? 0)
         let box = SendableContext(context: context)
         let me = SendableFragment(fragment: self)
         let origin = CGPoint(x: point.x - layoutFragmentFrame.minX, y: point.y - layoutFragmentFrame.minY)
         // Drawing always happens on the main thread.
         MainActor.assumeIsolated {
-            FragmentPainter(context: box.context, bounds: bounds, decoration: decoration, baseline: baseline)
-                .paintSurface()
+            FragmentPainter(
+                context: box.context, bounds: bounds, decoration: decoration, baseline: baseline, textEnd: textEnd
+            )
+            .paintSurface()
             if decoration.container != nil {
                 me.fragment.paintSelection(
-                    in: box.context, origin: origin, column: FragmentPainter.surface(of: decoration, in: bounds))
+                    in: box.context, origin: origin,
+                    column: FragmentPainter.surface(of: decoration, in: bounds, textEnd: textEnd))
             }
         }
         super.draw(at: point, in: context)
@@ -141,12 +149,16 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
             // collapses its selection when it loses focus, so it is always the active one.
             let color = EditorColors.accent.withAlphaComponent(Self.phoneSelectionAlpha)
         #endif
-        let surface = decoration?.container == .code ? EditorColors.codeSurface : EditorColors.cardSurface
+        let (surface, inset) =
+            switch decoration?.container {
+            case .code: (EditorColors.codeSurface, Metrics.codeInset)
+            case .sticky: (EditorColors.stickySurface, Metrics.stickyInset)
+            case .card, nil: (EditorColors.cardSurface, Metrics.cardInset)
+            }
         context.saveGState()
         context.setFillColor(Self.blend(color, over: surface))
         // Inside the block's padding, clear of its border. The clip comes
         // first: clipping discards the path being built.
-        let inset = decoration?.container == .code ? Metrics.codeInset : Metrics.cardInset
         context.clip(to: column.insetBy(dx: inset, dy: -2))
         // Opaque and a point taller each way than its row, so neighbouring
         // rows' selections meet without a seam.

@@ -9,8 +9,8 @@ enum LinePrefixCommands {
     static func set(_ prefix: String, in context: EditorContext) -> EditorEdit? {
         let line = context.caretLine
         switch line.kind {
-        case .cardOpen, .cardSeparator, .cardClose, .codeFence, .codeBody, .equationFence, .equationBody,
-            .equationLine:
+        case .cardOpen, .cardSeparator, .cardClose, .stickyOpen, .stickyBody, .stickyClose,
+            .codeFence, .codeBody, .equationFence, .equationBody, .equationLine:
             return nil
         default: break
         }

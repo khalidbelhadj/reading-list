@@ -536,6 +536,24 @@ from the library (`savedNotes`), not from what the library has now. Taking
 over the other window's text used to schedule a save of its own, which could
 write an older copy over the last words typed there.
 
+## Stickies live in the notes
+
+The short note under an item in the lists is a fenced `sticky` block in its
+notes (`../../server/docs/sticky-format.md`), not a field on the item. It syncs,
+merges, searches and undoes with the notes, needs no migration, and older ones
+stay where they were written. **Cost:** the lists parse notes to draw a row, so
+`StickyFormat.current` gives up early on notes without the word.
+
+- The last one wins, by place and not by time: blocks carry no date. An empty
+  last one clears the row.
+- The fences never show, not even with the caret inside, unlike a code block's.
+  So the caret skips their rows, and a delete that would cut one is widened or
+  refused (`EditorEngine+Sticky.swift`).
+- A merge treats one as a unit, like a card, so two edits can't leave half a
+  fence.
+- A search snippet takes the sticky's place in a row: it says why the row is
+  there.
+
 ## The Mac's confirmation popover is drawn in the window
 
 `confirmPopover` (`ConfirmAnchor`, `ConfirmOverlay`) is not a system popover.

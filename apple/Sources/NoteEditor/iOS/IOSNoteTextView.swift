@@ -298,7 +298,7 @@
                 if text == "\n", engine.handleReturn() { return false }
                 if text == "\t", engine.handleTab(backward: false) { return false }
                 if text.isEmpty, range.length == 1, engine.handleBackspace() { return false }
-                if text.isEmpty, engine.handleMathDeletion(of: range) { return false }
+                if text.isEmpty, engine.handleDeletion(of: range) { return false }
             }
             engine.willChange(range: range, replacement: text)
             return true

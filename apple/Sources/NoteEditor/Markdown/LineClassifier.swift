@@ -48,6 +48,8 @@ struct Fence {
         info.split(separator: " ").first?.lowercased() == "card"
     }
 
+    var isSticky: Bool { language.lowercased() == "sticky" }
+
     var language: String {
         String(info.split(separator: " ").first ?? "")
     }
