@@ -73,6 +73,15 @@ extension AppModel {
         library?.moveList(id, to: index + step)
     }
 
+    /// Dragged to its place in `order`: after the nearest list before it there that is still here,
+    /// as another device may have added or deleted one meanwhile.
+    func moveList(_ id: String, asIn order: [String]) {
+        guard let library, order.count > 1, let place = order.firstIndex(of: id) else { return }
+        let others = library.lists.map(\.id).filter { $0 != id }
+        let before = order[..<place].reversed().lazy.compactMap { others.firstIndex(of: $0) }.first
+        library.moveList(id, to: before.map { $0 + 1 } ?? 0)
+    }
+
     /// Something dragged onto a list: an item goes in it, another list takes
     /// the place before or after it. False when there is nothing to do.
     @discardableResult

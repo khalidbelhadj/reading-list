@@ -5,11 +5,21 @@
 
     extension View {
         /// The item swipes on a list row: star and lists from the leading edge, delete and
-        /// read from the trailing one. Shared by the panel and the All items page.
+        /// read from the trailing one. A list, as a row or as its group's header, has star and
+        /// delete. Shared by the panel and the All items page.
         @ViewBuilder
         func itemSwipeActions(model: AppModel, item: Item) -> some View {
             if item.isList {
                 swipeActions(edge: .leading, allowsFullSwipe: true) { starSwipe(model: model, item: item) }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        // Not the destructive role, which takes the row away before the question is answered.
+                        Button {
+                            model.deleteRequest = item.id
+                        } label: {
+                            SwipeLabel(.delete)
+                        }
+                        .tint(SwipeKind.delete.tint)
+                    }
             } else {
                 swipesForItem(model: model, item: item)
             }

@@ -14,9 +14,7 @@ struct ItemsPage: View {
     /// Mac: the row the keyboard is on, and asks for the search field's focus.
     @State private var cursor: String?
     @State private var searchFocus = 0
-    #if os(macOS)
-        @State private var listDrag = ListDrag(spacing: Self.rowGap)
-    #endif
+    @State private var listDrag = ListDrag(spacing: Theme.isPhone ? Self.listGap : Self.rowGap)
 
     var body: some View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
@@ -67,6 +65,8 @@ struct ItemsPage: View {
     private static let columnWidth: CGFloat = 760
     /// The space between rows, which a list's guide runs on through.
     private static let rowGap: CGFloat = 2
+    /// iPhone: the room over a list's header.
+    private static let listGap: CGFloat = 14
 
     /// A row: an item, or a list's header. An item shows twice when it is starred or in two lists,
     /// so rows have ids of their own.
@@ -93,6 +93,13 @@ struct ItemsPage: View {
             .animation(Theme.layoutMotion, value: model.starredItems(in: .page).map(\.id))
             .animation(Theme.layoutMotion, value: model.library?.lists.map(\.id))
             .animation(Theme.layoutMotion, value: model.library?.listMembers)
+            // Outside the list's animations, which would take over how it settles.
+            .liftedListLayer(listDrag) { id in
+                if let group = shown(trimmed).groups.first(where: { $0.list?.id == id }) {
+                    // A screenful is enough, and quick to lift.
+                    section(group, trimmed, afterStarred: true, limit: 16)
+                }
+            }
         #else
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Self.rowGap) {
@@ -241,7 +248,7 @@ struct ItemsPage: View {
                     }
                 }
             #else
-                ForEach(groups) { group in
+                ForEach(listDrag.arrange(groups, list: \.list)) { group in
                     Section { section(group, trimmed, afterStarred: !starred.isEmpty) }
                 }
             #endif
@@ -249,7 +256,7 @@ struct ItemsPage: View {
     }
 
     @ViewBuilder
-    private func section(_ group: ItemGroup, _ trimmed: String, afterStarred: Bool) -> some View {
+    private func section(_ group: ItemGroup, _ trimmed: String, afterStarred: Bool, limit: Int = .max) -> some View {
         switch group.kind {
         case .list(let list):
             ListGroupHeader(
@@ -257,15 +264,17 @@ struct ItemsPage: View {
                 selected: cursor == group.id
             ) { model.follow(.item(list.id)) }
             #if os(macOS)
-                .listDragHandle(
-                    model: model, drag: listDrag, listId: list.id,
-                    // Among a search's matches there is no telling where it would go.
-                    order: trimmed.isEmpty ? model.library?.lists.map(\.id) ?? [] : [list.id])
+                .listDragHandle(model: model, drag: listDrag, listId: list.id, order: order(list, trimmed))
             #else
-                .padding(.top, 12)
+                .padding(.bottom, Self.rowGap)
+                .listDragHandle(
+                    model: model, drag: listDrag, listId: list.id, order: order(list, trimmed),
+                    entries: isExpanded(group.id, trimmed) ? group.items.map(group.rowId) : [], gap: Self.listGap
+                )
+                .itemSwipeActions(model: model, item: list)
             #endif
             .id(group.id)
-            .pageRow()
+            .pageRow(isInList: true)
         // With nothing above it, one list of everything needs no heading.
         case .everything where !afterStarred: EmptyView()
         case .date, .unlisted, .everything:
@@ -275,7 +284,7 @@ struct ItemsPage: View {
                 .pageRow()
         }
         if isExpanded(group.id, trimmed) || (group.id == "everything" && !afterStarred) {
-            ForEach(group.items) { item in
+            ForEach(group.items.prefix(limit)) { item in
                 if let list = group.list {
                     row(item, entry: group.rowId(item), list: list, isLast: item.id == group.items.last?.id)
                 } else {
@@ -283,6 +292,11 @@ struct ItemsPage: View {
                 }
             }
         }
+    }
+
+    /// The lists a dragged one goes among: none in a search, where there is no telling its place.
+    private func order(_ list: Item, _ trimmed: String) -> [String] {
+        trimmed.isEmpty ? model.library?.lists.map(\.id) ?? [] : [list.id]
     }
 
     /// `list`: the row hangs off that list's guide.
@@ -299,11 +313,11 @@ struct ItemsPage: View {
         .buttonStyle(.plain)
         #if os(iOS)
             .onAppear { model.rowAppeared(item) }
-        #else
         #endif
         .modifier(PageRowGuide(isInList: list != nil, isLast: isLast, gap: Self.rowGap))
         #if os(iOS)
             .itemSwipeActions(model: model, item: item)
+            .listDragRow(listDrag, listId: list?.id, entry: entry)
         #endif
         .dragsToWindow(.item(item.id), title: item.displayTitle, model: model)
         .itemContextMenu(model: model, item: item, inList: list)

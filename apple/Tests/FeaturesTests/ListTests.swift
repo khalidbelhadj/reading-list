@@ -114,6 +114,15 @@ struct ListsOnScreenTests {
         #expect(!model.canMoveList(ids[2], by: 1))
     }
 
+    @Test func aDraggedListLandsBesideItsNeighbourThoughTheOthersChanged() {
+        // Dragged below Two while another device deleted One.
+        model.library?.delete(ids[0])
+        model.moveList(ids[2], asIn: [ids[0], ids[2], ids[1]])
+        #expect(library.lists.map(\.title) == ["Three", "Two"])
+        model.moveList(ids[2], asIn: [ids[0], ids[1], ids[2]])
+        #expect(library.lists.map(\.title) == ["Two", "Three"])
+    }
+
     @Test func groupingByListShowsAnItemInEachAndEmptyListsToo() {
         library.updateSettings { $0.page.groupBy = .list }
         model.toggle(item, inList: ids[0])

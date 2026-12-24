@@ -11,6 +11,7 @@
         @Bindable private var model: AppModel
         /// The groups whose "Show all" was pressed.
         @State private var unabridged: Set<String> = []
+        @State private var listDrag = ListDrag()
 
         public init(model: AppModel) { self.model = model }
 
@@ -19,7 +20,9 @@
 
         /// A plain text row in the same column as the rows above it. The count
         /// is left out where the section's header already shows it.
-        private func showAllButton(_ count: Int? = nil, action: @escaping () -> Void) -> some View {
+        private func showAllButton(
+            _ count: Int? = nil, in group: ItemGroup? = nil, action: @escaping () -> Void
+        ) -> some View {
             Button {
                 withAnimation(Theme.layoutMotion, action)
             } label: {
@@ -31,6 +34,7 @@
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .listDragRow(listDrag, listId: group?.list?.id, entry: "\(group?.id ?? "")/more")
             .plainRow(height: 44)
         }
 
@@ -45,6 +49,9 @@
                 }
             }
             .panelListStyle()
+            .liftedListLayer(listDrag) { id in
+                if let group = groups.first(where: { $0.list?.id == id }) { listRows(group) }
+            }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.background)
             // A bar, not an inset: rows scroll on under the glass with the system's soft edge.
@@ -82,36 +89,48 @@
                 }
             }
             if model.listOptions(in: .sidebar).groupBy == .list {
-                ForEach(model.groups(of: recent, in: .sidebar, everything: "Recent")) { listSection($0) }
+                ForEach(listDrag.arrange(groups, list: \.list)) { group in Section { listRows(group) } }
             } else {
                 recentSection(recent, shown: shown)
             }
         }
 
+        private var groups: [ItemGroup] {
+            model.groups(of: model.recentItems(in: .sidebar), in: .sidebar, everything: "Recent")
+        }
+
         /// A list with its items on a guide, or the items in no list.
-        private func listSection(_ group: ItemGroup) -> some View {
+        @ViewBuilder
+        private func listRows(_ group: ItemGroup) -> some View {
             let limit = unabridged.contains(group.id) ? Int.max : Self.listLimit
             let shown = Array(group.items.prefix(limit))
             let hasMore = shown.count < group.items.count
             let expanded = model.expanded(group.id, in: .sidebar)
-            return Section {
-                if let list = group.list {
-                    ListGroupHeader(
-                        model: model, list: list, count: group.items.count, expanded: expanded,
-                        selected: model.destination == .item(list.id)
-                    ) { model.openItem(list.id) }
+            if let list = group.list {
+                ListGroupHeader(
+                    model: model, list: list, count: group.items.count, expanded: expanded,
+                    selected: model.destination == .item(list.id)
+                ) { model.openItem(list.id) }
+                .listDragHandle(
+                    model: model, drag: listDrag, listId: list.id, order: model.library?.lists.map(\.id) ?? [],
+                    entries: expanded.wrappedValue
+                        ? shown.map(group.rowId) + (hasMore ? ["\(group.id)/more"] : []) : []
+                )
+                .plainRow(height: 44)
+                .itemSwipeActions(model: model, item: list)
+            } else {
+                CollapsibleSectionHeader(group.title, expanded: expanded)
+                    .padding(.horizontal, Theme.listInset)
                     .plainRow(height: 44)
-                } else {
-                    CollapsibleSectionHeader(group.title, expanded: expanded)
-                        .padding(.horizontal, Theme.listInset)
-                        .plainRow(height: 44)
+            }
+            if expanded.wrappedValue {
+                ForEach(shown) { item in
+                    itemRow(
+                        item, list: group.list, isLastInList: !hasMore && item.id == shown.last?.id,
+                        entry: group.rowId(item))
                 }
-                if expanded.wrappedValue {
-                    ForEach(shown) { item in
-                        itemRow(
-                            item, list: group.list, isLastInList: !hasMore && item.id == shown.last?.id)
-                    }
-                    if hasMore { showAllButton(group.items.count) { unabridged.insert(group.id) } }
+                if hasMore {
+                    showAllButton(group.items.count, in: group) { unabridged.insert(group.id) }
                 }
             }
         }
@@ -181,7 +200,7 @@
 
         private func itemRow(
             _ item: Item, snippet: String? = nil, source: String? = nil, highlight: String? = nil,
-            list: Item? = nil, isLastInList: Bool = false
+            list: Item? = nil, isLastInList: Bool = false, entry: String = ""
         ) -> some View {
             Button {
                 model.openItem(item.id)
@@ -194,6 +213,7 @@
             .onAppear { model.rowAppeared(item) }
             .accessibilityIdentifier("panel-row")
             .modifier(PanelRowGuide(isInList: list != nil, isLast: isLastInList))
+            .listDragRow(listDrag, listId: list?.id, entry: entry)
             .plainRow(height: snippet == nil ? 40 : 54)
             .itemSwipeActions(model: model, item: item)
             .itemContextMenu(model: model, item: item, inList: list)

@@ -63,6 +63,10 @@ public struct ListHeaderRow: View {
             if isTargeted { Theme.controlShape.strokeBorder(Theme.primary, lineWidth: 1.5) }
         }
         .contentShape(Theme.controlShape)
+        #if os(iOS)
+            // Held for its menu, the row itself rises, not the whole cell with its margins.
+            .contentShape(.contextMenuPreview, Theme.controlShape)
+        #endif
         .onHover { hovering = $0 }
     }
 

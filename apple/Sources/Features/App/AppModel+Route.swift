@@ -15,6 +15,7 @@ extension AppModel {
         case "new-menu":
             isPanelOpen = true
         case "new-note": createNote()
+        case "new-list": newList()
         case "edit-link":
             if let target = route.argument {
                 editLink(target)

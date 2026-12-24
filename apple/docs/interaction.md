@@ -52,9 +52,14 @@ Modelled on the Claude iPhone app.
 - With Group by set to List, the panel or All items shows each list as a header
   with its dot, count and chevron, its items indented under it. The name opens the
   list's page, the chevron folds it, a long press has colour, order and delete.
+- **Hold and move** lifts the list, its items with it, onto a pane of glass that swings from
+  the finger, as on the Mac; the others make room, and the page scrolls near its ends. The
+  menu a hold opens closes as the finger moves on.
+- **Swiping a list's header** right stars it, left deletes it (it asks first).
 - The picker is a sheet: tap to tick, or type a new name and tap "New list". It
   also opens from the chip under the title of an item that is in one.
-- **Reorder lists** (a list's menu, or Group and sort) is a sheet of drag handles.
+- **Reorder lists** (a list's menu, or Group and sort) is a sheet of drag handles,
+  the way to do it with VoiceOver.
 - Deleting a list asks first, and says its items stay.
 
 ### The item view

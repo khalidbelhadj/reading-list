@@ -647,6 +647,20 @@ an empty gap that moves.
 - **`ScrollPosition.scrollTo(y:)` counts from the content's top**, `contentOffset` from under
   the title bar. Mixing them up left All items still when a list was held at its end.
 
+On the iPhone (`PhoneListDrag`) the header has a menu on a hold, and the rows are loose
+cells of a `List`, for their swipes. So:
+
+- **Not the system's drag there either.** It hands over from the menu only when the finger
+  moves away from it; towards it, the finger chooses, and Delete list is the nearest. A list low
+  on the screen has its menu above it, so it could not be dragged up.
+- **Opening the menu takes the touch away** from every recognizer and offers it again, as a
+  new one, on the menu's cover of the window. Two recognizers on the window share the job:
+  `press` has the touch until then, `handover` takes the new one, only while `press` still holds.
+  A long press recognizer, or SwiftUI's wrapper for one, never began: the menu's or the button's won.
+- **A group's height is added up from its rows** (`ListDragRows`), as no view holds them.
+- **A modifier that measures a row goes before `listRowInsets`.** After it, the list lost
+  the insets and gave the rows its own.
+
 ## Reviewing a list (December 2026)
 
 `ReviewQueue.Scope.list` holds the list and who was in it when the run started. Due cards
