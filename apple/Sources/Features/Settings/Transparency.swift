@@ -22,15 +22,21 @@
         public private(set) var isOverridden = false
         private var systemAmount = 0.5
 
-        /// How much of its solid colour the sidebar lays over its glass. The system
-        /// draws sidebar glass the same at any tint, so an override below the
-        /// system's setting covers it, all the way at 0. Above it there is nothing
-        /// to add: that glass never gets clearer than the system draws it.
-        public var sidebarSolidity: Double {
-            isOverridden && amount < systemAmount ? 1 - amount / systemAmount : 0
+        // The system draws sidebar glass the same at any tint, so an override moves the
+        // main window's sidebar itself: below the system's setting its solid colour covers
+        // the glass, above it the page behind the glass goes, and the desktop comes
+        // through the frost. The frost stays, to keep the text on it readable.
+
+        /// The solid colour over a sidebar's glass while the slider is below the system's setting.
+        public var sidebarSolidity: Double { isOverridden ? max(0, 1 - amount / anchor) : 0 }
+        /// How much of the page is left behind the main window's sidebar glass.
+        public var sidebarPage: Double {
+            isOverridden ? min(1, (1 - amount) / (1 - anchor)) : 1
         }
-        /// Clearer than the system's setting, where the sidebar has stopped changing.
-        var isPastSystem: Bool { isOverridden && amount > systemAmount }
+
+        /// Where the sidebar looks as the system draws it. Capped, so there is room to go
+        /// clearer even when the system's own setting is near its clearest.
+        private var anchor: Double { min(max(systemAmount, 0.1), 0.6) }
 
         private let defaults: UserDefaults
         private let domain: String
