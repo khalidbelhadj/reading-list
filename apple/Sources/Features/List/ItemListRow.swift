@@ -15,6 +15,7 @@ struct ItemListRow: View {
     var snippetSource: String?
     var highlight: String?
     var hidesTrailing = false
+    var sticky: String?
 
     var body: some View {
         ItemRow(
@@ -24,7 +25,7 @@ struct ItemListRow: View {
             // One line on both: the title alone, no domain under it.
             density: Theme.isPhone ? .single : .compact, selected: selected, snippet: snippet,
             snippetSource: snippetSource, highlight: highlight, dot: item.dot, hidesTrailing: hidesTrailing,
-            sticky: item.sticky)
+            sticky: sticky)
     }
 }
 

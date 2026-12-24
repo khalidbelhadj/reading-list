@@ -25,6 +25,13 @@ describe("parseSettings", () => {
     });
   });
 
+  test("stickies show in the lists until turned off", () => {
+    expect(parseSettings({}).showStickies).toBe(true);
+    expect(settingsPatchSchema.parse({ showStickies: false })).toEqual({
+      showStickies: false,
+    });
+  });
+
   test("falls back to defaults for junk", () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings("nope")).toEqual(DEFAULT_SETTINGS);

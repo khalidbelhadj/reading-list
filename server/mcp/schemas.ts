@@ -149,6 +149,7 @@ export const deleteFlashcardsSchema = z.object({
 
 export const getReviewQueueSchema = z.object({
   mode: z.enum(["due", "new"]).optional(),
+  list_id: idSchema.optional(),
   limit: z.number().int().min(1).max(50).optional(),
 });
 

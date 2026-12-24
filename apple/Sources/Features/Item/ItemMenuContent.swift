@@ -29,7 +29,7 @@ struct ItemMenuContent: View {
         // Not in a review's notes: a review of just these would end that one.
         if model.cardCount(for: item.id) > 0, !model.isInReviewNotes {
             Button {
-                model.startReview(scope: .item(item.id), cram: true)
+                model.reviewCards(of: item)
             } label: {
                 MenuLabel("Review this item's cards", .cards)
             }

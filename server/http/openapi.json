@@ -1042,6 +1042,10 @@
           "sounds": {
             "default": true,
             "type": "boolean"
+          },
+          "showStickies": {
+            "default": true,
+            "type": "boolean"
           }
         },
         "required": [
@@ -1053,7 +1057,8 @@
           "sidebarGroupBy",
           "sidebarSortBy",
           "sidebarShowRead",
-          "sounds"
+          "sounds",
+          "showStickies"
         ],
         "additionalProperties": {}
       },
@@ -1124,6 +1129,10 @@
             "type": "boolean"
           },
           "sounds": {
+            "default": true,
+            "type": "boolean"
+          },
+          "showStickies": {
             "default": true,
             "type": "boolean"
           }

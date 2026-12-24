@@ -198,6 +198,13 @@ extension AppModel {
                 review?.reveal()
                 return
             }
+            // `review:list` goes through the list with the most cards.
+            if route.argument == "list",
+                let list = library.lists.max(by: { cardCount(shownFor: $0) < cardCount(shownFor: $1) })
+            {
+                reviewCards(of: list)
+                return
+            }
             if route.argument == "autoplay" {
                 let counts = Dictionary(grouping: library.cards.compactMap(\.itemId), by: { $0 }).mapValues(\.count)
                 if let itemId = counts.max(by: { $0.value < $1.value })?.key {

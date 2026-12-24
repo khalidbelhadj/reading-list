@@ -211,6 +211,7 @@ struct ItemsPage: View {
                 model: model, list: list, count: group.items.count, expanded: expanded(group.id, trimmed),
                 selected: cursor == group.id
             ) { model.follow(.item(list.id)) }
+            .dragsToWindow(.item(list.id), title: list.displayTitle, model: model)
             .padding(.top, 12)
             .id(group.id)
             .pageRow()
@@ -242,7 +243,7 @@ struct ItemsPage: View {
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
                 storedFaviconURL: item.faviconUrl, starred: item.starred, read: item.read,
                 cardCount: model.cardCount(shownFor: item), meta: age(of: item), density: .preview,
-                selected: cursor == entry, dot: item.dot, sticky: item.sticky)
+                selected: cursor == entry, dot: item.dot, sticky: model.sticky(of: item))
         }
         .buttonStyle(.plain)
         #if os(iOS)

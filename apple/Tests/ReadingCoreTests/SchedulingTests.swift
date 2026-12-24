@@ -90,6 +90,26 @@ struct ReviewQueueTests {
         #expect(cram.cards.map(\.id) == ["n", "l"])
         #expect(!cram.affectsSchedule)
     }
+
+    @Test func aListReviewsItsOwnCardsAndItsItems() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let past = now.addingTimeInterval(-60)
+        var hidden = Item.sample(id: "h")
+        hidden.hiddenFromReview = true
+        let cards = [
+            Card.sample(id: "own", itemId: "list", due: past), Card.sample(id: "a", itemId: "x", due: past),
+            Card.sample(id: "later", itemId: "x", due: now.addingTimeInterval(60)),
+            Card.sample(id: "hidden", itemId: "h", due: past), Card.sample(id: "other", itemId: "y", due: past),
+            Card.sample(id: "orphan", itemId: nil, due: past),
+        ]
+        let scope = ReviewQueue.Scope.list("list", items: ["x", "h"])
+        let due = ReviewQueue(scope: scope, cards: cards, items: [hidden], now: now)
+        #expect(Set(due.cards.map(\.id)) == ["own", "a"])
+        #expect(due.affectsSchedule)
+        // All of them is what the list's count says, hidden ones too.
+        let all = ReviewQueue(scope: scope, cards: cards, items: [hidden], cram: true, now: now)
+        #expect(Set(all.cards.map(\.id)) == ["own", "a", "later", "hidden"])
+    }
 }
 
 struct DateGroupTests {

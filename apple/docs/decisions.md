@@ -627,3 +627,25 @@ menu (`NSHostingMenu`) and pops it up where `MenuPlacement` says: under the butt
 over it when only that fits, slid in from the side. **Cost:** it opens on the
 click's release, so press, drag and let go no longer chooses. The iPhone keeps
 `Menu`.
+
+## A list in the sidebar is dragged by us, not the system (December 2026)
+
+A system drag carries a picture and leaves the row where it was, so reordering was a
+line between headers. `SidebarListDrag` follows a `DragGesture` instead: the group is
+drawn again over the sidebar on glass (`LiftedList`), and its own place in the list is
+an empty gap that moves.
+
+- **The gap is computed, not measured** (`ListReorder`). While the groups slide, their
+  frames say where they are, not where they will be, and the drag would flip back and forth.
+  A group's height must not depend on its place, so the room above the first is separate.
+- **The lifted group is outside the sidebar's `.animation(_:value:)`s**, which would take
+  over how it settles when the new order is saved.
+- **The tilt is in the glass's shape** (`TiltedPane`). Glass turned with `rotationEffect` grows
+  to its bounding box, so the pane swelled as it swung.
+- **All items keeps the line.** Its groups are loose rows in a lazy stack, not one view to lift.
+
+## Reviewing a list (December 2026)
+
+`ReviewQueue.Scope.list` holds the list and who was in it when the run started. Due cards
+skip items hidden from review, as Flashcards does; all cards include them, so the run is
+as long as the count beside the list says.

@@ -19,7 +19,8 @@ struct SidebarItemRow: View {
         Button(action: open) {
             ItemListRow(
                 item: item, selected: model.destination == .item(item.id), snippet: snippet, showsStar: showsStar,
-                cardCount: model.cardCount(shownFor: item), hidesTrailing: showsActions)
+                cardCount: model.cardCount(shownFor: item), hidesTrailing: showsActions,
+                sticky: model.sticky(of: item))
         }
         .buttonStyle(.plain)
         .overlay(alignment: snippet == nil ? .topTrailing : .trailing) {

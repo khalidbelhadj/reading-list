@@ -30,6 +30,8 @@ public struct Settings: Codable, Equatable, Sendable {
 
     public var theme: Theme = .system
     public var sounds = true
+    /// An item's sticky under its title in the lists. The notes always show it.
+    public var showStickies = true
     /// All items and the lists' own pages.
     public var page = ListOptions()
     /// The Mac's sidebar and the iPhone's panel.
@@ -40,8 +42,8 @@ public struct Settings: Codable, Equatable, Sendable {
     public init() {}
 
     private static let knownKeys: Set<String> = [
-        "theme", "sounds", "density", "showRead", "groupBy", "sortBy", "sidebarShowRead", "sidebarGroupBy",
-        "sidebarSortBy",
+        "theme", "sounds", "showStickies", "density", "showRead", "groupBy", "sortBy", "sidebarShowRead",
+        "sidebarGroupBy", "sidebarSortBy",
     ]
 
     /// The whole blob, known and unknown keys together.
@@ -49,6 +51,7 @@ public struct Settings: Codable, Equatable, Sendable {
         var blob = extras
         blob["theme"] = .string(theme.rawValue)
         blob["sounds"] = .bool(sounds)
+        blob["showStickies"] = .bool(showStickies)
         blob["showRead"] = .bool(page.showRead)
         blob["groupBy"] = .string(page.groupBy.rawValue)
         blob["sortBy"] = .string(page.sortBy.rawValue)
@@ -62,6 +65,7 @@ public struct Settings: Codable, Equatable, Sendable {
     init(json blob: [String: JSONValue]) {
         theme = blob["theme"]?.stringValue.flatMap(Theme.init) ?? .system
         sounds = blob["sounds"]?.boolValue ?? true
+        showStickies = blob["showStickies"]?.boolValue ?? true
         page.showRead = blob["showRead"]?.boolValue ?? false
         page.groupBy = blob["groupBy"]?.stringValue.flatMap(GroupBy.init) ?? .day
         page.sortBy = blob["sortBy"]?.stringValue.flatMap(SortBy.init) ?? .createdDescending

@@ -22,12 +22,12 @@
         @State private var cursor: String?
         /// The one selection highlight, sliding from row to row as the selection moves.
         @Namespace private var selectionSpace
+        @State private var listDrag = SidebarListDrag()
 
         public init(model: AppModel) { self.model = model }
 
         public var body: some View {
-            // Pinned above the list rather than over it, so the pinned rows sit on
-            // the sidebar itself; the list fades out just under their edge.
+            // Pinned above the list, not over it: the list fades out just under their edge.
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
                     pinned.padding(.bottom, 2)
@@ -53,6 +53,12 @@
             .animation(Theme.layoutMotion, value: model.library?.lists.map(\.id))
             .animation(Theme.layoutMotion, value: model.library?.listMembers)
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
+            // Outside the animations above, which would take over how it settles.
+            .overlay(alignment: .topLeading) { liftedList }
+            .coordinateSpace(.named(SidebarListDrag.space))
+            #if DEBUG
+                .task { if model.route.name == "list-drag" { await listDrag.autoplay(model: model) } }
+            #endif
         }
 
         // MARK: The list
@@ -77,9 +83,12 @@
                 }
                 if !content.openTabs.isEmpty { openTabsSection(content) }
                 if !content.starred.isEmpty { starredSection(content) }
-                ForEach(content.groups) { section in
+                // Room above the first list. Not its own, or a group would change height with its place.
+                if content.groups.first?.group.list != nil { Color.clear.frame(height: 14) }
+                ForEach(listDrag.arrange(content.groups)) { section in
                     if let list = section.group.list {
-                        listSection(section, list: list, content, first: section.id == content.groups.first?.id)
+                        listSection(section, list: list, content)
+                            .listDragSlot(listDrag, listId: list.id)
                     } else {
                         plainSection(section, content)
                     }
@@ -92,6 +101,18 @@
                         .padding(.top, 8)
                 }
                 if let total = content.recentTotal { showAll("recent", "Show all \(total)") }
+            }
+            .listDragScroll(listDrag)
+        }
+
+        /// The list being dragged, over everything else.
+        @ViewBuilder
+        private var liftedList: some View {
+            let content = content
+            if let id = listDrag.id, let section = content.groups.first(where: { $0.group.list?.id == id }),
+                let list = section.group.list
+            {
+                LiftedList(drag: listDrag) { listSection(section, list: list, content, slides: false) }
             }
         }
 
@@ -161,7 +182,7 @@
 
         /// A list: its header, and its items hanging off a guide from the header's dot.
         private func listSection(
-            _ section: SidebarContent.Group, list: Item, _ content: SidebarContent, first: Bool
+            _ section: SidebarContent.Group, list: Item, _ content: SidebarContent, slides: Bool = true
         ) -> some View {
             VStack(alignment: .leading, spacing: 0) {
                 ListGroupHeader(
@@ -172,6 +193,11 @@
                     listFocused = true
                     model.follow(.item(list.id))
                 }
+                .listDragHandle(
+                    model: model, drag: listDrag, listId: list.id,
+                    // Among a search's matches there is no telling where it would go.
+                    order: content.isFiltering ? [list.id] : model.library?.lists.map(\.id) ?? []
+                )
                 .id(section.id)
                 if section.isExpanded {
                     ForEach(section.shown) { item in
@@ -182,15 +208,16 @@
                             isLast: !section.hasMore && item.id == section.shown.last?.id,
                             lineHeight: Theme.listRowHeight
                         )
-                        // An item in two lists is shown twice; one highlight cannot be in two places.
+                        // An item in two lists is shown twice, and a lifted list over its own gap;
+                        // one highlight cannot be in two places.
                         .environment(
                             \.selectionNamespace,
-                            model.isFirstCopy(item, in: section.group) ? selectionSpace : nil)
+                            slides && model.isFirstCopy(item, in: section.group) ? selectionSpace : nil)
                     }
                     if section.hasMore { showAll(section.id).indentGuide(isLast: true) }
                 }
             }
-            .padding(.top, first ? 18 : 4)
+            .padding(.top, 4)
         }
 
         private func itemRow(
@@ -262,7 +289,9 @@
                 model.focusSearch()
                 return true
             case .back:
-                return false
+                guard listDrag.isDragging else { return false }
+                listDrag.cancel(to: model.library?.lists.map(\.id) ?? [])
+                return true
             case .fold, .unfold:
                 // In the search field, the arrows move the caret.
                 // While searching nothing is folded.

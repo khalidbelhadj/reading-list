@@ -39,6 +39,27 @@ extension AppModel {
         return (library?.listMembers[item.id] ?? []).reduce(cardCount(for: item.id)) { $0 + cardCount(for: $1) }
     }
 
+    // MARK: Review
+
+    /// Reviews all the cards an item has, or a list and its items have, leaving their schedules alone.
+    func reviewCards(of item: Item) {
+        startReview(scope: item.isList ? reviewScope(ofList: item.id) : .item(item.id), cram: true)
+    }
+
+    /// Reviews the cards due in a list. These ratings count, as they do from Flashcards.
+    func reviewDueCards(inList listId: String) { startReview(scope: reviewScope(ofList: listId)) }
+
+    func dueCount(inList listId: String) -> Int {
+        guard let library else { return 0 }
+        return ReviewQueue(
+            scope: reviewScope(ofList: listId), cards: library.cards, items: library.itemsAndLists, now: Date()
+        ).cards.count
+    }
+
+    private func reviewScope(ofList listId: String) -> ReviewQueue.Scope {
+        .list(listId, items: library?.listMembers[listId] ?? [])
+    }
+
     // MARK: Order
 
     /// Whether the list can go one place up (-1) or down (1).

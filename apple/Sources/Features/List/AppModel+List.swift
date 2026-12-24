@@ -24,7 +24,16 @@ struct SearchHit: Identifiable {
 
 extension AppModel {
     func listOptions(in place: ListPlace) -> ReadingCore.Settings.ListOptions {
-        (library?.settings ?? ReadingCore.Settings())[keyPath: place.settings]
+        let options = (library?.settings ?? ReadingCore.Settings())[keyPath: place.settings]
+        #if DEBUG
+            // Shoots the sidebar's lists without changing the setting.
+            if route.name == "list-drag", place == .sidebar {
+                var listed = options
+                listed.groupBy = .list
+                return listed
+            }
+        #endif
+        return options
     }
 
     /// The items a place shows, in its order. "Show read items" applies to Starred too.
@@ -36,6 +45,11 @@ extension AppModel {
             .sorted {
                 ItemSort.compare($0, $1, key: options.sortBy.key, descending: options.sortBy.descending)
             }
+    }
+
+    /// What an item's row says under its title, unless Settings hides stickies.
+    func sticky(of item: Item) -> String? {
+        library?.settings.showStickies == false ? nil : item.sticky
     }
 
     /// What is starred: lists first, in their order, then items.

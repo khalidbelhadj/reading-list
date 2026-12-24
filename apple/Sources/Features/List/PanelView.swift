@@ -188,7 +188,7 @@
             } label: {
                 ItemListRow(
                     item: item, selected: model.destination == .item(item.id), snippet: snippet,
-                    snippetSource: source, highlight: highlight)
+                    snippetSource: source, highlight: highlight, sticky: model.sticky(of: item))
             }
             .buttonStyle(.plain)
             .onAppear { model.rowAppeared(item) }
@@ -219,6 +219,7 @@
                 }
                 .pickerStyle(.menu)
                 Toggle(isOn: setting(\.sounds)) { Label("Sounds", systemImage: "speaker.wave.2") }
+                Toggle(isOn: setting(\.showStickies)) { Label("Show stickies", systemImage: "note.text") }
                 Divider()
                 ListOptionsItems(model: model, place: .sidebar)
                 Divider()
