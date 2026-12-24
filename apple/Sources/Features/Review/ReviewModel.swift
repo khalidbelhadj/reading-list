@@ -27,11 +27,9 @@ public final class ReviewModel {
     /// How many cards got each grade this run, for the summary.
     public private(set) var gradeCounts: [DesignKit.Rating: Int] = [:]
     public let totalCount: Int
-    /// The iPhone's sheet over the card.
-    public var showsNotesSheet = false
     /// The Mac's "End this review?" is showing.
     var isConfirmingEnd = false
-    /// The Mac: the notes the card comes from, open around it.
+    /// The notes the card comes from, open around it.
     private(set) var notes: CardNotes?
     /// A card's schedule was changed by a rating here.
     @ObservationIgnored var onRated: ((String) -> Void)?
@@ -60,7 +58,6 @@ public final class ReviewModel {
     public var isFinished: Bool { remaining.isEmpty }
     public var canUndo: Bool { lastStep != nil }
     public var canSkip: Bool { remaining.count > 1 }
-    public var position: Int { min(reviewedCount + 1, max(totalCount, 1)) }
 
     /// The page's title: what this run is going through.
     public var title: String {
@@ -99,14 +96,6 @@ public final class ReviewModel {
 
     /// The item or list the card was written in.
     func source(of card: Card) -> Item? { card.itemId.flatMap { library.item($0) } }
-
-    /// The card after the current one, as the deck shows it beneath.
-    var upcoming: (front: String, back: String, itemTitle: String)? {
-        guard remaining.count > 1 else { return nil }
-        let card = remaining[1]
-        let live = library.cards.first { $0.id == card.id } ?? card
-        return (live.front, live.back, itemTitle(for: card))
-    }
 
     /// "10m", "1d", "4d": when the card would come back for each grade.
     func interval(_ grade: Grade) -> String? {

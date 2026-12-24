@@ -6,10 +6,10 @@
         let placeholder: String
         let onUploadImage: ((Data, String) async throws -> String)?
         let script: EditorScript?
-        var focusCardId: String?
         var focusToken = 0
         var header: AnyView?
         var onScroll: ((CGFloat) -> Void)?
+        var cardAnchor: NoteCardAnchor?
 
         func makeUIView(context: Context) -> NoteTextView {
             let textView = NoteTextView.make()
@@ -28,6 +28,8 @@
                 textView.headerView = host.view
             }
             textView.onScroll = onScroll
+            textView.cardAnchor = cardAnchor
+            cardAnchor?.textView = textView
             if let script {
                 DispatchQueue.main.async {
                     textView.becomeFirstResponder()
@@ -36,10 +38,6 @@
             }
             context.coordinator.focusToken = focusToken
             if focusToken > 0 { focusAtEnd(textView) }
-            if let focusCardId {
-                // Layout settles (restyling changes line heights) before the card's position is known.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { textView.showCard(id: focusCardId) }
-            }
             return textView
         }
 

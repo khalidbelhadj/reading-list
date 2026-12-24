@@ -513,7 +513,8 @@ version is held to its minor; replacing it means rewriting that file.
 ## Mac review: the card becomes its block in the notes
 
 The first version showed the notes in a split beside the card: two copies of
-the same text, and the card moved to make room. Now `MacReviewPage` lays the
+the same text, and the card moved to make room. Now `NotesPassage` (shared with
+the iPhone; the pages are `MacReviewPage` and `PhoneReviewPage`) lays the
 real `ItemView` under the card, scrolled by `NoteCardAnchor` so that the
 card's block sits under it. The card's surface settles into the block's while
 the rest of the notes fades in, and only then does the card, by now the same
@@ -536,6 +537,26 @@ picture, fade out.
   glides the difference instead.
 - Judge changes here from a 60 fps recording of `-screen review:return`, not
   from stills: every frame of the motion should differ a little from the last.
+
+## iPhone review: the Mac's flat card, still swiped
+
+The iPhone had a deck of tall white cards that flipped, unlike anything on the
+Mac. It now shows the same `Flashcard` as the Mac, set the same way.
+
+- Swipes stay, all four of them. Up and down clash with scrolling, so a card
+  taller than its page rates sideways only. SwiftUI's `DragGesture` can't
+  choose by direction, so the drag is a UIKit pan (`CardPan`) that declines a
+  mostly vertical one, and the scroll view waits for that answer.
+- The rating's label sits in the space the card leaves, not on the card, where
+  it covered the text or hung over its edge.
+- A thrown card is a copy (`FlyingCard`) laid where the card was, so the next
+  card is in place at once.
+- The card turns into its block in the notes, as on the Mac. That only works if
+  the two set their text alike: the card's side padding is the block's inset,
+  the block keeps that inset on its right too, and `TextStyle.leading` is not
+  rounded on iPhone, where half a point a line slid the answer off its twin.
+- The review ignores the keyboard, so after an edit the card settles where it
+  was before.
 
 ## The same item open in two windows
 

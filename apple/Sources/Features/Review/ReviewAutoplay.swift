@@ -8,14 +8,14 @@
     extension ReviewStage {
         func runAutoplay() async {
             await pause(1.5)
-            // Card 1: flip, drag right in steps, throw with velocity.
+            // Card 1: reveal, drag right in steps, throw with velocity.
             review.reveal()
             await pause(1.2)
             await drag(to: CGSize(width: 150, height: 18), seconds: 0.8)
             await pause(0.5)
             release(CGSize(width: 150, height: 18), velocity: CGSize(width: 1400, height: 100))
             await pause(1.4)
-            // Card 2: flip, short drag left that springs back, then past the threshold (Again).
+            // Card 2: reveal, short drag left that springs back, then past the threshold (Again).
             review.reveal()
             await pause(1.0)
             await drag(to: CGSize(width: -28, height: 4), seconds: 0.5)
@@ -29,7 +29,7 @@
             // Undo flies the card back, skip sends it to the bottom.
             undo()
             await pause(1.5)
-            review.skip()
+            skip()
             await pause(1.2)
             // The rest: flip and throw right until the summary.
             while !review.isFinished {
@@ -56,9 +56,7 @@
         }
 
         private func release(_ translation: CGSize, velocity: CGSize) {
-            let predicted = CGSize(
-                width: translation.width + velocity.width * 0.25, height: translation.height + velocity.height * 0.25)
-            dragEnded(translation: translation, velocity: velocity, predicted: predicted)
+            dragEnded(translation: translation, velocity: velocity)
         }
     }
 #endif

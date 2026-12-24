@@ -237,14 +237,12 @@ private struct ChipsDemo: View {
 }
 
 private struct RatingDemo: View {
-    @State private var revealed = true
     @State private var last: Rating?
     private let intervals: [Rating: String] = [.again: "10m", .hard: "1d", .good: "4d", .easy: "9d"]
 
     var body: some View {
         VStack(spacing: 16) {
-            ReviewHeader(position: 8, total: 20, onClose: {})
-            RatingBar(revealed: revealed, intervals: intervals, onSkip: { revealed.toggle() }, onRate: { last = $0 })
+            RatingBar(intervals: intervals, highlighted: last, onRate: { last = $0 })
             Text(last.map { "Rated \($0.label)" } ?? "Tap a grade")
                 .textStyle(.small).foregroundStyle(Theme.mutedForeground)
         }
@@ -325,7 +323,7 @@ extension Demo {
         Demo(
             "Rating bar", section: .app,
             description:
-                "Review header with its thin progress line, and the grades with their next intervals (and keys on the Mac)."
+                "The iPhone's grades with their next intervals."
         ) { RatingDemo() },
         Demo("Sound board", section: .app, description: "Every sound, to audition, with the on/off switch.") {
             SoundsDemo()

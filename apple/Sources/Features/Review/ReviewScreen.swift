@@ -3,14 +3,14 @@ import ReadingCore
 import SwiftUI
 
 /// The review pane: the stage, or the summary when the queue is empty. The
-/// card's notes open around it on the Mac and in a sheet on iPhone, and the run
-/// carries on where it was.
+/// card's notes open around it, and the run carries on where it was.
 struct ReviewScreen: View {
     let model: AppModel
 
     var body: some View {
         if let review = model.review {
             ReviewContent(model: model, review: review)
+                .id(ObjectIdentifier(review))
         } else {
             Color.clear.onAppear { model.endReview() }
         }
@@ -19,7 +19,7 @@ struct ReviewScreen: View {
 
 private struct ReviewContent: View {
     let model: AppModel
-    @Bindable var review: ReviewModel
+    let review: ReviewModel
 
     var body: some View {
         Group {
@@ -30,7 +30,7 @@ private struct ReviewContent: View {
                 stage
             }
         }
-        .pageBackground(Theme.isPhone ? Theme.reviewPage : Theme.background)
+        .pageBackground()
         #if os(macOS)
             // A page like the others: its title and a faint count in the window's bar.
             // While there are cards, `MacReviewBar` draws them.
@@ -44,12 +44,7 @@ private struct ReviewContent: View {
         #if os(macOS)
             MacReviewPage(model: model, review: review)
         #else
-            ReviewStage(model: model, review: review)
-                .sheet(isPresented: $review.showsNotesSheet) {
-                    if let card = review.current, let itemId = card.itemId {
-                        CardNotesSheet(model: model, itemId: itemId, cardId: card.id)
-                    }
-                }
+            PhoneReviewPage(model: model, review: review)
         #endif
     }
 }

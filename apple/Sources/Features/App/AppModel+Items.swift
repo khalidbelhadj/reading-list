@@ -214,14 +214,10 @@ extension AppModel {
         }
         if revealed { review?.reveal() }
         #if DEBUG
-            // `review:notes` opens the card's notes (`review:edit` to change it, Mac);
+            // `review:notes` opens the card's notes (`review:edit` to change it);
             // `review:summary` jumps to the end screen.
             switch route.argument {
-            #if os(macOS)
-                case "notes", "edit", "return": Task { await openDebugNotes() }
-            #else
-                case "notes": review?.showsNotesSheet = true
-            #endif
+            case "notes", "edit", "return": Task { await openDebugNotes() }
             case "end":
                 Task {
                     // The title bar is in place first, as it is for a person.

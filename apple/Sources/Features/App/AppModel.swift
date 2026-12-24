@@ -197,7 +197,7 @@ public final class AppModel {
     public var canGoForward: Bool { !forwardStack.isEmpty }
 
     /// The review has opened the notes its card comes from.
-    var isInReviewNotes: Bool { destination == .review && review?.notes != nil }
+    public var isInReviewNotes: Bool { destination == .review && review?.notes != nil }
 
     /// The item on screen, on its own page or opened from a review.
     public var currentItem: Item? {

@@ -10,7 +10,6 @@ public struct NoteEditorView: View {
     private let script: EditorScript?
     private let reveal: EditorReveal?
     private let contentInset: CGFloat
-    private let focusCardId: String?
     private let focusToken: Int
     private let header: AnyView?
     private let onScroll: ((CGFloat) -> Void)?
@@ -22,26 +21,27 @@ public struct NoteEditorView: View {
 
     /// `onUploadImage` takes image data and its MIME type and returns the url
     /// to link to; without it, pasted images are ignored. `reveal` scrolls to
-    /// a search match (Mac). `focusToken` above zero puts the caret at the end of the notes when it appears or changes (iPhone). `focusCardId` scrolls to that card's block when
-    /// the editor appears and flashes it (iPhone). `header` scrolls with the
+    /// a search match (Mac). `focusToken` above zero puts the caret at the end of the notes when it
+    /// appears or changes (iPhone). `header` scrolls with the
     /// notes above their first line, and `onScroll` reports how far they have
     /// scrolled. `cardAnchor` finds and places a card's block, and `onEscape`
     /// is Escape pressed in the notes with nothing of theirs to close (Mac).
     public init(
         text: Binding<String>, placeholder: String = "Write notes…",
         onUploadImage: ((Data, String) async throws -> String)? = nil, reveal: EditorReveal? = nil,
-        contentInset: CGFloat = 24, focusCardId: String? = nil, focusToken: Int = 0, header: AnyView? = nil,
-        onScroll: ((CGFloat) -> Void)? = nil, cardAnchor: NoteCardAnchor? = nil, onEscape: (() -> Void)? = nil
+        contentInset: CGFloat = 24, focusToken: Int = 0,
+        header: AnyView? = nil, onScroll: ((CGFloat) -> Void)? = nil, cardAnchor: NoteCardAnchor? = nil,
+        onEscape: (() -> Void)? = nil
     ) {
         self.init(
             text: text, placeholder: placeholder, onUploadImage: onUploadImage, script: nil, reveal: reveal,
-            contentInset: contentInset, focusCardId: focusCardId, focusToken: focusToken, header: header,
-            onScroll: onScroll, cardAnchor: cardAnchor, onEscape: onEscape)
+            contentInset: contentInset, focusToken: focusToken, header: header, onScroll: onScroll,
+            cardAnchor: cardAnchor, onEscape: onEscape)
     }
 
     init(
         text: Binding<String>, placeholder: String, onUploadImage: ((Data, String) async throws -> String)?,
-        script: EditorScript?, reveal: EditorReveal? = nil, contentInset: CGFloat = 24, focusCardId: String? = nil,
+        script: EditorScript?, reveal: EditorReveal? = nil, contentInset: CGFloat = 24,
         focusToken: Int = 0, header: AnyView? = nil, onScroll: ((CGFloat) -> Void)? = nil,
         cardAnchor: NoteCardAnchor? = nil, onEscape: (() -> Void)? = nil
     ) {
@@ -51,7 +51,6 @@ public struct NoteEditorView: View {
         self.script = script
         self.reveal = reveal
         self.contentInset = contentInset
-        self.focusCardId = focusCardId
         self.focusToken = focusToken
         self.header = header
         self.onScroll = onScroll
@@ -68,7 +67,7 @@ public struct NoteEditorView: View {
         #else
             IOSNoteEditor(
                 text: $text, placeholder: placeholder, onUploadImage: onUploadImage, script: script,
-                focusCardId: focusCardId, focusToken: focusToken, header: header, onScroll: onScroll)
+                focusToken: focusToken, header: header, onScroll: onScroll, cardAnchor: cardAnchor)
         #endif
     }
 }
