@@ -16,6 +16,7 @@ extension SyncTransport {
             deleteItem: { try await delete(client, id: $0) },
             rateCard: { try await rate(client, id: $0, $1) },
             updateSettings: { try await updateSettings(client, $0) },
+            setMembership: { try await setMembership(client, $0, $1) },
             refreshAuth: refreshAuth
         )
     }
@@ -34,7 +35,31 @@ extension SyncTransport {
         async let items = fetchItems(client)
         async let cards = fetchCards(client)
         async let settings = fetchSettings(client)
-        return try await ServerSnapshot(items: items, cards: cards, settings: settings)
+        async let memberships = fetchMemberships(client)
+        return try await ServerSnapshot(items: items, cards: cards, settings: settings, memberships: memberships)
+    }
+
+    private static func fetchMemberships(_ client: Client) async throws -> [ListMembership] {
+        switch try await client.listListItems() {
+        case .ok(let ok):
+            return try ok.body.json.map { ListMembership(listId: $0.listId, itemId: $0.itemId) }
+        case .default(let status, let failure):
+            throw APIFailure(status: status) { try failure.body.json }
+        }
+    }
+
+    private static func setMembership(_ client: Client, _ membership: ListMembership, _ isMember: Bool) async throws {
+        if isMember {
+            let path = Operations.AddToList.Input.Path(listId: membership.listId, itemId: membership.itemId)
+            if case .default(let status, let failure) = try await client.addToList(path: path) {
+                throw APIFailure(status: status) { try failure.body.json }
+            }
+        } else {
+            let path = Operations.RemoveFromList.Input.Path(listId: membership.listId, itemId: membership.itemId)
+            if case .default(let status, let failure) = try await client.removeFromList(path: path) {
+                throw APIFailure(status: status) { try failure.body.json }
+            }
+        }
     }
 
     private static func fetchCards(_ client: Client) async throws -> [Card] {
@@ -59,7 +84,9 @@ extension SyncTransport {
     private static func create(_ client: Client, _ payload: CreateItemPayload) async throws -> CreateOutcome {
         let body = Components.Schemas.CreateItemInput(
             id: payload.id, title: payload.title.isEmpty ? nil : payload.title,
-            url: payload.url.isEmpty ? nil : payload.url, notes: payload.notes)
+            url: payload.url.isEmpty ? nil : payload.url, notes: payload.notes,
+            kind: payload.kind.flatMap { .init(rawValue: $0.rawValue) },
+            color: payload.color.flatMap { .init(rawValue: $0) }, position: payload.position)
         switch try await client.createItem(body: .json(body)) {
         case .ok(let ok):
             switch try ok.body.json {
@@ -75,11 +102,16 @@ extension SyncTransport {
     private static func update(_ client: Client, id: String, patch: ItemPatch) async throws -> UpdateOutcome {
         let fields = Components.Schemas.UpdateItemFields(
             title: patch.title, url: patch.url, starred: patch.starred, notes: patch.notes, read: patch.read,
-            hiddenFromReview: patch.hiddenFromReview, refreshTitle: patch.refreshTitle,
+            hiddenFromReview: patch.hiddenFromReview, color: patch.color.flatMap { .init(rawValue: $0) },
+            position: patch.position, refreshTitle: patch.refreshTitle,
             baseUpdatedAt: patch.baseUpdatedAt)
         switch try await client.updateItem(path: .init(id: id), body: .json(fields)) {
         case .ok(let ok):
-            return .saved(updatedAt: try ok.body.json.updatedAt)
+            // No version means no such item: it was deleted elsewhere.
+            guard let updatedAt = try ok.body.json.updatedAt else {
+                throw APIFailure(message: "Not found", status: 404)
+            }
+            return .saved(updatedAt: updatedAt)
         case .conflict(let conflict):
             return .conflict(try Item(wire: conflict.body.json.item))
         case .default(let status, let failure):
@@ -127,7 +159,8 @@ extension Item {
             starred: wire.starred, read: wire.read, readAt: wire.readAt.flatMap(Timestamps.parse),
             hiddenFromReview: wire.hiddenFromReview,
             createdAt: Timestamps.parse(wire.createdAt) ?? fallback,
-            updatedAt: Timestamps.parse(wire.updatedAt) ?? fallback, baseUpdatedAt: wire.updatedAt)
+            updatedAt: Timestamps.parse(wire.updatedAt) ?? fallback, baseUpdatedAt: wire.updatedAt,
+            kind: wire.kind == .list ? .list : .item, color: wire.color, position: wire.position)
     }
 }
 

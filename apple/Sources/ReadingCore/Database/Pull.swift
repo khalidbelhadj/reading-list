@@ -6,6 +6,7 @@ struct ServerSnapshot: Sendable {
     var items: [Item]
     var cards: [Card]
     var settings: Settings
+    var memberships: [ListMembership] = []
 }
 
 /// What local changes still waiting in the outbox say about each record, so
@@ -30,6 +31,7 @@ private struct PendingWork {
             case .updateSettings:
                 hasSettings = true
                 settings.merge(try entry.decoded([String: JSONValue].self)) { $1 }
+            case .addToList, .removeFromList: break  // applyMemberships
             }
         }
     }
@@ -47,7 +49,8 @@ extension LocalStore {
     /// user-facing notices (merges).
     func applyPull(_ server: ServerSnapshot, now: Date) throws -> [String] {
         try writer.write { db in
-            let pending = try PendingWork(OutboxEntry.fetchAll(db))
+            let entries = try OutboxEntry.order(Column("seq")).fetchAll(db)
+            let pending = try PendingWork(entries)
             var notices: [String] = []
             var notesToReconcile: [String: String] = [:]
             let localItems = Dictionary(uniqueKeysWithValues: try Item.fetchAll(db).map { ($0.id, $0) })
@@ -65,6 +68,7 @@ extension LocalStore {
                 try Card.filter(Column("itemId") == local.id).deleteAll(db)
                 _ = try local.delete(db)
             }
+            try Self.applyMemberships(server.memberships, entries: entries, serverIds: serverIds, db: db)
             try Self.applyCards(server.cards, pending: pending, db: db)
             for (itemId, notes) in notesToReconcile {
                 try CardSync.reconcile(db, itemId: itemId, notes: notes, now: now)
@@ -105,6 +109,8 @@ extension LocalStore {
         if let starred = patch.starred { item.starred = starred }
         if let read = patch.read { item.read = read }
         if let hidden = patch.hiddenFromReview { item.hiddenFromReview = hidden }
+        if let color = patch.color { item.color = color }
+        if let position = patch.position { item.position = position }
         if let mine = patch.notes, let localItem = local {
             let diverged = localItem.baseUpdatedAt.map { $0 != remote.baseUpdatedAt } ?? false
             if diverged {

@@ -48,7 +48,7 @@ extension Library {
     }
 
     public func toggleStar(_ id: String) {
-        update(id, ItemPatch(starred: !(items.first { $0.id == id }?.starred ?? false)))
+        update(id, ItemPatch(starred: !(item(id)?.starred ?? false)))
     }
 
     public func setRead(_ id: String, _ read: Bool) {
@@ -71,15 +71,17 @@ extension Library {
                     arguments: [entity])
             }
             try Card.filter(Column("itemId") == id).deleteAll(db)
+            try LocalStore.dropMemberships(db, involving: id)
             try Item.deleteOne(db, key: id)
             try LocalStore.append(db, .deleteItem, id, [String: String](), now: now)
         }
     }
 
     /// Brings back an item just deleted (the Undo on a delete): the same id,
-    /// notes and flags, and the cards' schedules as they were. The server
-    /// gets a fresh create, so its copy of the cards starts new.
-    public func restore(_ item: Item, cards: [Card] = []) {
+    /// notes, flags and lists (or, for a list, the items in it), and the
+    /// cards' schedules as they were. The server gets a fresh create, so its
+    /// copy of the cards starts new.
+    public func restore(_ item: Item, cards: [Card] = [], memberships: [ListMembership] = []) {
         commit { db, now in
             var restored = item
             restored.baseNotes = nil
@@ -87,13 +89,16 @@ extension Library {
             try restored.insert(db)
             if let notes = restored.notes { try CardSync.reconcile(db, itemId: item.id, notes: notes, now: now) }
             for card in cards { try card.save(db) }
-            try LocalStore.append(
-                db, .createItem, item.id,
-                CreateItemPayload(id: item.id, url: item.url, title: item.title, notes: item.notes), now: now)
+            try LocalStore.append(db, .createItem, item.id, CreateItemPayload(item), now: now)
             let flags = ItemPatch(
                 starred: item.starred ? true : nil, read: item.read ? true : nil,
                 hiddenFromReview: item.hiddenFromReview ? true : nil)
             if !flags.isEmpty { try LocalStore.append(db, .updateItem, item.id, flags, now: now) }
+            // The other side may have gone in the meantime.
+            for membership in memberships
+            where try Item.exists(db, key: membership.listId) && Item.exists(db, key: membership.itemId) {
+                try LocalStore.setMembership(db, membership, true, now: now)
+            }
         }
     }
 
@@ -101,7 +106,7 @@ extension Library {
     @discardableResult
     public func makeCard(in itemId: String, front: String, back: String) -> String {
         let (id, block) = CardFormat.makeCard(front: front, back: back)
-        let existing = items.first { $0.id == itemId }?.notes ?? ""
+        let existing = item(itemId)?.notes ?? ""
         let separator =
             existing.isEmpty ? "" : (existing.hasSuffix("\n\n") ? "" : existing.hasSuffix("\n") ? "\n" : "\n\n")
         setNotes(itemId, existing + separator + block + "\n")

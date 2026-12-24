@@ -22,6 +22,7 @@ extension LocalStore {
     static func removeLocally(_ db: Database, itemId: String) throws {
         let cardIds = try String.fetchAll(db, sql: "SELECT id FROM card WHERE itemId = ?", arguments: [itemId])
         try Card.filter(Column("itemId") == itemId).deleteAll(db)
+        try dropMemberships(db, involving: itemId)
         try Item.deleteOne(db, key: itemId)
         for id in cardIds + [itemId] {
             try db.execute(sql: "DELETE FROM outbox WHERE entityId = ?", arguments: [id])

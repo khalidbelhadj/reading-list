@@ -10,7 +10,23 @@ enum Schema {
             try createTables(db)
             try createSearchIndex(db)
         }
+        migrator.registerMigration("v2-lists") { db in try addLists(db) }
         return migrator
+    }
+
+    /// A list is an item with a kind, a colour and a place; `listItem` says
+    /// which items are in it.
+    private static func addLists(_ db: Database) throws {
+        try db.alter(table: "item") { table in
+            table.add(column: "kind", .text).notNull().defaults(to: "item")
+            table.add(column: "color", .text)
+            table.add(column: "position", .double)
+        }
+        try db.create(table: "listItem") { table in
+            table.column("listId", .text).notNull()
+            table.column("itemId", .text).notNull().indexed()
+            table.primaryKey(["listId", "itemId"])
+        }
     }
 
     private static func createTables(_ db: Database) throws {

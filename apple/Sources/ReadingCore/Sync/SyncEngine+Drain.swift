@@ -59,6 +59,13 @@ extension SyncEngine {
         case .updateSettings:
             try await transport.updateSettings(try head.decoded([String: JSONValue].self))
             try store.remove([head])
+        case .addToList, .removeFromList:
+            let membership = try head.decoded(ListMembership.self)
+            // The list or the item was deleted elsewhere: nothing to say, the pull that follows drops it.
+            do { try await transport.setMembership(membership, head.kind == .addToList) } catch let failure
+                as APIFailure where failure.status == 404
+            {}
+            try store.remove([head])
         }
     }
 
@@ -143,13 +150,18 @@ extension SyncEngine {
             try store.remove(run)
             return
         }
-        let payload = CreateItemPayload(id: itemId, url: item.url, title: item.title, notes: item.notes)
+        let payload = CreateItemPayload(item)
+        let timestamp = now()
         switch try await transport.createItem(payload) {
         case .created:
             try store.transaction {
                 try $0.execute(
                     sql: "UPDATE item SET baseNotes = ?, baseUpdatedAt = NULL WHERE id = ?",
                     arguments: [item.notes, itemId])
+                // The server dropped these with the row.
+                for membership in try LocalStore.memberships($0, involving: itemId) {
+                    try LocalStore.append($0, .addToList, membership.outboxId, membership, now: timestamp)
+                }
             }
             reporter.notice(.info("Restored \(item.displayTitle), which was deleted on another device"))
         case .duplicate(let existingId, let title):
@@ -158,13 +170,20 @@ extension SyncEngine {
     }
 
     /// Creating an item whose link is already saved: the local copy goes,
-    /// its notes move onto the existing item, and the person is told.
+    /// its notes and its lists move onto the existing item, and the person is told.
     private func resolveDuplicate(_ payload: CreateItemPayload, existingId: String, title: String) async throws {
         if try store.item(existingId) == nil { try await pull() }
         let timestamp = now()
         try store.transaction { db in
             let mine = try Item.fetchOne(db, key: payload.id)
+            let lists = try LocalStore.memberships(db, involving: payload.id).map(\.listId)
             try LocalStore.removeLocally(db, itemId: payload.id)
+            if try Item.exists(db, key: existingId) {
+                for listId in lists {
+                    let membership = ListMembership(listId: listId, itemId: existingId)
+                    try LocalStore.setMembership(db, membership, true, now: timestamp)
+                }
+            }
             let extra = mine?.notes ?? ""
             guard !extra.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 let existing = try Item.fetchOne(db, key: existingId)

@@ -23,6 +23,8 @@ struct SyncTransport: Sendable {
     var deleteItem: @Sendable (String) async throws -> Void
     var rateCard: @Sendable (String, RateCardPayload) async throws -> Void
     var updateSettings: @Sendable ([String: JSONValue]) async throws -> Void
+    /// Puts an item in a list (true) or takes it out. 404 when adding and either is gone.
+    var setMembership: @Sendable (ListMembership, Bool) async throws -> Void
     /// Gets a fresh access token after a 401.
     var refreshAuth: @Sendable () async throws -> Void
 
@@ -35,6 +37,7 @@ struct SyncTransport: Sendable {
         deleteItem: { _ in throw TransportUnavailable() },
         rateCard: { _, _ in throw TransportUnavailable() },
         updateSettings: { _ in throw TransportUnavailable() },
+        setMembership: { _, _ in throw TransportUnavailable() },
         refreshAuth: {}
     )
 }

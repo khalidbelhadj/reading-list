@@ -78,7 +78,7 @@ public struct LibraryReader: Sendable {
     }
 
     public func items(_ source: ItemSource, limit: Int) -> [Item] {
-        guard let all = read({ try store.items() }) else { return [] }
+        guard let all = read({ try store.items() })?.filter({ !$0.isList }) else { return [] }
         let matching =
             switch source {
             case .recent: all
@@ -102,7 +102,7 @@ public struct LibraryReader: Sendable {
         guard let results = read({ try store.search(query, limit: limit * 3) }) else { return [] }
         var seen = Set<String>()
         let ids = results.compactMap(\.itemId).filter { seen.insert($0).inserted }
-        return Array(items(ids: ids).prefix(limit))
+        return Array(items(ids: ids).filter { !$0.isList }.prefix(limit))
     }
 
     private func read<T>(_ body: () throws -> T) -> T? {
