@@ -20,6 +20,12 @@ settings:
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
     DEVELOPMENT_TEAM: ""
+    # The version's first two numbers are set here by hand. Release builds add a third and the
+    # build number, both a count of commits (scripts/prod-env.sh).
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Where the Mac app looks for updates. Empty, so never, except in release builds.
+    RL_UPDATE_FEED: ""
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 targetTemplates:
   App:
@@ -44,6 +50,8 @@ targetTemplates:
     info:
       properties:
         CFBundleDisplayName: Reading List
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         RLSupabaseURL: $(RL_SUPABASE_URL)
         RLSupabaseAnonKey: $(RL_SUPABASE_ANON_KEY)
         RLAPIBase: $(RL_API_BASE)
@@ -66,6 +74,7 @@ targets:
       path: build/generated/Mac-Info.plist
       properties:
         LSApplicationCategoryType: public.app-category.productivity
+        RLUpdateFeed: $(RL_UPDATE_FEED)
         # Open tabs (Settings, Connections): reading tab urls and switching to a tab.
         NSAppleEventsUsageDescription: Reading List reads the addresses of your open tabs to show which items you have open, and switches to a tab when you ask. Nothing leaves this Mac.
     settings:
@@ -147,6 +156,8 @@ targets:
       path: build/generated/Widgets-Info.plist
       properties:
         CFBundleDisplayName: Reading List
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         RLURLScheme: $(RL_URL_SCHEME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension

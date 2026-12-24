@@ -1,0 +1,71 @@
+name: Release Mac app
+
+# Publishes the Mac app as a GitHub release once Check passes on main, when the
+# app has changed since the last release. The installed app finds it there
+# (apple/docs/decisions.md, "The Mac app updates itself"). Run it by hand to
+# release whatever main holds.
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-mac
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Only main of this repository: a fork's branch can be called main too.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Both are in every copy of the app, so they are variables, not secrets.
+      RL_SUPABASE_URL: ${{ vars.RL_SUPABASE_URL }}
+      RL_SUPABASE_ANON_KEY: ${{ vars.RL_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The version counts commits, so it needs them all.
+          fetch-depth: 0
+      - id: changes
+        name: See whether the app changed
+        run: |
+          build=$(git rev-list --count HEAD)
+          last=$(git tag --list 'mac-v*' --sort=-version:refname | head -1)
+          release=true
+          if [ -n "$last" ]; then
+            if [ "$build" -le "${last##*.}" ]; then
+              release=false
+            elif [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && git diff --quiet "$last" HEAD -- \
+              apple server/http/openapi.json .github/workflows/release-mac.yml \
+              ':!apple/docs' ':!apple/Tests' ':!apple/*.md' ':!apple/Apps/iOS' ':!apple/Apps/iOSUITests' ':!apple/Apps/Widgets'; then
+              release=false
+            fi
+          fi
+          echo "build $build, last release ${last:-none}, releasing: $release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - if: steps.changes.outputs.release == 'true'
+        name: Build
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          command -v xcodegen >/dev/null || brew install xcodegen
+          apple/scripts/release-mac.sh || { tail -80 apple/build/release-mac.log; exit 1; }
+      - if: steps.changes.outputs.release == 'true'
+        name: Publish
+        run: |
+          zip=$(ls apple/build/release/Reading-List-mac-*.zip)
+          version=$(basename "$zip" .zip); version=${version##*-}
+          gh release create "mac-v$version" "$zip" --target "$(git rev-parse HEAD)" \
+            --title "Reading List for Mac $version" --generate-notes --latest

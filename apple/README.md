@@ -47,6 +47,17 @@ the callback URL added to Supabase's redirect allow list (see
 - `scripts/shot.sh mac|ios <screen> [light|dark]` saves a screenshot to
   `build/shots/`.
 
+## Releases
+
+Merging to main publishes the Mac app as a GitHub release once Check passes, if
+the app changed (`.github/workflows/release-mac.yml`; run it by hand to force
+one). The installed app finds it, downloads it and restarts into it. It needs two
+repository variables, `RL_SUPABASE_URL` and `RL_SUPABASE_ANON_KEY`.
+
+Versions look like 1.0.670: the first two numbers are `MARKETING_VERSION` in
+`project.yml`, the third is the count of commits. `scripts/install-mac.sh` still
+installs straight from a checkout.
+
 ## Build folders
 
 Each worktree's builds take 5-10 GB. `scripts/clean-builds.sh` deletes them from

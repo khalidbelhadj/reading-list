@@ -15,7 +15,7 @@ xcodebuild -project ReadingList.xcodeproj -scheme ReadingListMac -configuration 
   CODE_SIGN_IDENTITY=- "${PROD_SETTINGS[@]}" build >"$log" 2>&1 \
   || { grep -E 'error:|BUILD FAILED' "$log" | sort -u | head -20 >&2; print -u2 "release: build FAILED ($log)"; exit 1; }
 app="build/ReleaseData/Build/Products/Release/Reading List.app"
-zip="build/release/Reading-List-mac-$(date +%Y-%m-%d).zip"
+zip="build/release/Reading-List-mac-$RELEASE_VERSION.zip"
 rm -f "$zip"
 ditto -c -k --keepParent "$app" "$zip"
 print "release: $zip ($(du -h "$zip" | cut -f1))"

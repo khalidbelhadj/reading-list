@@ -2,7 +2,7 @@ import DesignKit
 import ReadingCore
 import SwiftUI
 
-/// General: how the app looks and sounds. How a list is shown is set beside that list.
+/// General: how the app looks and sounds, and on the Mac its updates. How a list is shown is set beside that list.
 public struct GeneralSettings: View {
     let model: AppModel
 
@@ -38,6 +38,9 @@ public struct GeneralSettings: View {
                     KitSwitch(isOn: setting(\.showStickies))
                 }
             }
+            #if os(macOS)
+                if model.updater.isEnabled { UpdateSection(updater: model.updater) }
+            #endif
         }
         .padding(20)
     }

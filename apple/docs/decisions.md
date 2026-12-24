@@ -682,6 +682,32 @@ cells of a `List`, for their swipes. So:
 - **A modifier that measures a row goes before `listRowInsets`.** After it, the list lost
   the insets and gave the rows its own.
 
+## The Mac app updates itself (December 2026)
+
+`release-mac.yml` publishes a GitHub release (`mac-v1.0.670`) whenever Check passes on
+main and the Mac app changed since the last one. `Updater` asks GitHub for the latest
+release on launch and on coming to the front, hourly at most, and says so in a
+notification; the download runs in the background, and Settings, General follows it.
+
+- **Our own, not Sparkle.** Its window blocks, and its care for sandboxes, deltas and old
+  systems is for apps with many users. **Cost:** the swap is ours to keep working.
+- **The version counts commits.** `MARKETING_VERSION` in `project.yml` gives the first two
+  numbers, `git rev-list --count HEAD` the third and the build number, which is what is
+  compared (`scripts/prod-env.sh`). A build installed from a branch with more commits than
+  main is therefore "newer" until main catches up.
+- **A script swaps the apps after the app has quit** (`UpdateInstaller.swapAfterQuit`): two
+  renames on one volume, with the old app put back if the second fails.
+- **Trust is GitHub over HTTPS**, plus GitHub's checksum, the bundle id, the build number
+  and an intact signature. The app is ad hoc signed, so that signature says nothing about
+  who made it: whoever can publish a release here can ship an update. Sign the archives
+  before giving the app to other people.
+- **Only release builds have a feed** (`RL_UPDATE_FEED`), so development builds never check.
+  `-fake-update <stage>` shows each stage for screenshots.
+
+**Watch:** each update is a new ad hoc signature, so macOS may ask again for Automation
+(Open tabs). The release runner builds with Xcode 26, this Mac with 27, so a system
+control can look different in a release than in a local build.
+
 ## Reviewing a list (December 2026)
 
 `ReviewQueue.Scope.list` holds the list and who was in it when the run started. Due cards

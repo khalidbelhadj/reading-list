@@ -30,6 +30,7 @@ public final class AppModel {
     #if os(macOS)
         var browserTabs: BrowserTabs { core.browserTabs }
         public var transparency: Transparency { core.transparency }
+        var updater: Updater { core.updater }
     #endif
     var isLinkPreviewOpen: Bool {
         get { core.isLinkPreviewOpen }

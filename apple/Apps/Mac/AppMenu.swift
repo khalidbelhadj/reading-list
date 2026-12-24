@@ -10,6 +10,7 @@ struct AppMenu: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) { button(for: "new-item") }
+        CommandGroup(after: .appInfo) { button(for: "check-for-updates") }
         CommandGroup(replacing: .appSettings) { button(for: "settings") }
         // ⌘P goes to the palette (see MacShell), so Print gives it up.
         CommandGroup(replacing: .printItem) {}

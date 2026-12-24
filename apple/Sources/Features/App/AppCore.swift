@@ -26,6 +26,8 @@ public final class AppCore {
         let browserTabs = BrowserTabs()
         /// How see-through the glass is: one setting for every window.
         let transparency = Transparency()
+        /// Finds, downloads and installs new versions.
+        let updater = Updater()
         /// The open windows, and the one the menu bar acts on.
         public let windows = AppWindows()
     #endif
@@ -41,6 +43,12 @@ public final class AppCore {
 
     public init(route: DebugRoute = .current) {
         self.route = route
+        #if os(macOS)
+            updater.start()
+            #if DEBUG
+                if let stage = route.fakeUpdate { updater.showFake(stage) }
+            #endif
+        #endif
         let config = AppConfig.load()
         self.config = config
         session = config.map { Session(config: $0) }

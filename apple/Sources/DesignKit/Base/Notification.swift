@@ -104,12 +104,18 @@ public struct NotificationCard: View {
     private var actionRow: some View {
         HStack(spacing: 4) {
             ForEach(options.actions) { action in
-                Button(action.label) {
+                Button {
                     action.action()
                     onClose()
+                } label: {
+                    // On the text itself: the button style sets its own colour around it.
+                    if action.primary {
+                        Text(action.label).foregroundStyle(Theme.foreground)
+                    } else {
+                        Text(action.label)
+                    }
                 }
                 .buttonStyle(.kit(.ghost, .sm))
-                .foregroundStyle(action.primary ? Theme.foreground : Theme.mutedForeground)
             }
         }
         .padding(.top, 8)

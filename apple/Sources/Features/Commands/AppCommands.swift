@@ -12,7 +12,7 @@ public enum AppCommands {
     static let inReview: @MainActor (AppModel) -> Bool = { $0.review != nil && $0.destination == .review }
     static let ready: @MainActor (AppModel) -> Bool = { $0.phase == .ready }
 
-    public static let all: [Command] = items + lists + navigation + review + view + app + notes
+    public static let all: [Command] = items + lists + navigation + review + view + app + updates + notes
 
     public static func commands(in group: CommandCategory) -> [Command] { all.filter { $0.group == group } }
 
@@ -164,4 +164,18 @@ public enum AppCommands {
             id: "sign-out", title: "Sign out", group: .app, icon: .logout, isAvailable: ready,
             run: { $0.openSettings(.account) }),
     ]
+
+    #if os(macOS)
+        private static let updates: [Command] = [
+            Command(
+                id: "check-for-updates", title: "Check for updates", group: .app, icon: .download,
+                isAvailable: { $0.phase == .ready && $0.updater.isEnabled },
+                run: { model in
+                    model.openSettings(.general)
+                    Task { await model.updater.check() }
+                })
+        ]
+    #else
+        private static let updates: [Command] = []
+    #endif
 }
