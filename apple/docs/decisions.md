@@ -244,6 +244,14 @@ been seen draws its image in its first frame. The shared cache is the one
 exception to "no singletons besides AppModel": it holds no app state, and
 NSCache empties itself under memory pressure.
 
+It takes a list of sources, best first. A site's stored icon is often an SVG,
+which AppKit draws and UIKit does not, so those icons were missing on the
+iPhone only; Google's PNG for the host is the second source. A fetch that got
+no answer used to count as a check, so one bad moment on the network left the
+fallback glyph for an hour. Failures now retry after 5 seconds, then up to a
+minute apart, while the image is on screen. **Watch:** test an icon change on
+the iPhone, not only the Mac.
+
 ## Transparency overrides the system's own setting, per app
 
 macOS keeps its glass setting (System Settings, Appearance) as

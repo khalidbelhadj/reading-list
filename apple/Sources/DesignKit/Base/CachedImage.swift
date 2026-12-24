@@ -13,31 +13,44 @@ import SwiftUI
 /// and decoded its favicon or preview again and drew empty meanwhile, which
 /// made scrolling hitch and flicker, and every launch began blank. Here the
 /// stored copy draws at once and a newer one replaces it when there is one.
+/// It takes the first of its sources that can be drawn, and with none it keeps
+/// trying while it is on screen.
 public struct CachedImage<Content: View>: View {
     public typealias Phase = CachedImagePhase
 
-    let url: URL
+    let sources: [URL]
     @ViewBuilder let content: (Phase) -> Content
     @State private var phase: Phase
 
-    public init(url: URL, @ViewBuilder content: @escaping (Phase) -> Content) {
-        self.url = url
+    public init(_ sources: [URL], @ViewBuilder content: @escaping (Phase) -> Content) {
+        self.sources = sources
         self.content = content
-        _phase = State(initialValue: ImageStore.inMemory(url).map { .success(Image(platformImage: $0)) } ?? .empty)
+        _phase = State(
+            initialValue: sources.lazy.compactMap(ImageStore.inMemory).first.map { .success(Image(platformImage: $0)) }
+                ?? .empty)
     }
 
     public var body: some View {
         content(phase)
-            .task(id: url) {
-                if phase.image == nil, let stored = await ImageStore.stored(url) {
-                    phase = .success(Image(platformImage: stored))
-                }
-                if let fresh = await ImageStore.refreshed(url) {
-                    phase = .success(Image(platformImage: fresh))
-                } else if phase.image == nil {
-                    phase = .failure
-                }
+            .task(id: sources) { await load() }
+    }
+
+    private func load() async {
+        let stored = await ImageStore.stored(firstOf: sources)
+        // Also when there is none: the sources may have changed under an image already drawn.
+        phase = stored.map { .success(Image(platformImage: $0)) } ?? .empty
+        while !Task.isCancelled {
+            if let fresh = await ImageStore.refreshed(firstOf: sources) {
+                phase = .success(Image(platformImage: fresh))
+            } else if phase.image == nil, let stored = await ImageStore.stored(firstOf: sources) {
+                // Another row fetched it while this one waited.
+                phase = .success(Image(platformImage: stored))
             }
+            if phase.image != nil { return }
+            phase = .failure
+            guard let due = sources.map(ImageStore.nextFetch).min() else { return }
+            try? await Task.sleep(for: .seconds(max(1, due.timeIntervalSinceNow)))
+        }
     }
 }
 
