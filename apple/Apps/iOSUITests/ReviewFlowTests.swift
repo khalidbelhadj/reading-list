@@ -2,7 +2,7 @@ import XCTest
 
 /// Drives the real iPhone app through the gestures that matter: row swipes
 /// and long press in the panel, then a review (reveal, drag to rate, Undo, the
-/// notes sheet and back). Needs the local stack (see AGENTS.md); it leaves
+/// notes and back). Needs the local stack (see AGENTS.md); it leaves
 /// the library as it found it (the item it makes is deleted again, the one
 /// rating is undone before it is ever sent).
 final class ReviewFlowTests: XCTestCase {
@@ -126,22 +126,26 @@ final class ReviewFlowTests: XCTestCase {
         app.otherElements["review-card"].tap()
         XCTAssertTrue(app.buttons["rate-good"].waitForExistence(timeout: 3))
         app.buttons["review-open-notes"].firstMatch.tap()
-        XCTAssertTrue(app.otherElements["card-notes-sheet"].waitForExistence(timeout: 5))
-        sleep(2)
-        shot("14 notes sheet over review")
-        app.otherElements["card-notes-sheet"].swipeDown(velocity: .fast)
+        XCTAssertTrue(app.buttons["review-return"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("14 the card in its notes")
+        app.buttons["review-return"].tap()
+        XCTAssertTrue(app.buttons["review-return"].waitForNonExistence(timeout: 5), "the notes did not close")
         XCTAssertTrue(app.buttons["rate-good"].waitForExistence(timeout: 5), "review did not come back revealed")
         shot("15 back on the same card")
         XCTAssertEqual(
             app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "\\d+ left")).firstMatch.label, before)
 
-        // Edit opens the notes with the caret in the card.
-        XCTAssertTrue(app.otherElements["card-notes-sheet"].waitForNonExistence(timeout: 3))
+        // Edit opens the notes with the caret in the card; a swipe from the edge goes back.
         app.buttons["review-edit"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Edit did not start editing")
+        sleep(1)
         shot("16 editing the card")
-        app.buttons["card-notes-done"].tap()
-        XCTAssertTrue(app.buttons["review-close"].waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.3)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)))
+        XCTAssertTrue(app.buttons["review-return"].waitForNonExistence(timeout: 5), "the edge swipe did not go back")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        shot("17 back from editing")
 
         app.buttons["review-close"].tap()
     }
@@ -163,6 +167,15 @@ final class ReviewFlowTests: XCTestCase {
         shot("20 long card scrolled")
         XCTAssertLessThan(card.frame.minY, top - 50, "the long card did not scroll")
         XCTAssertEqual(app.staticTexts["review-count"].label, count, "scrolling rated the card")
+
+        // Into its notes and back from part way down.
+        app.buttons["review-notes"].tap()
+        XCTAssertTrue(app.buttons["review-return"].waitForExistence(timeout: 5))
+        sleep(1)
+        shot("22 long card in its notes")
+        app.buttons["review-return"].tap()
+        XCTAssertTrue(app.buttons["review-return"].waitForNonExistence(timeout: 5))
+        shot("23 long card back")
 
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(
             forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)))

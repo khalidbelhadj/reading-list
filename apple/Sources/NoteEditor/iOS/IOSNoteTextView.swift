@@ -44,6 +44,8 @@
         }
         /// How far the content has scrolled, for a title that moves into the bar.
         var onScroll: ((CGFloat) -> Void)?
+        /// Keeps a card in its place while the notes settle around it.
+        weak var cardAnchor: NoteCardAnchor?
 
         static func make() -> NoteTextView {
             // Built by hand: UITextView drops a delegate set on its own layout
@@ -173,6 +175,7 @@
             placeholderLabel.sizeToFit()
             placeholderLabel.frame.origin = CGPoint(x: insets.left, y: insets.top)
             placeholderLabel.isHidden = !text.isEmpty
+            cardAnchor?.notesDidLayout()
         }
 
         func invalidateHeader() {

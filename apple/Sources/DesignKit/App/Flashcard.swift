@@ -53,10 +53,15 @@ public struct Flashcard: View {
                     }
             }
         }
-        .padding(scale == .review ? 24 : 16)
+        .padding(.horizontal, scale == .review ? Self.reviewPadding.width : 16)
+        .padding(.vertical, scale == .review ? Self.reviewPadding.height : 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.fg(drawsSurface ? 0.03 : 0), in: Theme.surfaceShape)
     }
+
+    /// Around a review card's text. On iPhone the sides are the notes' own (`Metrics.cardInset`): the
+    /// card and its block are as wide as each other there, and their lines must break alike.
+    public static let reviewPadding = Theme.isPhone ? CGSize(width: 14, height: 18) : CGSize(width: 24, height: 24)
 
     /// Either side of the hairline: with it, as tall as the "Back" row in the notes (30).
     private static let ruleGap: CGFloat = 14.5

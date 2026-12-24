@@ -109,11 +109,11 @@ public enum TextStyle: Sendable {
     }
 
     /// What is added between lines to reach `lineHeight`.
-    var leading: CGFloat {
-        // SwiftUI lays a line out in whole points.
-        max(
-            0, lineHeight - Typography.naturalLineHeight(Typography.sansFont(size: size, weight: .regular)).rounded(.up)
-        )
+    public var leading: CGFloat {
+        let natural = Typography.naturalLineHeight(Typography.sansFont(size: size, weight: .regular))
+        // On the Mac SwiftUI lays a line out in whole points. On iPhone it does not, and rounding
+        // here left each line of a review card half a point short of its twin in the notes.
+        return max(0, lineHeight - (Theme.isPhone ? natural : natural.rounded(.up)))
     }
 
     public var lineHeight: CGFloat {

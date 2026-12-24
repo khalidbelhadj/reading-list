@@ -74,8 +74,13 @@ struct PhoneShell: View {
             // and cancels the touch on the content, so the editor does not take focus.
             .gesture(
                 PagePan(edge: true) {
-                    dragX = max(0, $0)
+                    // A review's notes are a step into the review: there the edge goes back to its card.
+                    if !model.isInReviewNotes { dragX = max(0, $0) }
                 } ended: { travel, velocity in
+                    if model.isInReviewNotes {
+                        if travel + velocity * 0.15 > panelWidth / 3 { model.goBack() }
+                        return
+                    }
                     settle(open: model.isPanelOpen || travel + velocity * 0.15 > panelWidth / 2)
                 })
         }

@@ -23,6 +23,8 @@ public struct SwipeCard: View {
     let isRevealed: Bool
     let dragOffset: CGSize
     let preview: RatingPreview?
+    /// False when the review draws the surface itself, to turn it into the block's.
+    let drawsSurface: Bool
 
     /// Drag distance before a rating shows.
     public static let threshold: CGFloat = 40
@@ -30,13 +32,15 @@ public struct SwipeCard: View {
     static let fullDistance: CGFloat = 100
 
     public init(
-        front: String, back: String, isRevealed: Bool, dragOffset: CGSize = .zero, preview: RatingPreview? = nil
+        front: String, back: String, isRevealed: Bool, dragOffset: CGSize = .zero, preview: RatingPreview? = nil,
+        drawsSurface: Bool = true
     ) {
         self.front = front
         self.back = back
         self.isRevealed = isRevealed
         self.dragOffset = dragOffset
         self.preview = preview
+        self.drawsSurface = drawsSurface
     }
 
     /// The rating a release at `offset` would give: right Good, left Again,
@@ -75,9 +79,9 @@ public struct SwipeCard: View {
                     Theme.surfaceShape.fill(preview.rating.tint.opacity(0.08 + 0.12 * Self.strength(of: dragOffset)))
                 }
             }
-            .background(Theme.fg(0.03), in: Theme.surfaceShape)
+            .background(Theme.fg(drawsSurface ? 0.03 : 0), in: Theme.surfaceShape)
             // Opaque: the label waits beneath the card.
-            .background(Theme.background, in: Theme.surfaceShape)
+            .background(drawsSurface ? Theme.background : .clear, in: Theme.surfaceShape)
             // The answer unfolds with the surface rather than ahead of it.
             .clipShape(Theme.surfaceShape)
             .contentShape(Theme.surfaceShape)

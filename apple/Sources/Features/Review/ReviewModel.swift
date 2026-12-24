@@ -27,13 +27,9 @@ public final class ReviewModel {
     /// How many cards got each grade this run, for the summary.
     public private(set) var gradeCounts: [DesignKit.Rating: Int] = [:]
     public let totalCount: Int
-    /// The iPhone's sheet over the card.
-    public var showsNotesSheet = false
-    /// The sheet was opened to change the card: the caret goes to its question.
-    private(set) var editsInNotesSheet = false
     /// The Mac's "End this review?" is showing.
     var isConfirmingEnd = false
-    /// The Mac: the notes the card comes from, open around it.
+    /// The notes the card comes from, open around it.
     private(set) var notes: CardNotes?
     /// A card's schedule was changed by a rating here.
     @ObservationIgnored var onRated: ((String) -> Void)?
@@ -201,13 +197,6 @@ public final class ReviewModel {
     }
 
     // MARK: Notes
-
-    /// The iPhone's way to the notes.
-    func openNotesSheet(editing: Bool = false) {
-        guard current?.itemId != nil else { return }
-        editsInNotesSheet = editing
-        showsNotesSheet = true
-    }
 
     func openNotes(editing: Bool = false) {
         guard notes == nil, let card = current, let itemId = card.itemId else { return }

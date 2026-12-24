@@ -1,23 +1,29 @@
+import DesignKit
 import SwiftUI
 
 #if os(macOS)
     import AppKit
+#else
+    import UIKit
 #endif
 
 /// One card's block in an open notes editor: where it is in the window, and
-/// scrolling it to a given height. The Mac review uses it to open the notes
+/// scrolling it to a given height. The review uses it to open the notes
 /// around the card without the card moving. Heights are measured down from
-/// the window's top, as SwiftUI's global space is.
+/// the window's top, as SwiftUI's global space is. The iPhone's half is in
+/// `NoteCardAnchor+iOS`.
 @MainActor
 public final class NoteCardAnchor {
     weak var textView: NoteTextView?
     /// Kept in place until released: the header above the notes can still
     /// change height (an open link preview) in the first moments.
-    private var held: (cardId: String, top: CGFloat)?
+    var held: (cardId: String, top: CGFloat)?
+    /// Scrolling lays the notes out again, which must not place the card again.
+    var isPlacing = false
 
     /// How far above a review card the block's top goes for the two questions to coincide: the
-    /// "Front" row (32) and the first line's leading, less the review card's padding (24).
-    public static let questionDrop: CGFloat = 12
+    /// "Front" row (32) and the first line's leading, less the review card's padding.
+    public static let questionDrop: CGFloat = 32 + TextStyle.note.leading - Flashcard.reviewPadding.height
 
     public init() {}
 
@@ -66,15 +72,6 @@ public final class NoteCardAnchor {
             return max(0, scroll.convert(scroll.bounds, to: nil).minY)
         }
 
-        /// The block's size, as its surface is drawn.
-        public func size(of cardId: String) -> CGSize? {
-            guard let textView, let block = textView.blockFrame(ofCard: cardId) else { return nil }
-            return CGSize(width: textView.textContainer?.size.width ?? block.width, height: block.height)
-        }
-
-        /// Lets the notes scroll freely again.
-        public func release() { held = nil }
-
         /// The page was laid out again: a held card goes back to its place.
         func documentDidLayout() {
             guard let held else { return }
@@ -88,29 +85,41 @@ public final class NoteCardAnchor {
             textView.setSelectedRange(NSRange(location: end, length: 0))
         }
     #endif
+
+    /// The block's size, as its surface is drawn.
+    public func size(of cardId: String) -> CGSize? {
+        guard let textView, let block = textView.blockFrame(ofCard: cardId) else { return nil }
+        let container: NSTextContainer? = textView.textContainer
+        return CGSize(width: container?.size.width ?? block.width, height: block.height)
+    }
+
+    /// Lets the notes scroll freely again.
+    public func release() { held = nil }
 }
 
-#if os(macOS)
-    extension NoteTextView {
-        /// The surface drawn behind a card, in the text view's coordinates.
-        fileprivate func blockFrame(ofCard id: String) -> CGRect? {
-            guard let range = engine.cardRange(id: id), let manager = textLayoutManager,
-                let content = manager.textContentManager,
-                let start = content.location(content.documentRange.location, offsetBy: range.location),
-                let end = content.location(start, offsetBy: range.length),
-                let textRange = NSTextRange(location: start, end: end)
-            else { return nil }
-            // From the top: what is only estimated above the card would put it in the wrong place.
-            manager.ensureLayout(for: manager.documentRange)
-            var frame = CGRect.null
-            manager.enumerateTextLayoutFragments(from: start, options: []) { fragment in
-                guard fragment.rangeInElement.location.compare(textRange.endLocation) == .orderedAscending
-                else { return false }
-                frame = frame.union(fragment.layoutFragmentFrame)
-                return true
-            }
-            guard !frame.isNull else { return nil }
-            return frame.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+extension NoteTextView {
+    /// The surface drawn behind a card, in the text view's coordinates.
+    func blockFrame(ofCard id: String) -> CGRect? {
+        guard let range = engine.cardRange(id: id), let manager = textLayoutManager,
+            let content = manager.textContentManager,
+            let start = content.location(content.documentRange.location, offsetBy: range.location),
+            let end = content.location(start, offsetBy: range.length),
+            let textRange = NSTextRange(location: start, end: end)
+        else { return nil }
+        // From the top: what is only estimated above the card would put it in the wrong place.
+        manager.ensureLayout(for: manager.documentRange)
+        var frame = CGRect.null
+        manager.enumerateTextLayoutFragments(from: start, options: []) { fragment in
+            guard fragment.rangeInElement.location.compare(textRange.endLocation) == .orderedAscending
+            else { return false }
+            frame = frame.union(fragment.layoutFragmentFrame)
+            return true
         }
+        guard !frame.isNull else { return nil }
+        #if os(macOS)
+            return frame.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+        #else
+            return frame.offsetBy(dx: textContainerInset.left, dy: textContainerInset.top)
+        #endif
     }
-#endif
+}

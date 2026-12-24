@@ -63,9 +63,9 @@ own card rows; Realtime tells the other devices, which pull.
   the library 300 ms after typing stops and on disappear, backlinks),
   `ItemMenu`/`ItemMenuContent`, the iPhone in-app browser sheet.
 - `Review/`: `ReviewModel` (one run: fixed queue, skip, single-step Undo),
-  `ReviewStage` (the iPhone's: reveal, drag to rate, flying cards, keys), `ReviewScreen`
-  (notes in a sheet on iPhone), `MacReviewPage` (the Mac's card and the
-  passage into its notes and back), `DeckView`.
+  `ReviewStage` (the iPhone's: reveal, drag to rate, flying cards, keys), `ReviewScreen`,
+  `PhoneReviewPage` and `MacReviewPage` (the card and its notes as one place),
+  `NotesPassage` (the way between them, shared), `DeckView`.
 - `Palette/`: `PaletteView` (the Mac command palette over `DesignKit.PalettePanel`) and `PaletteResults`, the pure functions that turn items, commands and search hits into rows (fuzzy matching is `Fuzzy` in `ReadingCore`).
 - `Settings/`: the Settings window's pages (`GeneralSettings`, `ShortcutsSettings`, `ConnectionsSettings`, `AccountSettings`), shared by the Mac Settings scene (`Apps/Mac/SettingsWindow.swift`); `SettingsSheet` is the iPhone's.
 - `Capture/`, `Setup/`: the New sheet, the settings sheet,

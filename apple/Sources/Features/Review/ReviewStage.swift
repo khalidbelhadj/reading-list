@@ -58,6 +58,8 @@
     struct ReviewStage: View {
         let model: AppModel
         let review: ReviewModel
+        /// The card's way into its notes and back.
+        @Binding var card: CardPassage
         @State private var drag = CGSize.zero
         @State private var tickedRating: DesignKit.Rating?
         @State private var flying: [FlyingCard] = []
@@ -77,12 +79,14 @@
                     title: review.title, detail: review.countLine, canUndo: review.canUndo,
                     onClose: { model.endReview() }, onUndo: undo
                 )
+                .opacity(card.surroundings)
                 .frame(maxWidth: Self.maxWidth)
                 .padding(.horizontal, Theme.pageMargin)
                 cardArea
                     // A card dragged down passes over the controls.
                     .zIndex(1)
                 controls
+                    .opacity(card.surroundings)
                     .frame(maxWidth: Self.maxWidth)
                     .padding(.horizontal, Theme.pageMargin)
                     .padding(.bottom, 8)
@@ -92,6 +96,7 @@
             .focusEffectDisabled()
             .focused($keysFocused)
             .onKeyPress(phases: .down) { press in handleKey(press) }
+            .onChange(of: review.notes == nil) { _, isBack in if isBack { keysFocused = true } }
             .onAppear {
                 keysFocused = true
                 Haptics.prepare()
@@ -110,9 +115,9 @@
                     // Clips and fades only a long card; a short one is dragged past the edges.
                     FadingScroll(clips: false) {
                         ZStack {
-                            if let card = review.current, let text = review.currentText {
-                                column(card, text, scrolls: contentHeight > size.height + 1)
-                                    .id(card.id)
+                            if let current = review.current, let text = review.currentText {
+                                column(current, text, scrolls: contentHeight > size.height + 1)
+                                    .id(current.id)
                                     // The last card is gone at once: it flies off on its own.
                                     .transition(
                                         .asymmetric(
@@ -133,13 +138,27 @@
             }
         }
 
-        private func column(_ card: Card, _ text: (front: String, back: String), scrolls: Bool) -> some View {
+        private func column(_ current: Card, _ text: (front: String, back: String), scrolls: Bool) -> some View {
             VStack(alignment: .leading, spacing: 0) {
-                sourceButton(for: card)
+                sourceButton(for: current)
+                    .opacity(card.surroundings)
                 SwipeCard(
                     front: text.front, back: text.back, isRevealed: review.isRevealed, dragOffset: drag,
-                    preview: preview
+                    preview: preview, drawsSurface: false
                 )
+                .overlay(alignment: .top) {
+                    if !review.isRevealed, review.notes != nil { ArrivingAnswer(text: text, card: card) }
+                }
+                .background { CardSurface(card: card).offset(drag) }
+                // One picture, so that over its twin in the notes it fades without dimming.
+                .compositingGroup()
+                .opacity(card.opacity)
+                .offset(y: card.offset)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .global).minY
+                } action: {
+                    card.top = $0
+                }
                 .onGeometryChange(for: CGRect.self) {
                     $0.frame(in: .named(Self.area))
                 } action: {
@@ -183,7 +202,7 @@
         /// The item the card is from; a tap opens its notes at the card.
         private func sourceButton(for card: Card) -> some View {
             Button {
-                review.openNotesSheet()
+                review.openNotes()
             } label: {
                 HStack(spacing: 8) {
                     if let source = review.source(of: card) { ItemIcon(item: source, size: 16) }
@@ -206,7 +225,7 @@
                 isRevealed: review.isRevealed, intervals: intervals, highlighted: preview?.rating,
                 canSkip: review.canSkip, hasNotes: review.current?.itemId != nil,
                 onReveal: review.reveal, onRate: { throwCard($0, toward: nil) }, onSkip: skip,
-                onEdit: { review.openNotesSheet(editing: true) }, onShowNotes: { review.openNotesSheet() }
+                onEdit: { review.openNotes(editing: true) }, onShowNotes: { review.openNotes() }
             )
         }
 
@@ -305,9 +324,10 @@
 
         private func handleKey(_ press: KeyPress) -> KeyPress.Result {
             if press.key == .escape {
-                model.endReview()
+                if review.notes == nil { model.endReview() } else { review.closeNotes() }
                 return .handled
             }
+            guard review.notes == nil else { return .ignored }
             guard press.modifiers.isEmpty else { return .ignored }
             switch press.characters {
             case " ":
@@ -318,7 +338,7 @@
                 else { return .handled }
                 throwCard(rating, toward: nil)
             case "s": skip()
-            case "e": review.openNotesSheet(editing: true)
+            case "e": review.openNotes(editing: true)
             default: return .ignored
             }
             return .handled

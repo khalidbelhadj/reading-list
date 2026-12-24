@@ -177,19 +177,18 @@ last is still flying away.
 While reviewing, the card's item is one step away and the review waits for
 you:
 
-- **iPhone:** tap the item title above the card, or Notes under it, and the
-  item's notes open in a sheet over the review, scrolled to that card's block,
-  which is briefly highlighted. Edit opens the same sheet with the caret in the
-  card's question. Edit freely; swipe the sheet down and you are back on the same card, same side,
-  with any edit to it already applied.
-- **Mac:** the card is its block in the notes. Its text stays where it is
-  while its surface becomes the block's and the notes fade in around it. ⌘O,
-  the item title above the card and Notes under it all do this; E (or Edit) does the same with
-  the caret in the question. There is no separate card editor: it is the
-  notes editor, everywhere. A glass "Back to review" pill floats at the
-  bottom; Escape, ⌘O and ⌘[ do the same. Its x only puts the pill away until
-  the next visit. Going back, the card lifts off its block with any edit
-  applied and settles in the middle, answer showing, since the notes showed it.
+- **Both:** the card is its block in the notes. Its text stays where it is
+  while its surface becomes the block's and the notes fade in around it. Going back,
+  the card lifts off its block with any edit applied and settles in the middle,
+  answer showing, since the notes showed it. There is no separate card editor: it
+  is the notes editor, everywhere.
+- **iPhone:** the item title above the card and Notes under it open the notes;
+  Edit does the same with the caret in the question and the keyboard up. A round
+  back button at the top left, or a swipe from the left edge, goes back.
+- **Mac:** ⌘O, the item title above the card and Notes under it all open them;
+  E (or Edit) does the same with the caret in the question. A glass "Back to
+  review" pill floats at the bottom; Escape, ⌘O and ⌘[ do the same. Its x only
+  puts the pill away until the next visit.
 - The review session never resets for this: position, progress and undo
   survive, and the queue is not rebuilt until you leave review.
 - From an item, "Review this item's cards" starts a short review of just

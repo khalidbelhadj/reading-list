@@ -56,7 +56,7 @@
                             .onTapGesture { review.reveal() }
                             .accessibilityIdentifier("review-card")
                             .overlay(alignment: .top) {
-                                if !review.isRevealed, review.notes != nil { arrivingAnswer(text) }
+                                if !review.isRevealed, review.notes != nil { ArrivingAnswer(text: text, card: card) }
                             }
                             .background { CardSurface(card: card) }
                             // One picture, so that over its twin in the notes it fades without dimming.
@@ -81,22 +81,6 @@
                 }
             }
             .frame(maxHeight: .infinity)
-        }
-
-        /// The answer unfolding with the surface on the way into the notes, where it shows. Over the
-        /// card rather than in it: revealing the card would move the question.
-        private func arrivingAnswer(_ text: (front: String, back: String)) -> some View {
-            Color.clear.overlay(alignment: .top) {
-                Flashcard(
-                    front: text.front, back: text.back, scale: .review, revealed: .constant(true),
-                    drawsSurface: false
-                )
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .opacity(card.settled)
-            .mask { CardSurface(card: card) }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
         }
 
         /// The item the card is from; a click opens its notes around the card.

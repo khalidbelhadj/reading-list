@@ -58,6 +58,9 @@ enum LineAppearance {
         let leading = MarkdownStyler.leadingInset(of: line)
         style.firstLineHeadIndent = leading
         style.headIndent = leading
+        // As far from the card's right edge as from its left, so lines break where they do on the
+        // review card. The slack is for TextKit, which sets bold text up to 2 points wider than SwiftUI.
+        if line.inCard { style.tailIndent = 2 - Metrics.cardInset }
         style.minimumLineHeight = EditorScale.bodyLineHeight
         switch line.kind {
         case .blank:
