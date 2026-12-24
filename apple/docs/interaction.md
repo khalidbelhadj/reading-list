@@ -327,7 +327,9 @@ are system menus and animate the way macOS draws them.
 A Settings window (⌘,) laid out like System Settings: a sidebar of sections,
 the chosen section beside it, one surface from the title down:
 
-- **General:** appearance, sounds, list options (show read, grouping, sort).
+- **General:** appearance, transparency, sounds, list options (show read,
+  grouping, sort). The transparency slider sits where the system's setting is
+  until it is moved; Match system then appears beside it to undo that.
 - **Shortcuts:** every command and its shortcut, grouped, searchable by name
   or by keys. Click a shortcut and type a new one (it needs ⌘, ⌥ or ⌃);
   Backspace clears it, Escape cancels, a clash names the command that has

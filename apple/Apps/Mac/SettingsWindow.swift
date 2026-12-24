@@ -20,6 +20,7 @@ struct SettingsWindow: View {
             }
             .padding(.horizontal, 8)
             .padding(.top, 8)
+            .background { Theme.sidebarSolid.opacity(model.transparency.sidebarSolidity).ignoresSafeArea() }
             .navigationSplitViewColumnWidth(190)
             .toolbar(removing: .sidebarToggle)
         } detail: {

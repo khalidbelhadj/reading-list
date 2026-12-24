@@ -28,6 +28,9 @@ public struct GeneralSettings: View {
                             SegmentedOption(value: .dark, label: "Dark"),
                         ])
                 }
+                #if os(macOS)
+                    TransparencyRow(transparency: model.transparency)
+                #endif
                 SettingsRow("Sounds", hint: "Soft taps for starring and reviewing") {
                     KitSwitch(isOn: setting(\.sounds))
                 }
