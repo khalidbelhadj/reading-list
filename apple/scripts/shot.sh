@@ -2,6 +2,8 @@
 # Launches an app straight onto a screen and saves a screenshot.
 #   scripts/shot.sh mac|ios <screen> [light|dark]   -> build/shots/<app>-<screen>-<appearance>.png
 # Launches are silent (-muted). SHOT_ARGS adds launch arguments (e.g. SHOT_ARGS=-signin-dev).
+# The Mac app stays in the background; ACTIVATE=1 brings it to the front, taking the user's focus.
+# KEEP_OPEN=1 leaves the Mac app running.
 # Build first (scripts/build.sh). Prints the PNG's path.
 set -euo pipefail
 cd "${0:A:h}/.."
@@ -21,15 +23,16 @@ case $app in
          $(ps -o command= -p $running) == $binary* ]] && kill $running 2>/dev/null
     done
     sleep 0.5
-    "$binary" -screen "$screen" -appearance "$appearance" -muted ${=SHOT_ARGS:-} \
+    background=(-background); [[ -n ${ACTIVATE:-} ]] && background=()
+    "$binary" -screen "$screen" -appearance "$appearance" $background -muted ${=SHOT_ARGS:-} \
       >build/shots/mac.log 2>&1 &
     pid=$!
     # Settings opens a second window: shoot that one.
     pick=(); [[ $screen == settings* ]] && pick=(smallest)
     sleep ${SHOT_DELAY:-1.5}
     for _ in {1..40}; do window=$(build/tools/window-id $pid $pick 2>/dev/null) && break; sleep 0.25; done
-    # An inactive window greys the traffic lights; bring it forward and let it redraw.
-    build/tools/activate $pid || true
+    # In front, the window also shows its active look (coloured traffic lights).
+    [[ -n ${ACTIVATE:-} ]] && { build/tools/activate $pid || true; }
     sleep 0.6
     # The window id can go stale as the window settles; look it up again if the capture fails.
     for _ in {1..4}; do

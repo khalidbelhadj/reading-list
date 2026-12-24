@@ -10,7 +10,8 @@ let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopEl
     as? [[String: Any]] ?? []
 var best: (id: Int, area: Double)?
 for window in windows where (window[kCGWindowOwnerPID as String] as? Int32) == pid
-    && (window[kCGWindowLayer as String] as? Int) == 0
+    // -1 is a `-background` launch's window.
+    && [0, -1].contains(window[kCGWindowLayer as String] as? Int)
 {
     guard let id = window[kCGWindowNumber as String] as? Int else { continue }
     if !smallest {
