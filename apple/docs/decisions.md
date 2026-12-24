@@ -706,7 +706,8 @@ notification; the download runs in the background, and Settings, General follows
 
 **Watch:** each update is a new ad hoc signature, so macOS may ask again for Automation
 (Open tabs). The release runner builds with Xcode 26, this Mac with 27, so a system
-control can look different in a release than in a local build.
+control can look different in a release than in a local build. GitHub's macOS machines can
+be out for hours; `scripts/publish-mac.sh` publishes from this Mac instead.
 
 ## Reviewing a list (December 2026)
 

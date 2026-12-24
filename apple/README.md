@@ -51,7 +51,9 @@ the callback URL added to Supabase's redirect allow list (see
 
 Merging to main publishes the Mac app as a GitHub release once Check passes, if
 the app changed (`.github/workflows/release-mac.yml`; run it by hand to force
-one). The installed app finds it, downloads it and restarts into it. It needs two
+one). When GitHub has no macOS machine free,
+`scripts/publish-mac.sh` does the same from this Mac. The installed app finds the
+release, downloads it and restarts into it. The workflow needs two
 repository variables, `RL_SUPABASE_URL` and `RL_SUPABASE_ANON_KEY`.
 
 Versions look like 1.0.670: the first two numbers are `MARKETING_VERSION` in
