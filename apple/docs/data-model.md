@@ -78,7 +78,7 @@ the first.
 
 ## Settings the apps use
 
-`theme` (system, light, dark), `sounds` (on or off), `density`; `showRead`,
+`theme` (system, light, dark), `sounds` and `showStickies` (on or off), `density`; `showRead`,
 `groupBy` (none, day, list) and `sortBy` for All items and the lists' pages; and
 `sidebarShowRead`, `sidebarGroupBy` and `sidebarSortBy` for the Mac's sidebar and
 the iPhone's panel. Unknown keys (old Mental maths history) are

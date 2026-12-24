@@ -57,8 +57,12 @@ final class ListFlowTests: XCTestCase {
         openPanel()
 
         // Swipe right part way: Star and Lists. The picker makes the list and puts the item in it.
-        let row = app.buttons.matching(identifier: "panel-row").firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        // An item: a starred list is a row too, with no Lists of its own.
+        let rows = app.buttons.matching(identifier: "panel-row")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        let lists = headers().allElementsBoundByIndex.map(\.label)
+        let row = try XCTUnwrap(
+            rows.allElementsBoundByIndex.first { row in !lists.contains { $0.hasPrefix(row.label) } })
         let itemTitle = row.label
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).press(
             forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),

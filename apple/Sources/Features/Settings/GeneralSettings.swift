@@ -34,6 +34,9 @@ public struct GeneralSettings: View {
                 SettingsRow("Sounds", hint: "Soft taps for starring and reviewing") {
                     KitSwitch(isOn: setting(\.sounds))
                 }
+                SettingsRow("Show stickies", hint: "The latest one, under each item's title") {
+                    KitSwitch(isOn: setting(\.showStickies))
+                }
             }
         }
         .padding(20)

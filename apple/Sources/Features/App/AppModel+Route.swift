@@ -10,10 +10,12 @@ extension AppModel {
         case "review": startDebugReview(revealed: route.argument == "revealed")
         case "deck": destination = .deck
         case "items": destination = .items
+        case "list-drag": if route.argument == "page" { destination = .items }
         case "capture": isCapturing = true
         case "new-menu":
             isPanelOpen = true
         case "new-note": createNote()
+        case "new-list": newList()
         case "edit-link":
             if let target = route.argument {
                 editLink(target)

@@ -64,8 +64,8 @@ public final class ReviewModel {
         switch queue.scope {
         case .due: "Reviewing due cards"
         case .new: "Reviewing new cards"
-        case .item(let itemId):
-            "Reviewing \(library.item(itemId)?.displayTitle ?? "an item")"
+        case .item(let id), .list(let id, _):
+            "Reviewing \(library.item(id)?.displayTitle ?? "an item")"
         }
     }
 

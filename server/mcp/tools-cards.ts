@@ -2,10 +2,10 @@
 // changing and removing one rewrites its block there (lib/card-parse writes
 // it) and the notes sync updates the row: agents never write card syntax.
 // Cards without an item have no block and change on the row directly.
-import { and, asc, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 
 import { type Tx, withUser } from "@/db";
-import { flashcards, items } from "@/db/schema";
+import { flashcards, items, listItems } from "@/db/schema";
 import { replaceCardInNotes, scanCards } from "@/lib/card-parse";
 import { flashcardItemJoin } from "@/lib/db-helpers.server";
 import { updateFlashcards } from "@/lib/flashcards.server";
@@ -51,6 +51,13 @@ const cardColumns = {
   state: flashcards.state,
   due: flashcards.due,
 };
+
+// A list's cards: its own notes' and those of the items in it.
+const inThisList = (userId: string, listId: string): SQL | undefined =>
+  or(
+    eq(flashcards.itemId, listId),
+    sql`exists (select 1 from ${listItems} where ${listItems.itemId} = ${flashcards.itemId} and ${listItems.listId} = ${listId} and ${listItems.userId} = ${userId})`,
+  );
 
 const findCards = (tx: Tx, userId: string, ids: string[]) =>
   tx
@@ -281,11 +288,12 @@ export const CARD_TOOLS: Record<string, McpTool> = {
 
   get_review_queue: defineTool({
     description:
-      "What's up for review: due and new counts, and the next cards in the order the apps deal them (mode 'due', the default, or 'new'; limit default 10). Quiz the user with a card's front, then record their answer with rate_flashcard.",
+      "What's up for review: due and new counts, and the next cards in the order the apps deal them (mode 'due', the default, or 'new'; limit default 10). With list_id, only the cards of that list and the items in it. Quiz the user with a card's front, then record their answer with rate_flashcard.",
     inputSchema: {
       type: "object",
       properties: {
         mode: { type: "string", enum: ["due", "new"] },
+        list_id: { type: "string", description: "Only cards in this list." },
         limit: { type: "number", description: "1 to 50." },
       },
     },
@@ -296,7 +304,14 @@ export const CARD_TOOLS: Record<string, McpTool> = {
           .select({ ...cardColumns, itemTitle: items.title })
           .from(flashcards)
           .leftJoin(items, flashcardItemJoin(userId))
-          .where(eq(flashcards.userId, userId)),
+          .where(
+            and(
+              eq(flashcards.userId, userId),
+              parsed.list_id === undefined
+                ? undefined
+                : inThisList(userId, parsed.list_id),
+            ),
+          ),
         hidden: await tx
           .select({ id: items.id })
           .from(items)

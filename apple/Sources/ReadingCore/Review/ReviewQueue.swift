@@ -10,6 +10,9 @@ public struct ReviewQueue: Equatable, Sendable {
         case new
         /// One item's cards: its due cards, or all of them when cramming.
         case item(String)
+        /// The cards in a list: its own note's and those of the `items` in it. Only the due
+        /// ones, as `due` deals them, or all of them when cramming.
+        case list(String, items: Set<String>)
     }
 
     public let scope: Scope
@@ -32,6 +35,14 @@ public struct ReviewQueue: Equatable, Sendable {
             let itemCards = cards.filter { $0.itemId == itemId }
             let wanted = cram ? itemCards : itemCards.filter { Self.isDue($0, now: now) }
             self.cards = wanted.sorted { $0.due < $1.due }
+        case .list(let listId, let itemIds):
+            let listed = cards.filter { card in
+                card.itemId.map { $0 == listId || itemIds.contains($0) } ?? false
+            }
+            self.cards =
+                cram
+                ? Self.interleaveByItem(listed)
+                : Self.standing(listed, items: items, now: now) { Self.isDue($0, now: now) }
         }
     }
 

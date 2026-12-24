@@ -207,8 +207,14 @@ struct ItemView: View {
 
     private func header(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.isPhone ? 10 : 12) {
-                if item.isList { ListColorButton(model: model, list: item) }
+            HStack(alignment: .top, spacing: Theme.isPhone ? 10 : 12) {
+                if item.isList {
+                    // Set on a line of its own: an empty field on the iPhone has its baseline at its top.
+                    ZStack(alignment: Alignment(horizontal: .center, vertical: .firstTextBaseline)) {
+                        Text(verbatim: " ").textStyle(Theme.isPhone ? .heading : .display, .semibold).hidden()
+                        ListColorButton(model: model, list: item)
+                    }
+                }
                 EditableText(
                     text: $title, placeholder: item.isList ? "List name" : item.domain ?? "Untitled", multiline: true,
                     autofocus: focusesTitle,

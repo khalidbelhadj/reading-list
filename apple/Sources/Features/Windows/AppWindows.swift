@@ -51,7 +51,9 @@
         }
 
         /// A page was dropped where nothing took it: it opens there, in whichever Space is showing.
-        func drop(_ page: WindowPage.Content) {
+        /// False when it stays where it was.
+        @discardableResult
+        func drop(_ page: WindowPage.Content) -> Bool {
             let point = NSEvent.mouseLocation
             // Still pressed: the drag was called off with Escape. Over one of our own windows: put back.
             guard NSEvent.pressedMouseButtons & 1 == 0,
@@ -59,10 +61,11 @@
                     guard let window = entry.window else { return false }
                     return window.isVisible && window.isOnActiveSpace && window.frame.contains(point)
                 })
-            else { return }
-            if page == .dueReview, showDueReview(besides: nil) { return }
+            else { return false }
+            if page == .dueReview, showDueReview(besides: nil) { return true }
             dropPoint = point
             open(page)
+            return true
         }
 
         /// The title bar ends up under the pointer, the whole window on the screen.

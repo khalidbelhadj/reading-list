@@ -15,9 +15,7 @@ struct ListPageHeader: View {
             if list.starred || showsCards {
                 HStack(spacing: 8) {
                     if showsCards {
-                        CardsChip(count: model.cardCount(for: list.id)) {
-                            model.startReview(scope: .item(list.id), cram: true)
-                        }
+                        CardsChip(count: model.cardCount(shownFor: list)) { model.reviewCards(of: list) }
                     }
                     if list.starred { StatusChip(icon: .starFilled, label: "Starred", tint: Theme.starred) }
                 }
@@ -27,7 +25,7 @@ struct ListPageHeader: View {
     }
 
     /// A review of just these would end the one this was opened from.
-    private var showsCards: Bool { !model.isInReviewNotes && model.cardCount(for: list.id) > 0 }
+    private var showsCards: Bool { !model.isInReviewNotes && model.cardCount(shownFor: list) > 0 }
 
     private var items: some View {
         let shown = model.itemsShown(inList: list.id)

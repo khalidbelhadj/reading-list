@@ -10,11 +10,20 @@ struct ListMenuContent: View {
     let onDelete: () -> Void
 
     var body: some View {
-        if model.cardCount(for: list.id) > 0 {
+        // Not in a review's notes: a review of just these would end that one.
+        if model.cardCount(shownFor: list) > 0, !model.isInReviewNotes {
+            let due = model.dueCount(inList: list.id)
+            if due > 0 {
+                Button {
+                    model.reviewDueCards(inList: list.id)
+                } label: {
+                    MenuLabel(due == 1 ? "Review 1 due card" : "Review \(due) due cards", .cards)
+                }
+            }
             Button {
-                model.startReview(scope: .item(list.id), cram: true)
+                model.reviewCards(of: list)
             } label: {
-                MenuLabel("Review cards", .cards)
+                MenuLabel("Review all cards", due > 0 ? .cardsFilled : .cards)
             }
         }
         Button {

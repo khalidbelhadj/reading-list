@@ -60,7 +60,7 @@ flashcards use the tools above and below with the list's id.
 | `add_flashcards` | Add cards `{ front, back }` to an item; writes the card blocks at the end of its notes; returns their ids. |
 | `update_flashcard` | Change a card's front or back; rewrites its block, keeping its schedule. |
 | `delete_flashcards` | Remove cards; removes their blocks (a card with no item, or no block, loses its row directly). |
-| `get_review_queue` | Due and new counts, and the next cards (`mode` due or new, `limit`) in the order the apps deal them. |
+| `get_review_queue` | Due and new counts, and the next cards (`mode` due or new, `limit`) in the order the apps deal them. With `list_id`, only the cards of that list and the items in it. |
 | `rate_flashcard` | Record a rating (again, hard, good, easy) for a card, moving its schedule, so Claude can quiz you in chat. |
 
 ### Guidance for agents

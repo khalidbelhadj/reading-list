@@ -109,12 +109,12 @@ public enum AppCommands {
             id: "review", title: "Start review", shortcut: .init("r"), group: .review, icon: .cards,
             isAvailable: ready, run: { $0.startReview(scope: .due) }),
         Command(
-            id: "review-item", title: "Review this item's cards",
+            id: "review-item", title: "Review this item's or list's cards",
             shortcut: .init("r", [.command, .shift]), group: .review, icon: .cards,
             isAvailable: { model in
-                !model.isInReviewNotes && (model.currentItem.map { model.cardCount(for: $0.id) > 0 } ?? false)
+                !model.isInReviewNotes && (model.currentItem.map { model.cardCount(shownFor: $0) > 0 } ?? false)
             },
-            run: { model in model.currentItem.map { model.startReview(scope: .item($0.id), cram: true) } }),
+            run: { model in model.currentItem.map { model.reviewCards(of: $0) } }),
         Command(
             id: "review-notes", title: "Show the card in its notes, or go back", shortcut: .init("o"),
             group: .review, icon: .fileText, isAvailable: { inReview($0) && !Theme.isPhone },

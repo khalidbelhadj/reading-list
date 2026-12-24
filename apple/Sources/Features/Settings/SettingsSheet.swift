@@ -36,6 +36,12 @@
                                 get: { model.library?.settings.sounds ?? true },
                                 set: { value in model.library?.updateSettings { $0.sounds = value } }))
                     }
+                    SettingsRow("Show stickies") {
+                        KitSwitch(
+                            isOn: Binding(
+                                get: { model.library?.settings.showStickies ?? true },
+                                set: { value in model.library?.updateSettings { $0.showStickies = value } }))
+                    }
                 }
                 SettingsSection("Account", footer: model.accountEmail) {
                     SettingsRow("Sign out") {

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// A list's header over its items, in the sidebar, the iPhone's panel and
 /// All items: opens the list, folds the group, has the list's menu, and on
-/// the Mac is what a drag picks up and drops on.
+/// the Mac is what an item is dropped on.
 struct ListGroupHeader: View {
     let model: AppModel
     let list: Item
@@ -33,7 +33,6 @@ struct ListGroupHeader: View {
                 #endif
             }
         }
-        .dragsToWindow(.item(list.id), title: list.displayTitle, model: model)
         #if os(macOS)
             .listDrop(model: model, listId: list.id, drop: $drop)
             .background(isConfirmingDelete ? Theme.destructive.opacity(0.12) : .clear, in: Theme.controlShape)

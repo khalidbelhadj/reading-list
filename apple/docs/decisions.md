@@ -648,3 +648,42 @@ menu (`NSHostingMenu`) and pops it up where `MenuPlacement` says: under the butt
 over it when only that fits, slid in from the side. **Cost:** it opens on the
 click's release, so press, drag and let go no longer chooses. The iPhone keeps
 `Menu`.
+
+## A list is dragged by us, not the system (December 2026)
+
+A system drag carries a picture and leaves the row where it was, so reordering was a
+line between headers. `ListDrag` follows a `DragGesture` instead: the group is
+drawn again over the sidebar or All items on glass (`LiftedList`), and its own place in the list is
+an empty gap that moves.
+
+- **The gap is computed, not measured** (`ListReorder`). While the groups slide, their
+  frames say where they are, not where they will be, and the drag would flip back and forth.
+  A group's height must not depend on its place, so the room above the first is separate.
+- **The lifted group is outside the page's `.animation(_:value:)`s**, which would take
+  over how it settles when the new order is saved.
+- **The tilt is in the glass's shape** (`TiltedPane`). Glass turned with `rotationEffect` grows
+  to its bounding box, so the pane swelled as it swung.
+- **In All items a list is one child of the lazy stack**, header and rows together, or there
+  is no one view to lift. The rows of a list on screen are all built; dates stay loose rows.
+- **`ScrollPosition.scrollTo(y:)` counts from the content's top**, `contentOffset` from under
+  the title bar. Mixing them up left All items still when a list was held at its end.
+
+On the iPhone (`PhoneListDrag`) the header has a menu on a hold, and the rows are loose
+cells of a `List`, for their swipes. So:
+
+- **Not the system's drag there either.** It hands over from the menu only when the finger
+  moves away from it; towards it, the finger chooses, and Delete list is the nearest. A list low
+  on the screen has its menu above it, so it could not be dragged up.
+- **Opening the menu takes the touch away** from every recognizer and offers it again, as a
+  new one, on the menu's cover of the window. Two recognizers on the window share the job:
+  `press` has the touch until then, `handover` takes the new one, only while `press` still holds.
+  A long press recognizer, or SwiftUI's wrapper for one, never began: the menu's or the button's won.
+- **A group's height is added up from its rows** (`ListDragRows`), as no view holds them.
+- **A modifier that measures a row goes before `listRowInsets`.** After it, the list lost
+  the insets and gave the rows its own.
+
+## Reviewing a list (December 2026)
+
+`ReviewQueue.Scope.list` holds the list and who was in it when the run started. Due cards
+skip items hidden from review, as Flashcards does; all cards include them, so the run is
+as long as the count beside the list says.

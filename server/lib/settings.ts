@@ -19,6 +19,8 @@ const settingsFields = {
   sidebarSortBy: sortBy,
   sidebarShowRead: z.boolean().catch(false),
   sounds: z.boolean().catch(true),
+  // An item's sticky under its title in the lists.
+  showStickies: z.boolean().catch(true),
 };
 
 // Loose: keys the apps don't know yet (or no longer use, such as Mental
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sidebarSortBy: "created-desc",
   sidebarShowRead: false,
   sounds: true,
+  showStickies: true,
 };
 
 // Let zod own the whole decision: every field already `.catch`es to its

@@ -52,9 +52,14 @@ Modelled on the Claude iPhone app.
 - With Group by set to List, the panel or All items shows each list as a header
   with its dot, count and chevron, its items indented under it. The name opens the
   list's page, the chevron folds it, a long press has colour, order and delete.
+- **Hold and move** lifts the list, its items with it, onto a pane of glass that swings from
+  the finger, as on the Mac; the others make room, and the page scrolls near its ends. The
+  menu a hold opens closes as the finger moves on.
+- **Swiping a list's header** right stars it, left deletes it (it asks first).
 - The picker is a sheet: tap to tick, or type a new name and tap "New list". It
   also opens from the chip under the title of an item that is in one.
-- **Reorder lists** (a list's menu, or Group and sort) is a sheet of drag handles.
+- **Reorder lists** (a list's menu, or Group and sort) is a sheet of drag handles,
+  the way to do it with VoiceOver.
 - Deleting a list asks first, and says its items stay.
 
 ### The item view
@@ -216,12 +221,16 @@ you:
 - **Lists.** With its Group by set to List, the sidebar or All items shows lists
   in the user's order, their items indented on a guide that curves into each row,
   then No list. A list's name opens its page; the chevron folds it. Every group
-  folds, dates too. Drag a header onto another to move a list (a line shows where it lands),
-  or a row onto a list to add it; it stays in the lists it was in. Let go outside
+  folds, dates too. Drag a row onto a list to add it; it stays in the lists it was in. Dragging
+  a header lifts the whole group onto a pane of glass that swings from the
+  pointer, and the others make room; held at an end, the list scrolls. A starred list's
+  row in Starred goes onto a header instead (a line shows where it lands). Let go outside
   the window, either opens in a window of its own, like any row. ⌘⇧A opens the
   picker: type to filter, Return ticks, an unknown name offers to make the list.
 - A list's page: title, its items, then its own note and cards. The dot before the
   title is its colour; clicking it shows the presets.
+- A list is reviewed as one: Review on its page, or ⌘⇧R, goes through every card its
+  header counts and leaves the schedule alone. Its menu also has the due ones, which count.
 - A list's header counts its flashcards (its note's and its items') and its items. A
   starred list also sits at the top of Starred, whatever the grouping.
 - An item in no list says nothing about lists under its title; the item menu, a drag
@@ -320,7 +329,8 @@ are left out; inside code the menu never opens.
 `/sticky` adds a short note that also shows under the item in the lists; the
 last one in the notes is the one shown. Return leaves it. Backspace at its
 start turns it into a paragraph, or removes it when it is empty. Leaving the
-last one empty clears the row.
+last one empty clears the row. "Show stickies" in Settings hides them there; the
+notes always show them.
 
 ### Math in the notes (both)
 
