@@ -42,6 +42,7 @@ public final class AppModel {
         didSet {
             guard oldValue != destination else { return }
             discardUntouchedNote(leaving: oldValue)
+            deleteRequest = nil
             if appliedRoute, startPage == nil { LastDestination.save(destination) }
         }
     }
@@ -355,6 +356,12 @@ public final class AppModel {
         #endif
         #if DEBUG
             case "flow": runDebugFlow()
+            case "delete":
+                Task {
+                    // The item's page comes first, as it does for a person.
+                    try? await Task.sleep(for: .milliseconds(600))
+                    deleteRequest = currentItem?.id
+                }
         #endif
         default: break
         }

@@ -553,3 +553,16 @@ stay where they were written. **Cost:** the lists parse notes to draw a row, so
   fence.
 - A search snippet takes the sticky's place in a row: it says why the row is
   there.
+
+## The Mac's confirmation popover is drawn in the window
+
+`confirmPopover` (`ConfirmAnchor`, `ConfirmOverlay`) is not a system popover.
+`NSPopover` centres itself on its control and only moves for the screen's edge,
+so from the buttons at the end of the title bar it hung out of the window. Ours
+stays inside and moves its arrow instead.
+
+- The overlay goes in the window's frame view, above the content view: the
+  title bar is drawn over the content, and has to dim too.
+- It never takes the focus. A key monitor answers Return and Escape, so the
+  review still has its keys after a Cancel.
+- The iPhone keeps the system alert.

@@ -45,14 +45,16 @@ public struct RootView<Shell: View>: View {
             #if os(iOS)
                 .sheet(isPresented: $model.isCapturing) { CaptureSheet(model: model) }
                 .sheet(isPresented: $model.isShowingSettings) { SettingsSheet(model: model) }
+                // The Mac asks from the item menu's button (`ItemMenu`).
+                .confirmDestructive(
+                    "Delete this item?",
+                    message: "Its notes and flashcards go with it. You can undo for a few seconds.",
+                    isPresented: Binding(
+                        get: { model.deleteRequest != nil }, set: { if !$0 { model.deleteRequest = nil } })
+                ) {
+                    if let id = model.deleteRequest { model.delete(id) }
+                }
             #endif
-            .confirmDestructive(
-                "Delete this item?", message: "Its notes and flashcards go with it. You can undo for a few seconds.",
-                isPresented: Binding(
-                    get: { model.deleteRequest != nil }, set: { if !$0 { model.deleteRequest = nil } })
-            ) {
-                if let id = model.deleteRequest { model.delete(id) }
-            }
     }
 
     /// In one window, the one in use.

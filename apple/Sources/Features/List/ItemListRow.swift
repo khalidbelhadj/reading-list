@@ -31,10 +31,29 @@ struct ItemListRow: View {
 extension View {
     /// The context menu with the long-press preview, on rows.
     func itemContextMenu(model: AppModel, item: Item) -> some View {
-        contextMenu {
-            ItemMenuContent(model: model, item: item, confirmsDelete: false)
-        } preview: {
-            ItemPreview(item: item, cardCount: model.cardCount(for: item.id))
-        }
+        modifier(ItemContextMenu(model: model, item: item))
+    }
+}
+
+private struct ItemContextMenu: ViewModifier {
+    let model: AppModel
+    let item: Item
+    /// The row's own: an item can be listed twice, and only the row that was clicked asks.
+    @State private var isConfirmingDelete = false
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                ItemMenuContent(model: model, item: item) {
+                    if Theme.isPhone { model.delete(item.id) } else { isConfirmingDelete = true }
+                }
+            } preview: {
+                ItemPreview(item: item, cardCount: model.cardCount(for: item.id))
+            }
+            #if os(macOS)
+                // The row in question, which is often not the selected one.
+                .background(isConfirmingDelete ? Theme.destructive.opacity(0.12) : .clear, in: Theme.controlShape)
+                .confirmsDelete(of: item, model: model, isPresented: $isConfirmingDelete, arrowEdge: .trailing)
+            #endif
     }
 }

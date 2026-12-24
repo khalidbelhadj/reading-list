@@ -29,6 +29,8 @@ public final class ReviewModel {
     public let totalCount: Int
     /// The iPhone's sheet over the card.
     public var showsNotesSheet = false
+    /// The Mac's "End this review?" is showing.
+    var isConfirmingEnd = false
     /// The Mac: the notes the card comes from, open around it.
     private(set) var notes: CardNotes?
     /// A card's schedule was changed by a rating here.
