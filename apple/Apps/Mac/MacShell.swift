@@ -3,7 +3,7 @@ import Features
 import SwiftUI
 
 /// The Mac window: the sidebar and the main area, and the command palette
-/// floating over both. The sidebar's toggle, back, forward and search sit in
+/// floating over both. The sidebar's toggle, back and forward sit in
 /// the title bar, and stay there when the sidebar closes.
 struct MacShell: View {
     @Bindable var model: AppModel
@@ -35,13 +35,6 @@ struct MacShell: View {
                         forwardButton
                     }
                     .sharedBackgroundVisibility(.hidden)
-                    ToolbarSpacer(.flexible)
-                    ToolbarItem {
-                        barButton(.search, "Search notes and cards", enabled: true) {
-                            model.palette = PaletteRequest(mode: .search)
-                        }
-                    }
-                    .sharedBackgroundVisibility(.hidden)
                 }
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width
@@ -56,7 +49,7 @@ struct MacShell: View {
         } detail: {
             DetailView(model: model)
                 // The system's title bar: plain at rest, glass with a dividing line once content scrolls under it.
-                // The sidebar's toggle, back, forward and search stay in the bar when it closes,
+                // The sidebar's toggle, back and forward stay in the bar when it closes,
                 // so the page adds none of its own.
                 .toolbar {
                     // Holds the menu at the far edge in a window that opened without its sidebar.

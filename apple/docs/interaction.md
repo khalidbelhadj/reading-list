@@ -47,7 +47,9 @@ Modelled on the Claude iPhone app.
 
 ### Lists on the iPhone
 
-- With Group by set to List, the panel and All items show each list as a header
+- The panel's Group by, Sort by and Show read items are in its settings menu; All
+  items has its own, beside its search.
+- With Group by set to List, the panel or All items shows each list as a header
   with its dot, count and chevron, its items indented under it. The name opens the
   list's page, the chevron folds it, a long press has colour, order and delete.
 - The picker is a sheet: tap to tick, or type a new name and tap "New list". It
@@ -198,19 +200,22 @@ you:
 
 - A sidebar: New item, All items and Flashcards pinned at the top on the
   sidebar itself, then Starred and the date groups in a list that fades out
-  under them. Rows are one line (favicon and title, no domain) with a
+  under them. A glass bar floats over the list's end: a search field that
+  filters the list in place (same sections, folded ones included, only the
+  rows that match), and Group and sort beside it, as on the iPhone's All items.
+  With the sidebar hidden there is no search button; ⌘F brings both back. Rows are one line (favicon and title, no domain) with a
   context menu; no swipes (the list is a lazy stack, not a List, which drew
   a blue ring on right-click). The selection highlight slides from row to
   row; rows close up over a deleted item; a star pops in; counts roll.
   Hovering an item row swaps its trailing marks for Star and Mark read (or
   unread), so neither needs the menu; the title fades out before them.
-- All items: every item with its preview, grouped as the sidebar is; title,
+- All items: every item with its preview, grouped and sorted its own way, whatever the sidebar does; title,
   view menu and search in the title bar. Flashcards: title, due and total
   counts, card search, a Due / All switch and Review in the title bar; cards
   grouped by item, each its question and answer on a quiet fill, each group
   with its own Review. Search looks through every card (question, answer,
   item title); on iPhone it sits in the bottom bar.
-- **Lists.** With Group by set to List, both the sidebar and All items show lists
+- **Lists.** With its Group by set to List, the sidebar or All items shows lists
   in the user's order, their items indented on a guide that curves into each row,
   then No list. A list's name opens its page; the chevron folds it. Every group
   folds, dates too. Drag a header onto another to move a list (a line shows where it lands),
@@ -283,7 +288,8 @@ does).
 - **Sidebar.** Has the keyboard when the window opens. Moving opens the
   row at once, as the Finder's sidebar does, so ↓ ↓ ↓ reads down the list.
   Return goes into the page: the notes for an item, the list for All items
-  and Flashcards. `/` filters the sidebar.
+  and Flashcards. `/` goes to the search under it; Escape there clears it and
+  goes back to the list.
 - **Grouped by list.** ← folds the list the current row is in and lands on its
   header; → on the header unfolds it.
 - **All items and Flashcards.** The row the keyboard is on gets the
@@ -366,8 +372,7 @@ The centre of the Mac app, modelled on VS Code's.
 | `/` prefix, or ⌘⇧F | Search notes and cards | Full-text matches in notes and cards, with a snippet; opens the item at the match |
 
 Typing switches mode by prefix, which becomes a blue chip in the field;
-Backspace in an empty field removes the chip. The search button in the
-title bar opens the palette in search mode. Arrow keys or ⌃N and ⌃P move (the
+Backspace in an empty field removes the chip. Arrow keys or ⌃N and ⌃P move (the
 highlight slides), Return runs, ⌘Return opens an item's link, Escape closes. Matched characters are highlighted. The
 palette opens instantly: everything it searches is local. It drops in with
 a short scale and fade. Menus (the menu bar, context menus, the item menu)
@@ -378,8 +383,8 @@ are system menus and animate the way macOS draws them.
 A Settings window (⌘,) laid out like System Settings: a sidebar of sections,
 the chosen section beside it, one surface from the title down:
 
-- **General:** appearance, transparency, sounds, list options (show read,
-  grouping, sort). The transparency slider sits where the system's setting is
+- **General:** appearance, transparency, sounds. How a list is grouped and
+  sorted is set beside that list, not here. The transparency slider sits where the system's setting is
   until it is moved; Match system then appears beside it to undo that.
 - **Shortcuts:** every command and its shortcut, grouped, searchable by name
   or by keys. Click a shortcut and type a new one (it needs ⌘, ⌥ or ⌃);

@@ -106,7 +106,11 @@
             if textView.frame.width != width {
                 textView.setFrameSize(NSSize(width: width, height: textView.frame.height))
             }
-            let textHeight = max(measuredTextHeight(), clip.bounds.height - headerHeight)
+            // The title bar covers the top of the clip view (its inset): counting that as visible
+            // made an empty note a bar's height too tall, so it scrolled.
+            let insets = clip.contentInsets
+            let visibleHeight = clip.bounds.height - insets.top - insets.bottom
+            let textHeight = max(measuredTextHeight(), visibleHeight - headerHeight)
             if textView.frame.height != textHeight {
                 textView.setFrameSize(NSSize(width: width, height: textHeight))
             }
@@ -116,6 +120,8 @@
                 if animated, hasOpened { glide(from: rise) }
             }
             let size = NSSize(width: width, height: headerHeight + textView.frame.height)
+            // A page that fits stays put, without even a bounce.
+            enclosingScrollView?.verticalScrollElasticity = size.height > visibleHeight ? .allowed : .none
             if frame.size != size {
                 setFrameSize(size)
                 onLayout?()

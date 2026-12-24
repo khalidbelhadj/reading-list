@@ -115,11 +115,11 @@ struct ListsOnScreenTests {
     }
 
     @Test func groupingByListShowsAnItemInEachAndEmptyListsToo() {
-        library.updateSettings { $0.groupBy = .list }
+        library.updateSettings { $0.page.groupBy = .list }
         model.toggle(item, inList: ids[0])
         model.toggle(item, inList: ids[1])
         let loose = library.createItem(url: "https://b.example", title: "B")
-        let groups = model.groups(of: library.items, everything: "Items")
+        let groups = model.groups(of: library.items, in: .page, everything: "Items")
         #expect(groups.map(\.title) == ["One", "Two", "Three", "No list"])
         #expect(groups.map { $0.items.map(\.id) } == [[item], [item], [], [loose]])
         #expect(Set(groups.flatMap { group in group.items.map(group.rowId) }).count == 3)
@@ -136,11 +136,38 @@ struct ListsOnScreenTests {
     @Test func starredListsComeBeforeStarredItems() {
         model.toggleStar(item)
         model.toggleStar(ids[2])
-        #expect(model.starredItems.map(\.id) == [ids[2], item])
-        #expect(model.recentItems.map(\.id) == [item])
+        #expect(model.starredItems(in: .sidebar).map(\.id) == [ids[2], item])
+        #expect(model.recentItems(in: .sidebar).map(\.id) == [item])
+    }
+
+    @Test func theSidebarAndAllItemsAreShownTheirOwnWay() {
+        library.setRead(item, true)
+        library.updateSettings {
+            $0.sidebar.showRead = true
+            $0.sidebar.groupBy = .none
+        }
+        #expect(model.recentItems(in: .sidebar).map(\.id) == [item])
+        #expect(model.recentItems(in: .page).isEmpty)
+        #expect(model.listOptions(in: .page).groupBy == .day)
     }
 
     #if os(macOS)
+        @Test func searchingTheSidebarKeepsOnlyItsMatchingRows() {
+            library.updateSettings { $0.sidebar.groupBy = .list }
+            library.createItem(url: "https://b.example", title: "Quantum computing")
+            model.toggle(item, inList: ids[0])
+            model.expanded("no-list", in: .sidebar).wrappedValue = false
+            let found = SidebarContent(model: model, unabridged: [], query: "quantum")
+            #expect(found.groups.map(\.id) == ["no-list"])
+            // Folded, but a search looks inside; the pages are not matches.
+            #expect(found.entries.count == 1)
+            // A list's own name finds it.
+            let byName = SidebarContent(model: model, unabridged: [], query: "Three")
+            #expect(byName.groups.map(\.id) == ["list-\(ids[2])"])
+            #expect(SidebarContent(model: model, unabridged: [], query: "zzz").isEmpty)
+            model.expanded("no-list", in: .sidebar).wrappedValue = true
+        }
+
         @Test func hoveringSaysWhatADropWouldDo() {
             model.rowDragged(.item(item), .initial)
             #expect(model.dropPreview(onList: ids[0], fraction: 0.9) == .add)

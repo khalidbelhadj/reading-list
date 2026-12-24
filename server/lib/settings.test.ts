@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DEFAULT_SETTINGS, parseSettings } from "@/lib/settings";
+import {
+  DEFAULT_SETTINGS,
+  parseSettings,
+  settingsPatchSchema,
+} from "@/lib/settings";
 
 describe("parseSettings", () => {
   test("reads a plain object", () => {
@@ -10,6 +14,15 @@ describe("parseSettings", () => {
   test("keeps keys the apps don't know", () => {
     const settings = parseSettings({ showRead: true, mathsRuns: [1, 2] });
     expect(settings.mathsRuns).toEqual([1, 2]);
+  });
+
+  test("the sidebar's list options are its own", () => {
+    const settings = parseSettings({ groupBy: "list", showRead: true });
+    expect(settings.sidebarGroupBy).toBe("day");
+    expect(settings.sidebarShowRead).toBe(false);
+    expect(settingsPatchSchema.parse({ sidebarGroupBy: "list" })).toEqual({
+      sidebarGroupBy: "list",
+    });
   });
 
   test("falls back to defaults for junk", () => {

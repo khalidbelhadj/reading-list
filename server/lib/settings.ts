@@ -3,14 +3,21 @@ import { z } from "zod";
 // Stored values keep their historical names (`density: "cozy"` is what the
 // UI calls "preview") so existing rows parse without migration; unknown or
 // removed values fall back via `.catch`.
+const groupBy = z.enum(["none", "day", "list"]).catch("day");
+const sortBy = z
+  .enum(["created-desc", "created-asc", "updated-desc", "updated-asc"])
+  .catch("created-desc");
+
 const settingsFields = {
   theme: z.enum(["system", "light", "dark"]).catch("system"),
   density: z.enum(["compact", "cozy"]).catch("cozy"),
-  groupBy: z.enum(["none", "day", "list"]).catch("day"),
-  sortBy: z
-    .enum(["created-desc", "created-asc", "updated-desc", "updated-asc"])
-    .catch("created-desc"),
+  // How All items is shown; the sidebar has its own three.
+  groupBy,
+  sortBy,
   showRead: z.boolean().catch(false),
+  sidebarGroupBy: groupBy,
+  sidebarSortBy: sortBy,
+  sidebarShowRead: z.boolean().catch(false),
   sounds: z.boolean().catch(true),
 };
 
@@ -26,6 +33,9 @@ export const DEFAULT_SETTINGS: Settings = {
   groupBy: "day",
   sortBy: "created-desc",
   showRead: false,
+  sidebarGroupBy: "day",
+  sidebarSortBy: "created-desc",
+  sidebarShowRead: false,
   sounds: true,
 };
 

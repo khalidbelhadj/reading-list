@@ -70,10 +70,10 @@ struct ListPageHeader: View {
 }
 
 extension AppModel {
-    /// A list's items as every other list shows them: sorted, read ones only when the settings say so.
+    /// A list's items as All items shows them: sorted its way, read ones only when it shows them.
     func itemsShown(inList listId: String) -> [Item] {
         let members = library?.listMembers[listId] ?? []
-        return recentItems.filter { members.contains($0.id) }
+        return recentItems(in: .page).filter { members.contains($0.id) }
     }
 }
 

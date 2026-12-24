@@ -19,19 +19,30 @@ struct ItemGroup: Identifiable {
     func rowId(_ item: Item) -> String { list == nil ? item.id : "\(id)/\(item.id)" }
 }
 
-/// Which screen's groups: each folds its own.
-enum GroupPlace: String { case sidebar, page }
+/// Where items are listed: the sidebar (the panel on iPhone) or a page. Each
+/// groups, sorts and folds its own way.
+enum ListPlace: String {
+    case sidebar, page
+
+    var settings: WritableKeyPath<ReadingCore.Settings, ReadingCore.Settings.ListOptions> {
+        switch self {
+        case .sidebar: \.sidebar
+        case .page: \.page
+        }
+    }
+}
 
 extension AppModel {
-    /// `items` under the headers the settings ask for. `everything` titles the
+    /// `items` under the headers the place's options ask for. `everything` titles the
     /// one group there is without any.
-    func groups(of items: [Item], everything: String) -> [ItemGroup] {
+    func groups(of items: [Item], in place: ListPlace, everything: String) -> [ItemGroup] {
         guard let library else { return [] }
-        switch library.settings.groupBy {
+        let options = listOptions(in: place)
+        switch options.groupBy {
         case .none:
             return [ItemGroup(id: "everything", title: everything, kind: .everything, items: items)]
         case .day:
-            return DateGroup.sections(of: items, key: library.settings.sortBy.key, now: Date()).map {
+            return DateGroup.sections(of: items, key: options.sortBy.key, now: Date()).map {
                 ItemGroup(id: "date-\($0.group.key)", title: $0.group.label, kind: .date, items: $0.items)
             }
         case .list:
@@ -44,9 +55,9 @@ extension AppModel {
         }
     }
 
-    func isExpanded(_ group: String, in place: GroupPlace) -> Bool { !lists.isFolded("\(place.rawValue).\(group)") }
+    func isExpanded(_ group: String, in place: ListPlace) -> Bool { !lists.isFolded("\(place.rawValue).\(group)") }
 
-    func expanded(_ group: String, in place: GroupPlace) -> Binding<Bool> {
+    func expanded(_ group: String, in place: ListPlace) -> Binding<Bool> {
         Binding(
             get: { self.isExpanded(group, in: place) },
             set: { self.lists.fold("\(place.rawValue).\(group)", !$0) })

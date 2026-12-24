@@ -62,8 +62,8 @@
 
         @ViewBuilder
         private var browseRows: some View {
-            let starred = model.starredItems
-            let recent = model.recentItems
+            let starred = model.starredItems(in: .sidebar)
+            let recent = model.recentItems(in: .sidebar)
             let shown = Array(recent.prefix(Self.recentLimit))
             // Sections: a starred item is listed twice, and a list keeps row identities
             // apart only across sections. In one, a newly starred row was left drawn
@@ -81,8 +81,8 @@
                     }
                 }
             }
-            if model.library?.settings.groupBy == .list {
-                ForEach(model.groups(of: recent, everything: "Recent")) { listSection($0) }
+            if model.listOptions(in: .sidebar).groupBy == .list {
+                ForEach(model.groups(of: recent, in: .sidebar, everything: "Recent")) { listSection($0) }
             } else {
                 recentSection(recent, shown: shown)
             }
@@ -207,7 +207,7 @@
                 set: { value in model.library?.updateSettings { $0[keyPath: keyPath] = value } })
         }
 
-        /// Settings as a drop-down from the gear: theme, sounds, read items, sign out.
+        /// Settings as a drop-down from the gear: theme, sounds, how the panel's list is shown, sign out.
         private var settingsMenu: some View {
             Menu {
                 Picker(selection: setting(\.theme)) {
@@ -219,7 +219,8 @@
                 }
                 .pickerStyle(.menu)
                 Toggle(isOn: setting(\.sounds)) { Label("Sounds", systemImage: "speaker.wave.2") }
-                Toggle(isOn: setting(\.showRead)) { Label("Show read items", systemImage: "checkmark.circle") }
+                Divider()
+                ListOptionsItems(model: model, place: .sidebar)
                 Divider()
                 Button(role: .destructive) {
                     model.signOut()

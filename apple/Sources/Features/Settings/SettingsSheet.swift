@@ -36,12 +36,6 @@
                                 get: { model.library?.settings.sounds ?? true },
                                 set: { value in model.library?.updateSettings { $0.sounds = value } }))
                     }
-                    SettingsRow("Show read items") {
-                        KitSwitch(
-                            isOn: Binding(
-                                get: { model.library?.settings.showRead ?? false },
-                                set: { value in model.library?.updateSettings { $0.showRead = value } }))
-                    }
                 }
                 SettingsSection("Account", footer: model.accountEmail) {
                     SettingsRow("Sign out") {

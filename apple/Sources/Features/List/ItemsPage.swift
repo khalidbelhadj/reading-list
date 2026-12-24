@@ -3,7 +3,7 @@ import ReadingCore
 import SwiftUI
 
 /// Every item on one page, to browse freely: a thumbnail per item, grouped
-/// and sorted as the settings say, Starred first as in the sidebar,
+/// and sorted its own way (the sidebar has another), Starred first,
 /// searchable, with grouping, sorting and read items under a view menu (the
 /// toolbar's on the Mac; on iPhone, search and the menu sit in the bottom
 /// bar, under the thumb, and rows swipe as the panel's do). The sidebar keeps
@@ -14,8 +14,6 @@ struct ItemsPage: View {
     /// Mac: the row the keyboard is on, and asks for the search field's focus.
     @State private var cursor: String?
     @State private var searchFocus = 0
-
-    private typealias AppSettings = ReadingCore.Settings
 
     var body: some View {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
@@ -31,7 +29,7 @@ struct ItemsPage: View {
                     } center: {
                         SearchField(text: $query, placeholder: "Search items")
                     } trailing: {
-                        viewMenu
+                        ListOptionsMenu(model: model, place: .page)
                     }
                 }
                 .scrollEdgeEffectStyle(.soft, for: .all)
@@ -39,7 +37,7 @@ struct ItemsPage: View {
                 .navigationTitle("All items")
                 // The app's own field, not the system's, which draws its own blue focus ring.
                 .toolbar {
-                    ToolbarItem(placement: .primaryAction) { viewMenu }
+                    ToolbarItem(placement: .primaryAction) { ListOptionsMenu(model: model, place: .page) }
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarItem(placement: .primaryAction) {
                         SearchField(text: $query, placeholder: "Search items", focusToken: searchFocus)
@@ -79,7 +77,7 @@ struct ItemsPage: View {
             .contentMargins(.bottom, 24, for: .scrollContent)
             // Rows close up over a deleted item, and a starred one slides into Starred.
             .animation(Theme.layoutMotion, value: model.library?.items.map(\.id))
-            .animation(Theme.layoutMotion, value: model.starredItems.map(\.id))
+            .animation(Theme.layoutMotion, value: model.starredItems(in: .page).map(\.id))
             .animation(Theme.layoutMotion, value: model.library?.lists.map(\.id))
             .animation(Theme.layoutMotion, value: model.library?.listMembers)
         #else
@@ -96,6 +94,8 @@ struct ItemsPage: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
             }
+            // A page that fits stays put.
+            .scrollBounceBehavior(.basedOnSize)
         #endif
     }
 
@@ -141,13 +141,16 @@ struct ItemsPage: View {
     /// without the lists nothing matches in.
     private func shown(_ trimmed: String) -> (starred: [Item], groups: [ItemGroup]) {
         guard !trimmed.isEmpty else {
-            return (model.starredItems, model.groups(of: model.recentItems, everything: "All"))
+            return (
+                model.starredItems(in: .page),
+                model.groups(of: model.recentItems(in: .page), in: .page, everything: "All")
+            )
         }
         let matches = Set(model.hits(for: trimmed).map(\.item.id))
-        let items = model.recentItems.filter { matches.contains($0.id) }
+        let items = model.recentItems(in: .page).filter { matches.contains($0.id) }
         return (
-            model.starredItems.filter { matches.contains($0.id) },
-            model.groups(of: items, everything: "All").filter { !$0.items.isEmpty }
+            model.starredItems(in: .page).filter { matches.contains($0.id) },
+            model.groups(of: items, in: .page, everything: "All").filter { !$0.items.isEmpty }
         )
     }
 
@@ -258,74 +261,9 @@ struct ItemsPage: View {
 
     /// When it was saved or last changed, whichever the list is sorted by.
     private func age(of item: Item) -> String {
-        let key = model.library?.settings.sortBy.key ?? .createdAt
+        let key = model.listOptions(in: .page).sortBy.key
         let date = key == .createdAt ? item.createdAt : item.updatedAt
         return date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
-    }
-
-    // MARK: View menu
-
-    private func setting<Value: Equatable>(_ keyPath: WritableKeyPath<AppSettings, Value>) -> Binding<Value> {
-        Binding(
-            get: { model.library?.settings[keyPath: keyPath] ?? AppSettings()[keyPath: keyPath] },
-            set: { value in model.library?.updateSettings { $0[keyPath: keyPath] = value } })
-    }
-
-    private var viewMenu: some View {
-        Menu {
-            Picker(selection: setting(\.groupBy)) {
-                MenuLabel("Date", .calendar).tag(AppSettings.GroupBy.day)
-                MenuLabel("List", .listDetails).tag(AppSettings.GroupBy.list)
-                MenuLabel("Nothing", .list).tag(AppSettings.GroupBy.none)
-            } label: {
-                MenuLabel("Group by", .layoutList)
-            }
-            // Named submenus: the iPhone would lay the choices out with nothing to say what they set.
-            .pickerStyle(.menu)
-            Picker(selection: setting(\.sortBy)) {
-                Text("Newest first").tag(AppSettings.SortBy.createdDescending)
-                Text("Oldest first").tag(AppSettings.SortBy.createdAscending)
-                Text("Recently updated").tag(AppSettings.SortBy.updatedDescending)
-                Text("Least recently updated").tag(AppSettings.SortBy.updatedAscending)
-            } label: {
-                MenuLabel("Sort by", .arrowsSort)
-            }
-            .pickerStyle(.menu)
-            Divider()
-            Toggle(isOn: setting(\.showRead)) { MenuLabel("Show read items", .circleCheck) }
-            Divider()
-            Button {
-                model.newList()
-            } label: {
-                MenuLabel("New list", .plus)
-            }
-            #if os(iOS)
-                if (model.library?.lists.count ?? 0) > 1 {
-                    Button {
-                        model.isReorderingLists = true
-                    } label: {
-                        MenuLabel("Reorder lists", .arrowsSort)
-                    }
-                }
-            #endif
-        } label: {
-            #if os(iOS)
-                RoundGlassLabel(.arrowsSort)
-            #else
-                Icon(.arrowsSort)
-            #endif
-        }
-        // A button style of our own, or the toolbar draws its own empty label.
-        .menuStyle(.button)
-        #if os(iOS)
-            .buttonStyle(.plain)
-        #else
-            // The ghost icon button: it answers the pointer before the click.
-            .buttonStyle(.kit(.ghost, .iconMd))
-        #endif
-        .menuIndicator(.hidden)
-        .accessibilityLabel("Group and sort")
-        .help("Group and sort")
     }
 }
 

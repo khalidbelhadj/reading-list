@@ -167,6 +167,9 @@ struct LibraryTests {
         #expect(!library.settings.sounds)
         let changes = try #require(try outbox(library).last?.decoded([String: JSONValue].self))
         #expect(changes == ["sounds": .bool(false)])
+        library.updateSettings { $0.sidebar.groupBy = .list }
+        let sidebarChanges = try #require(try outbox(library).last?.decoded([String: JSONValue].self))
+        #expect(sidebarChanges == ["sidebarGroupBy": .string("list")])
         let blob = #"{"theme":"dark","mathsRuns":[{"at":"x"}],"showOpenTabs":false}"#
         let settings = Settings(json: try JSONDecoder().decode([String: JSONValue].self, from: Data(blob.utf8)))
         #expect(settings.theme == .dark)
