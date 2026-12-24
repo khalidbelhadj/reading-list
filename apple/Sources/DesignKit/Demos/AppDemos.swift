@@ -60,15 +60,16 @@ private struct ItemRowsDemo: View {
                     ItemRow(
                         title: "FoundationDB: A Distributed Unbundled Transactional KeyValue Store",
                         domain: "foundationdb.org", url: "https://foundationdb.org/paper.pdf", starred: true,
-                        cardCount: 4, meta: "2d ago", density: density)
+                        cardCount: 4, meta: "2d ago", density: density,
+                        sticky: "Stopped at section 4, the proof of serializability is the hard part")
                     ItemRow(
                         title: "Multicast and the Markets with Brian Nigito", domain: "youtube.com",
                         url: "https://www.youtube.com/watch?v=x1npPrzyKfs", meta: "1w ago", density: density,
-                        selected: true)
+                        selected: true, sticky: "Read before Thursday")
                     ItemRow(
                         title: "Sequential consistency (already read)", domain: "en.wikipedia.org",
                         url: "https://en.wikipedia.org/wiki/Sequential_consistency", read: true, meta: "3w ago",
-                        density: density)
+                        density: density, sticky: "Sam recommended this")
                 }
             }
         }
@@ -286,7 +287,7 @@ extension Demo {
         Demo(
             "Item row", section: .app,
             description:
-                "Compact is one line, comfortable adds the domain, preview adds a thumbnail. Starred shows gold, read rows fade, card count at the right."
+                "Compact is one line, comfortable adds the domain, preview adds a thumbnail. Starred shows gold, read rows fade, card count at the right. A sticky sits under the title."
         ) { ItemRowsDemo() },
         Demo("Sidebar row", section: .app, description: "Navigation rows: icon, label, count. One active at a time.") {
             SidebarRowsDemo()

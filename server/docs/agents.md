@@ -68,6 +68,12 @@ agent saves each cited work as an item (its notes can say where it was cited)
 and links it from the source item's notes, for example under a "Citations"
 heading.
 
+## Stickies
+
+A `sticky` block in the notes shows under the item's title in the lists
+(`docs/sticky-format.md`). It is ordinary notes text, so `append_to_notes`
+adds one and `edit_item_notes` changes it.
+
 ## App Intents (iPhone and Mac)
 
 Create item (from a url or text), search, open item, add a card to an item,

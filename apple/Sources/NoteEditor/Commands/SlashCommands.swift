@@ -5,8 +5,8 @@ import ReadingCore
 /// What the `/` menu offers. Each is an existing editor command (or a line
 /// prefix), run as if the `/query` that opened the menu had never been typed.
 enum SlashCommand: CaseIterable, Equatable {
-    // The menu's order: the app's own block first, then the markdown blocks, then inline styles.
-    case flashcard
+    // The menu's order: the app's own blocks first, then the markdown blocks, then inline styles.
+    case flashcard, sticky
     case heading1, heading2, heading3
     case bulletList, numberedList, taskList, quote
     case codeBlock, equation, divider
@@ -24,6 +24,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .codeBlock: "Code block"
         case .divider: "Divider"
         case .flashcard: "Flashcard"
+        case .sticky: "Sticky"
         case .bold: "Bold"
         case .italic: "Italic"
         case .inlineCode: "Inline code"
@@ -46,6 +47,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .codeBlock: .sourceCode
         case .divider: .minus
         case .flashcard: .cards
+        case .sticky: .note
         case .bold: .bold
         case .italic: .italic
         case .inlineCode: .code
@@ -69,6 +71,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .codeBlock: ["fence", "pre", "snippet"]
         case .divider: ["hr", "rule", "line", "separator"]
         case .flashcard: ["card", "question", "review"]
+        case .sticky: ["note", "status", "update"]
         case .bold: ["strong"]
         case .italic: ["emphasis"]
         case .inlineCode: ["monospace"]
@@ -93,10 +96,10 @@ enum SlashCommand: CaseIterable, Equatable {
     }
 
     /// A card is itself a fenced block with `---` between its sides, so
-    /// fences, rules and cards cannot go inside one.
+    /// fences, rules, cards and stickies cannot go inside one.
     var worksInCard: Bool {
         switch self {
-        case .codeBlock, .divider, .flashcard: false
+        case .codeBlock, .divider, .flashcard, .sticky: false
         default: true
         }
     }
@@ -123,6 +126,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .codeBlock: LinePrefixCommands.codeBlock(in: context)
         case .divider: LinePrefixCommands.divider(in: context)
         case .flashcard: CardCommands.make(in: context)
+        case .sticky: StickyCommands.make(in: context)
         case .bold: InlineCommands.toggle("**", in: context)
         case .italic: InlineCommands.toggle("*", in: context)
         case .inlineCode: InlineCommands.toggle("`", in: context)
@@ -158,11 +162,11 @@ enum SlashCommands {
     static let maxQueryLength = 24
 
     /// A slash just typed opens the menu at the start of a line or after a
-    /// space, outside code (`and/or` and urls stay plain).
+    /// space, outside code and stickies (`and/or` and urls stay plain).
     static func canOpen(at location: Int, in context: EditorContext) -> Bool {
         guard context.character(at: location) == Ch.slash else { return false }
         let line = context.document.lines[context.document.lineIndex(at: location)]
-        if let block = line.block, context.document.blocks[block].kind == .code { return false }
+        if let block = line.block, context.document.blocks[block].kind != .card { return false }
         if line.equation != nil { return false }
         guard let before = context.character(at: location - 1) else { return true }
         return Ch.isSpace(before) || before == 0x0A

@@ -225,7 +225,7 @@
 
         override func shouldChangeText(in range: NSRange, replacementString: String?) -> Bool {
             if replacementString?.isEmpty == true, !noteUndo.isUndoing, !noteUndo.isRedoing,
-                engine.handleMathDeletion(of: range)
+                engine.handleDeletion(of: range)
             {
                 return false
             }

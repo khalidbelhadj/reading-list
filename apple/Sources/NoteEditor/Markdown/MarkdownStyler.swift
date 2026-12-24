@@ -25,6 +25,10 @@ enum MarkdownStyler {
             styling.markers = [Marker(range: line.range, mode: .hideOffLine)]
         case .codeFence, .cardOpen, .cardSeparator, .cardClose:
             styling.markers = [Marker(range: line.range, mode: .hideOffLine)]
+        case .stickyOpen, .stickyClose:
+            styling.markers = [Marker(range: line.range, mode: .hideAlways)]
+        case .stickyBody:
+            break
         // An equation's source, as it shows while it is edited (`EquationStyle` draws it closed).
         case .equationFence:
             styling.markers = [Marker(range: line.range, mode: .fadeAlways)]
@@ -33,7 +37,8 @@ enum MarkdownStyler {
         case .equationLine:
             styling.markers = equationLineMarkers(line, document: document)
         }
-        styling.decoration = decoration(for: line, leading: leading, document: document)
+        styling.decoration =
+            stickyDecoration(ofLine: index, in: document) ?? decoration(for: line, leading: leading, document: document)
         if let part = equationPart(ofLine: index, in: document), !line.inCard { styling.decoration?.part = part }
         if var block = styling.decoration, block.container == .code, unclosedEnd(of: line, in: document) == index {
             block.part = block.part == .top ? .single : .bottom
@@ -46,6 +51,7 @@ enum MarkdownStyler {
     /// container.
     static func leadingInset(of line: MarkdownLine) -> CGFloat {
         if line.inCard { return Metrics.cardInset }
+        if line.kind == .stickyBody { return Metrics.stickyInset }
         if line.kind == .codeBody || line.equation != nil { return Metrics.codeInset }
         if case .codeFence = line.kind { return Metrics.codeInset }
         return 0
@@ -119,6 +125,20 @@ enum MarkdownStyler {
             break
         }
         return decoration == BlockDecoration() ? nil : decoration
+    }
+
+    /// A sticky of one line is a pill around its text. One of several lines (pasted, or written
+    /// elsewhere) is a block as wide as the column. Its fences draw nothing.
+    private static func stickyDecoration(ofLine index: Int, in document: MarkdownDocument) -> BlockDecoration? {
+        guard let sticky = document.sticky(at: index), document.lines[index].kind == .stickyBody else { return nil }
+        let isFirst = index == sticky.lines.lowerBound + 1
+        let isLast = index == sticky.lines.upperBound - 2
+        var decoration = BlockDecoration(container: .sticky, isFaded: !sticky.isCurrent)
+        decoration.part = isFirst && isLast ? .single : isFirst ? .top : isLast ? .bottom : .middle
+        if decoration.part == .single, document.lines[index].range.length == 0 {
+            decoration.placeholder = "Write a sticky"
+        }
+        return decoration
     }
 
     /// The last line of the code block `line` is in, when that block has no

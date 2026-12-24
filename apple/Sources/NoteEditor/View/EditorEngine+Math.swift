@@ -88,6 +88,7 @@ extension EditorEngine {
         guard let host, !isBusy, document.length == host.storage.length else { return proposed }
         let previous = settledSelection
         if proposed.length > 0 { return snappedRange(proposed, from: previous) }
+        if let past = snappedFromStickyFence(proposed) { return past }
         guard let formula = closedFormula(at: proposed.location), formula.range != math.open?.range else {
             return proposed
         }

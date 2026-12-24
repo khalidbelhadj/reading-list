@@ -23,7 +23,8 @@ struct ItemListRow: View {
             cardCount: Theme.isPhone ? 0 : cardCount,
             // One line on both: the title alone, no domain under it.
             density: Theme.isPhone ? .single : .compact, selected: selected, snippet: snippet,
-            snippetSource: snippetSource, highlight: highlight, hidesTrailing: hidesTrailing)
+            snippetSource: snippetSource, highlight: highlight, hidesTrailing: hidesTrailing,
+            sticky: item.sticky)
     }
 }
 

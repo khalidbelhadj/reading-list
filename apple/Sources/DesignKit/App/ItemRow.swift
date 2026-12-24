@@ -29,15 +29,18 @@ public struct ItemRow: View {
     var highlight: String?
     /// The caller is drawing controls over the row's end (quick actions on hover).
     var hidesTrailing = false
+    /// The item's little note, on a line of its own; a search match takes its place.
+    var sticky: String?
     @State private var hovering = false
 
     public init(
         title: String, domain: String, url: String, storedFaviconURL: String? = nil, starred: Bool = false,
         read: Bool = false, cardCount: Int = 0, meta: String? = nil, density: ItemRowDensity = .compact,
         selected: Bool = false, snippet: String? = nil, snippetSource: String? = nil, highlight: String? = nil,
-        hidesTrailing: Bool = false
+        hidesTrailing: Bool = false, sticky: String? = nil
     ) {
         self.hidesTrailing = hidesTrailing
+        self.sticky = sticky
         self.snippetSource = snippetSource
         self.highlight = highlight
         self.title = title
@@ -56,7 +59,30 @@ public struct ItemRow: View {
     private var displayTitle: String { title.isEmpty ? "Untitled" : title }
 
     public var body: some View {
-        HStack(alignment: .center, spacing: Theme.isPhone ? 12 : 8) {
+        VStack(alignment: .leading, spacing: 0) {
+            line
+            // Under the whole line, so the favicon stays level with the title.
+            if let sticky, snippet == nil, density != .preview {
+                StickyPill(text: sticky)
+                    .padding(.leading, leadingWidth + spacing)
+                    // The iPhone's row is taller than its title.
+                    .padding(.top, density == .single ? -6 : 0)
+                    .padding(.bottom, Theme.isPhone ? 8 : 5)
+            }
+        }
+        .foregroundStyle(Theme.foreground)
+        .padding(.horizontal, Theme.isPhone ? 12 : 8)
+        .selectionBackground(selected: selected, hovering: hovering)
+        .animation(Theme.popMotion, value: starred)
+        // A read item only has a quieter title (still AA): the favicon and the row keep full strength.
+        .contentShape(Theme.controlShape)
+        .onHover { hovering = $0 }
+    }
+
+    private var spacing: CGFloat { Theme.isPhone ? 12 : 8 }
+
+    private var line: some View {
+        HStack(alignment: .center, spacing: spacing) {
             leading
             VStack(alignment: .leading, spacing: 2) {
                 Text(titleText)
@@ -70,6 +96,7 @@ public struct ItemRow: View {
                 } else if density == .preview, !domain.isEmpty {
                     detail
                 }
+                if let sticky, density == .preview { StickyPill(text: sticky).padding(.top, 2) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if hidesTrailing {
@@ -79,15 +106,8 @@ public struct ItemRow: View {
                 trailing
             }
         }
-        .foregroundStyle(Theme.foreground)
-        .padding(.horizontal, Theme.isPhone ? 12 : 8)
         .padding(.vertical, verticalPadding)
         .frame(minHeight: density == .compact ? Theme.listRowHeight : density == .single ? 40 : nil)
-        .selectionBackground(selected: selected, hovering: hovering)
-        .animation(Theme.popMotion, value: starred)
-        // A read item only has a quieter title (still AA): the favicon and the row keep full strength.
-        .contentShape(Theme.controlShape)
-        .onHover { hovering = $0 }
     }
 
     private var titleText: AttributedString {
@@ -113,17 +133,20 @@ public struct ItemRow: View {
         }
     }
 
+    private var leadingWidth: CGFloat {
+        switch density {
+        case .compact: Theme.isPhone ? 28 : 16
+        case .comfortable: Theme.isPhone ? 28 : 18
+        case .single, .preview: 24
+        }
+    }
+
     @ViewBuilder
     private var leading: some View {
-        switch density {
-        case .compact:
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 16)
-        case .comfortable:
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 18)
-        case .single:
-            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: 24)
-        case .preview:
+        if density == .preview {
             ItemThumbnail(url: url, title: title)
+        } else {
+            Favicon(url: url, storedFaviconURL: storedFaviconURL, size: leadingWidth)
         }
     }
 

@@ -198,7 +198,7 @@ struct ItemsPage: View {
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
                 storedFaviconURL: item.faviconUrl, starred: item.starred, read: item.read,
                 cardCount: model.cardCount(for: item.id), meta: age(of: item), density: .preview,
-                selected: cursor == (entry ?? item.id))
+                selected: cursor == (entry ?? item.id), sticky: item.sticky)
         }
         .buttonStyle(.plain)
         #if os(iOS)
