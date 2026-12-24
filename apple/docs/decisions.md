@@ -596,3 +596,34 @@ straight against the table.
 - **Menu icons are not decorative images.** An iPhone menu drops an item whose
   image is `Image(decorative:)` from the accessibility tree, so VoiceOver (and a UI
   test) could not reach it. `Icon.menuImage` gives them an empty label instead.
+
+## The sidebar and All items are grouped and sorted apart (December 2026)
+
+They shared one setting, changed in Settings, so tidying one list rearranged the
+other. Each now has its own three (`Settings.sidebar`, `Settings.page`), set
+from a menu beside its search. The iPhone's panel follows the sidebar's, and a
+list's page follows All items.
+
+- **The sidebar's start from the defaults**, not from what the shared ones were:
+  falling back to All items' while unset would keep the two tied together until
+  the first change.
+- **The server names the keys** and drops ones it doesn't know from a patch, so it
+  has to be deployed before an app that sends new ones, or the choice snaps back.
+
+## An empty note scrolled by the title bar's height
+
+The notes run under the title bar, and the clip view's height counts the part
+the bar covers. `MacEditorDocument` made the page at least that tall, 52pt more
+than can be seen, so a note with nothing in it scrolled. The least height now
+leaves the clip view's insets out, and a page that fits has no bounce either.
+**Generalises:** under `ignoresSafeArea`, visible height is bounds less insets.
+
+## Button menus are placed by us, inside the window
+
+SwiftUI's `Menu` hangs below its button from the leading edge and moves only for
+the screen's edge, so the sidebar's Group and sort and the item menu opened outside
+the window. `WindowMenu` (DesignKit) turns the same SwiftUI content into a system
+menu (`NSHostingMenu`) and pops it up where `MenuPlacement` says: under the button,
+over it when only that fits, slid in from the side. **Cost:** it opens on the
+click's release, so press, drag and let go no longer chooses. The iPhone keeps
+`Menu`.

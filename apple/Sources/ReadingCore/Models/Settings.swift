@@ -19,26 +19,42 @@ public struct Settings: Codable, Equatable, Sendable {
     }
     public enum Density: String, Sendable, CaseIterable { case compact, cozy }
 
+    /// How a list of items is shown. The sidebar and All items each have their own.
+    public struct ListOptions: Equatable, Sendable {
+        public var showRead = false
+        public var groupBy: GroupBy = .day
+        public var sortBy: SortBy = .createdDescending
+
+        public init() {}
+    }
+
     public var theme: Theme = .system
     public var sounds = true
-    public var showRead = false
-    public var groupBy: GroupBy = .day
-    public var sortBy: SortBy = .createdDescending
+    /// All items and the lists' own pages.
+    public var page = ListOptions()
+    /// The Mac's sidebar and the iPhone's panel.
+    public var sidebar = ListOptions()
     public var density: Density = .cozy
     public var extras: [String: JSONValue] = [:]
 
     public init() {}
 
-    private static let knownKeys: Set<String> = ["theme", "sounds", "showRead", "groupBy", "sortBy", "density"]
+    private static let knownKeys: Set<String> = [
+        "theme", "sounds", "density", "showRead", "groupBy", "sortBy", "sidebarShowRead", "sidebarGroupBy",
+        "sidebarSortBy",
+    ]
 
     /// The whole blob, known and unknown keys together.
     var json: [String: JSONValue] {
         var blob = extras
         blob["theme"] = .string(theme.rawValue)
         blob["sounds"] = .bool(sounds)
-        blob["showRead"] = .bool(showRead)
-        blob["groupBy"] = .string(groupBy.rawValue)
-        blob["sortBy"] = .string(sortBy.rawValue)
+        blob["showRead"] = .bool(page.showRead)
+        blob["groupBy"] = .string(page.groupBy.rawValue)
+        blob["sortBy"] = .string(page.sortBy.rawValue)
+        blob["sidebarShowRead"] = .bool(sidebar.showRead)
+        blob["sidebarGroupBy"] = .string(sidebar.groupBy.rawValue)
+        blob["sidebarSortBy"] = .string(sidebar.sortBy.rawValue)
         blob["density"] = .string(density.rawValue)
         return blob
     }
@@ -46,9 +62,12 @@ public struct Settings: Codable, Equatable, Sendable {
     init(json blob: [String: JSONValue]) {
         theme = blob["theme"]?.stringValue.flatMap(Theme.init) ?? .system
         sounds = blob["sounds"]?.boolValue ?? true
-        showRead = blob["showRead"]?.boolValue ?? false
-        groupBy = blob["groupBy"]?.stringValue.flatMap(GroupBy.init) ?? .day
-        sortBy = blob["sortBy"]?.stringValue.flatMap(SortBy.init) ?? .createdDescending
+        page.showRead = blob["showRead"]?.boolValue ?? false
+        page.groupBy = blob["groupBy"]?.stringValue.flatMap(GroupBy.init) ?? .day
+        page.sortBy = blob["sortBy"]?.stringValue.flatMap(SortBy.init) ?? .createdDescending
+        sidebar.showRead = blob["sidebarShowRead"]?.boolValue ?? false
+        sidebar.groupBy = blob["sidebarGroupBy"]?.stringValue.flatMap(GroupBy.init) ?? .day
+        sidebar.sortBy = blob["sidebarSortBy"]?.stringValue.flatMap(SortBy.init) ?? .createdDescending
         density = blob["density"]?.stringValue.flatMap(Density.init) ?? .cozy
         extras = blob.filter { !Self.knownKeys.contains($0.key) }
     }

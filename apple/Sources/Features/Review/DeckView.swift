@@ -90,6 +90,8 @@ struct DeckView: View {
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
         }
+        // A page that fits stays put.
+        .scrollBounceBehavior(.basedOnSize)
         #if os(macOS)
             .pageListKeys(keys)
         #endif

@@ -6,16 +6,15 @@
 
     /// The Mac sidebar: Flashcards with its due count, Open tabs (items
     /// open in a browser tab, when Connections allows reading them), Starred and Recent
-    /// (or the date groups or lists the settings ask for) as one-line rows that swipe
-    /// to star or mark read. Search and New are buttons in the window's title
-    /// bar; searching shows a field at the top. Paste a link with ⌘V to save it.
+    /// (or its date groups or lists) as one-line rows. A glass bar floats over the
+    /// list's end: a search field that filters the list, and how it is grouped and
+    /// sorted. Paste a link with ⌘V to save it.
     /// The keyboard moves through it too (`ListKey`): a move opens the row,
     /// Return goes into the page or the notes, / searches.
     public struct SidebarView: View {
         @Bindable private var model: AppModel
         /// The groups whose "Show all" was pressed.
         @State private var unabridged: Set<String> = []
-        @State private var isSearching = false
         /// The keyboard is on the list itself, not its search field.
         @FocusState private var listFocused: Bool
         /// The row the keyboard last moved to: a starred item is listed twice, so its
@@ -31,13 +30,10 @@
             // the sidebar itself; the list fades out just under their edge.
             ScrollViewReader { proxy in
                 VStack(spacing: 0) {
-                    VStack(spacing: 2) {
-                        if isSearching || !model.searchQuery.isEmpty { searchBar }
-                        pinned
-                    }
-                    .padding(.bottom, 2)
-                    if isBrowsing { browse } else { results }
+                    pinned.padding(.bottom, 2)
+                    rows
                 }
+                .overlay(alignment: .bottom) { bottomBar }
                 .onChange(of: cursor) { _, id in
                     if let id { withAnimation(Theme.selectionMotion) { proxy.scrollTo(id) } }
                 }
@@ -52,33 +48,45 @@
             .animation(Theme.selectionMotion, value: model.destination)
             // Rows close up over a deleted item, and a starred one slides into Starred.
             .animation(Theme.layoutMotion, value: model.library?.items.map(\.id))
-            .animation(Theme.layoutMotion, value: model.starredItems.map(\.id))
+            .animation(Theme.layoutMotion, value: model.starredItems(in: .sidebar).map(\.id))
             .animation(Theme.layoutMotion, value: model.openTabItems.map(\.item.id))
             .animation(Theme.layoutMotion, value: model.library?.lists.map(\.id))
             .animation(Theme.layoutMotion, value: model.library?.listMembers)
-            .onChange(of: model.searchFocusToken) { isSearching = true }
             .onPasteCommand(of: [.plainText]) { providers in paste(providers) }
         }
 
-        // MARK: Browsing
+        // MARK: The list
 
-        private var isBrowsing: Bool { model.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
+        private var content: SidebarContent {
+            SidebarContent(model: model, unabridged: unabridged, query: model.searchQuery)
+        }
 
-        private var content: SidebarContent { SidebarContent(model: model, unabridged: unabridged) }
+        /// A search shows what is inside folded groups, without unfolding them for good.
+        private func expanded(_ group: String, _ content: SidebarContent) -> Binding<Bool> {
+            content.isFiltering ? .constant(true) : model.expanded(group, in: .sidebar)
+        }
 
-        private var browse: some View {
+        private var rows: some View {
             let content = content
-            return SidebarScroll {
-                if !content.openTabs.isEmpty { openTabsSection(content.openTabs) }
+            return SidebarScroll(bottomMargin: Self.barHeight + Self.barInset * 2) {
+                if content.isFiltering, content.isEmpty {
+                    Text("No matches")
+                        .textStyle(.small)
+                        .foregroundStyle(Theme.mutedForeground)
+                        .padding(8)
+                }
+                if !content.openTabs.isEmpty { openTabsSection(content) }
                 if !content.starred.isEmpty { starredSection(content) }
                 ForEach(content.groups) { section in
                     if let list = section.group.list {
-                        listSection(section, list: list, first: section.id == content.groups.first?.id)
+                        listSection(section, list: list, content, first: section.id == content.groups.first?.id)
                     } else {
-                        plainSection(section)
+                        plainSection(section, content)
                     }
                 }
-                if model.library?.settings.groupBy == .list, model.library?.lists.isEmpty == true {
+                if !content.isFiltering, model.listOptions(in: .sidebar).groupBy == .list,
+                    model.library?.lists.isEmpty == true
+                {
                     Button("New list") { model.newList() }
                         .buttonStyle(.kit(.ghost, .sm))
                         .padding(.top, 8)
@@ -94,14 +102,16 @@
 
         /// The items open in a browser tab, in the browsers' order. Each is in
         /// its date group too, so only that copy slides, as with Starred.
-        private func openTabsSection(_ open: [Item]) -> some View {
-            let expanded = model.expanded("open-tabs", in: .sidebar)
+        private func openTabsSection(_ content: SidebarContent) -> some View {
+            let expanded = expanded("open-tabs", content)
             return VStack(alignment: .leading, spacing: 0) {
-                CollapsibleSectionHeader("Open tabs", icon: .appWindow, count: open.count, expanded: expanded)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 4)
+                CollapsibleSectionHeader(
+                    "Open tabs", icon: .appWindow, count: content.openTabs.count, expanded: expanded
+                )
+                .padding(.horizontal, 8)
+                .padding(.top, 4)
                 if expanded.wrappedValue {
-                    ForEach(open) { itemRow($0, entry: "tab-\($0.id)") }
+                    ForEach(content.openTabs) { itemRow($0, entry: "tab-\($0.id)", snippet: content.snippet(for: $0)) }
                         .environment(\.selectionNamespace, nil)
                 }
             }
@@ -111,7 +121,7 @@
         /// in its date group, and the same item twice among the stack's own
         /// children left blanks where headers should be.
         private func starredSection(_ content: SidebarContent) -> some View {
-            let expanded = model.expanded("starred", in: .sidebar)
+            let expanded = expanded("starred", content)
             return VStack(alignment: .leading, spacing: 0) {
                 CollapsibleSectionHeader(
                     "Starred", icon: .starFilled, iconTint: Theme.starred, count: content.starred.count,
@@ -123,8 +133,10 @@
                 if expanded.wrappedValue {
                     // A starred item is in its date group too; only that copy slides,
                     // as one highlight cannot be in two places.
-                    ForEach(content.shownStarred) { itemRow($0, entry: "starred-\($0.id)", showsStar: false) }
-                        .environment(\.selectionNamespace, nil)
+                    ForEach(content.shownStarred) {
+                        itemRow($0, entry: "starred-\($0.id)", snippet: content.snippet(for: $0), showsStar: false)
+                    }
+                    .environment(\.selectionNamespace, nil)
                     // The header already shows the count.
                     if content.shownStarred.count < content.starred.count { showAll("starred") }
                 }
@@ -132,25 +144,29 @@
         }
 
         /// Recent, a date, or the items in no list.
-        private func plainSection(_ section: SidebarContent.Group) -> some View {
+        private func plainSection(_ section: SidebarContent.Group, _ content: SidebarContent) -> some View {
             VStack(alignment: .leading, spacing: 0) {
-                CollapsibleSectionHeader(section.group.title, expanded: model.expanded(section.id, in: .sidebar))
+                CollapsibleSectionHeader(section.group.title, expanded: expanded(section.id, content))
                     .padding(.horizontal, 8)
                     // Room above each heading, so the groups read as groups.
                     .padding(.top, 18)
                 if section.isExpanded {
-                    ForEach(section.shown) { itemRow($0, entry: section.group.rowId($0)) }
+                    ForEach(section.shown) {
+                        itemRow($0, entry: section.group.rowId($0), snippet: content.snippet(for: $0))
+                    }
                     if section.hasMore { showAll(section.id, "Show all \(section.group.items.count)") }
                 }
             }
         }
 
         /// A list: its header, and its items hanging off a guide from the header's dot.
-        private func listSection(_ section: SidebarContent.Group, list: Item, first: Bool) -> some View {
+        private func listSection(
+            _ section: SidebarContent.Group, list: Item, _ content: SidebarContent, first: Bool
+        ) -> some View {
             VStack(alignment: .leading, spacing: 0) {
                 ListGroupHeader(
                     model: model, list: list, count: section.group.items.count,
-                    expanded: model.expanded(section.id, in: .sidebar), selected: model.destination == .item(list.id)
+                    expanded: expanded(section.id, content), selected: model.destination == .item(list.id)
                 ) {
                     cursor = section.id
                     listFocused = true
@@ -159,34 +175,22 @@
                 .id(section.id)
                 if section.isExpanded {
                     ForEach(section.shown) { item in
-                        itemRow(item, entry: section.group.rowId(item), list: list)
-                            .indentGuide(
-                                isLast: !section.hasMore && item.id == section.shown.last?.id,
-                                lineHeight: Theme.listRowHeight
-                            )
-                            // An item in two lists is shown twice; one highlight cannot be in two places.
-                            .environment(
-                                \.selectionNamespace,
-                                model.isFirstCopy(item, in: section.group) ? selectionSpace : nil)
+                        itemRow(
+                            item, entry: section.group.rowId(item), snippet: content.snippet(for: item), list: list
+                        )
+                        .indentGuide(
+                            isLast: !section.hasMore && item.id == section.shown.last?.id,
+                            lineHeight: Theme.listRowHeight
+                        )
+                        // An item in two lists is shown twice; one highlight cannot be in two places.
+                        .environment(
+                            \.selectionNamespace,
+                            model.isFirstCopy(item, in: section.group) ? selectionSpace : nil)
                     }
                     if section.hasMore { showAll(section.id).indentGuide(isLast: true) }
                 }
             }
             .padding(.top, first ? 18 : 4)
-        }
-
-        @ViewBuilder
-        private var results: some View {
-            let hits = model.hits(for: model.searchQuery)
-            SidebarScroll {
-                if hits.isEmpty {
-                    Text("No matches")
-                        .textStyle(.small)
-                        .foregroundStyle(Theme.mutedForeground)
-                        .padding(8)
-                }
-                ForEach(hits) { hit in itemRow(hit.item, entry: "hit-\(hit.item.id)", snippet: hit.snippet) }
-            }
         }
 
         private func itemRow(
@@ -247,31 +251,22 @@
 
         private typealias Entry = SidebarContent.Entry
 
-        /// The rows being browsed, or the matches.
-        private var entries: [Entry] {
-            guard isBrowsing else {
-                return model.hits(for: model.searchQuery).map {
-                    Entry(id: "hit-\($0.item.id)", destination: .item($0.item.id))
-                }
-            }
-            return content.entries
-        }
-
         /// Keys typed in the search field reach here too: moves and Return go
         /// through the matches, / and Escape stay with the field.
         private func handle(_ key: ListKey) -> Bool {
-            let rows = entries
+            let content = content
+            let rows = content.entries
             switch key {
             case .search:
                 guard listFocused else { return false }
-                isSearching = true
                 model.focusSearch()
                 return true
             case .back:
                 return false
             case .fold, .unfold:
                 // In the search field, the arrows move the caret.
-                guard listFocused, let row = currentRow(in: rows) else { return false }
+                // While searching nothing is folded.
+                guard listFocused, !content.isFiltering, let row = currentRow(in: rows) else { return false }
                 return fold(key == .fold, at: row)
             case .open:
                 // The open row; typing in the search field with none open, the first match.
@@ -329,18 +324,22 @@
 
         // MARK: Search
 
-        /// Shown by the search button or ⌘F; an empty field goes away when it loses focus.
-        private var searchBar: some View {
-            SearchField(
-                text: $model.searchQuery, focusToken: model.searchFocusToken, focusesOnAppear: true,
-                onFocusLost: { if model.searchQuery.isEmpty { isSearching = false } }
-            )
-            .onExitCommand {
-                model.searchQuery = ""
-                isSearching = false
+        private static let barHeight: CGFloat = 28
+        private static let barInset: CGFloat = 8
+
+        /// Floats over the list, which scrolls on under it. Escape clears the
+        /// search and gives the keyboard back to the list.
+        private var bottomBar: some View {
+            HStack(spacing: 8) {
+                SearchField(text: $model.searchQuery, focusToken: model.searchFocusToken)
+                    .onExitCommand {
+                        model.searchQuery = ""
+                        listFocused = true
+                    }
+                ListOptionsMenu(model: model, place: .sidebar)
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 4)
+            .frame(height: Self.barHeight)
+            .padding(Self.barInset)
         }
 
         private func paste(_ providers: [NSItemProvider]) {
@@ -356,13 +355,17 @@
     /// The sidebar's scrolling lists: a lazy stack, not a List, whose table
     /// draws a blue ring around any row a context menu opens on.
     private struct SidebarScroll<Content: View>: View {
+        /// Room for the bar floating over the list's end.
+        let bottomMargin: CGFloat
         @ViewBuilder let content: Content
 
         var body: some View {
-            FadingScroll(fade: 16) {
+            FadingScroll(fade: 16, bottomBar: bottomMargin) {
                 LazyVStack(alignment: .leading, spacing: 0) { content }
                     .padding(.horizontal, 8)
             }
+            // A margin, not padding: the keyboard's row stops above the bar, not under it.
+            .contentMargins(.bottom, bottomMargin, for: .scrollContent)
         }
     }
 #endif

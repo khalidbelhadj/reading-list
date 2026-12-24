@@ -1016,6 +1016,29 @@
             "default": false,
             "type": "boolean"
           },
+          "sidebarGroupBy": {
+            "default": "day",
+            "type": "string",
+            "enum": [
+              "none",
+              "day",
+              "list"
+            ]
+          },
+          "sidebarSortBy": {
+            "default": "created-desc",
+            "type": "string",
+            "enum": [
+              "created-desc",
+              "created-asc",
+              "updated-desc",
+              "updated-asc"
+            ]
+          },
+          "sidebarShowRead": {
+            "default": false,
+            "type": "boolean"
+          },
           "sounds": {
             "default": true,
             "type": "boolean"
@@ -1027,6 +1050,9 @@
           "groupBy",
           "sortBy",
           "showRead",
+          "sidebarGroupBy",
+          "sidebarSortBy",
+          "sidebarShowRead",
           "sounds"
         ],
         "additionalProperties": {}
@@ -1071,6 +1097,29 @@
             ]
           },
           "showRead": {
+            "default": false,
+            "type": "boolean"
+          },
+          "sidebarGroupBy": {
+            "default": "day",
+            "type": "string",
+            "enum": [
+              "none",
+              "day",
+              "list"
+            ]
+          },
+          "sidebarSortBy": {
+            "default": "created-desc",
+            "type": "string",
+            "enum": [
+              "created-desc",
+              "created-asc",
+              "updated-desc",
+              "updated-asc"
+            ]
+          },
+          "sidebarShowRead": {
             "default": false,
             "type": "boolean"
           },

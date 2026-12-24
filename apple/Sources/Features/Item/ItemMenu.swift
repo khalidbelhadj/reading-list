@@ -10,7 +10,7 @@ public struct ItemMenu: View {
 
     public var body: some View {
         if let item = model.currentItem {
-            Menu {
+            WindowMenu {
                 ItemMenuContent(model: model, item: item) { model.deleteRequest = item.id }
             } label: {
                 #if os(iOS)
@@ -22,10 +22,8 @@ public struct ItemMenu: View {
             #if os(iOS)
                 .buttonStyle(.plain)
             #else
-                .menuStyle(.button)
                 // The ghost icon button: it answers the pointer before the click.
                 .buttonStyle(.kit(.ghost, .iconMd))
-                .menuIndicator(.hidden)
                 .confirmsDelete(
                     of: item, model: model,
                     isPresented: Binding(

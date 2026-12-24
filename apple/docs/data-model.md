@@ -78,8 +78,10 @@ the first.
 
 ## Settings the apps use
 
-`theme` (system, light, dark), `sounds` (on or off), `showRead`, `groupBy`
-(none, day, list), `sortBy`, `density`. Unknown keys (old Mental maths history) are
+`theme` (system, light, dark), `sounds` (on or off), `density`; `showRead`,
+`groupBy` (none, day, list) and `sortBy` for All items and the lists' pages; and
+`sidebarShowRead`, `sidebarGroupBy` and `sidebarSortBy` for the Mac's sidebar and
+the iPhone's panel. Unknown keys (old Mental maths history) are
 kept and sent back untouched, and the server keeps them too.
 
 ## The HTTP API the apps call

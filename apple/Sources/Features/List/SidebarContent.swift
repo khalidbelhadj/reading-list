@@ -1,7 +1,8 @@
 #if os(macOS)
+    import Foundation
     import ReadingCore
 
-    /// The rows the sidebar shows while browsing, worked out once for the
+    /// The rows the sidebar shows, all or those a search keeps, worked out once for the
     /// screen and for the keyboard, so both agree on what is there.
     @MainActor
     struct SidebarContent {
@@ -33,36 +34,66 @@
         let groups: [Group]
         /// How many items there are in all, when the date groups leave some out.
         let recentTotal: Int?
+        /// The search's matches by item; nil while browsing.
+        private let hits: [String: SearchHit]?
         private let model: AppModel
 
-        /// `unabridged`: the groups whose "Show all" was pressed.
-        init(model: AppModel, unabridged: Set<String>) {
+        /// `unabridged`: the groups whose "Show all" was pressed. A `query` keeps only
+        /// the rows that match, all of them, and looks inside folded groups too.
+        init(model: AppModel, unabridged: Set<String>, query: String) {
             self.model = model
-            openTabs = model.openTabItems.map(\.item)
-            starred = model.starredItems
-            shownStarred = unabridged.contains("starred") ? starred : Array(starred.prefix(Self.starredLimit))
-            let recent = model.recentItems
-            let isByList = model.library?.settings.groupBy == .list
-            // Dates share one limit; each list has its own.
-            let cuts = !isByList && !unabridged.contains("recent") && recent.count > Self.recentLimit
-            recentTotal = cuts ? recent.count : nil
-            groups = model.groups(of: cuts ? Array(recent.prefix(Self.recentLimit)) : recent, everything: "Recent").map
-            {
-                let limit =
-                    !isByList || unabridged.contains($0.id)
-                    ? Int.max : $0.list == nil ? Self.recentLimit : Self.listLimit
-                return Group(
-                    group: $0, isExpanded: model.isExpanded($0.id, in: .sidebar), shown: Array($0.items.prefix(limit)))
+            let isFiltering = !query.trimmingCharacters(in: .whitespaces).isEmpty
+            let hits =
+                isFiltering
+                ? Dictionary(model.hits(for: query).map { ($0.item.id, $0) }, uniquingKeysWith: { first, _ in first })
+                : nil
+            self.hits = hits
+            func matching(_ items: [Item]) -> [Item] {
+                guard let hits else { return items }
+                return items.filter { hits[$0.id] != nil }
             }
+            func isWhole(_ group: String) -> Bool { isFiltering || unabridged.contains(group) }
+
+            openTabs = matching(model.openTabItems.map(\.item))
+            starred = matching(model.starredItems(in: .sidebar))
+            shownStarred = isWhole("starred") ? starred : Array(starred.prefix(Self.starredLimit))
+            let recent = matching(model.recentItems(in: .sidebar))
+            let isByList = model.listOptions(in: .sidebar).groupBy == .list
+            // Dates share one limit; each list has its own.
+            let cuts = !isByList && !isWhole("recent") && recent.count > Self.recentLimit
+            recentTotal = cuts ? recent.count : nil
+            let listed = cuts ? Array(recent.prefix(Self.recentLimit)) : recent
+            groups = model.groups(of: listed, in: .sidebar, everything: "Recent")
+                // A list found by its own name stays, even with nothing in it that matches.
+                .filter { !isFiltering || !$0.items.isEmpty || $0.list.map { hits?[$0.id] != nil } == true }
+                .map {
+                    let limit =
+                        !isByList || isWhole($0.id) ? Int.max : $0.list == nil ? Self.recentLimit : Self.listLimit
+                    return Group(
+                        group: $0, isExpanded: isFiltering || model.isExpanded($0.id, in: .sidebar),
+                        shown: Array($0.items.prefix(limit)))
+                }
         }
 
-        /// Every row in the order shown: the pages, then each section's.
+        var isFiltering: Bool { hits != nil }
+
+        var isEmpty: Bool { openTabs.isEmpty && starred.isEmpty && groups.isEmpty }
+
+        /// The text that matched, when the title doesn't show why the row is there.
+        func snippet(for item: Item) -> String? { hits?[item.id]?.snippet }
+
+        func isExpanded(_ group: String) -> Bool { isFiltering || model.isExpanded(group, in: .sidebar) }
+
+        /// Every row in the order shown: the pages, then each section's. A search
+        /// goes through its matches only.
         var entries: [Entry] {
-            var rows = [Entry(id: "items", destination: .items), Entry(id: "deck", destination: .deck)]
-            if model.isExpanded("open-tabs", in: .sidebar) {
+            var rows =
+                isFiltering
+                ? [] : [Entry(id: "items", destination: .items), Entry(id: "deck", destination: .deck)]
+            if isExpanded("open-tabs") {
                 rows += openTabs.map { Entry(id: "tab-\($0.id)", destination: .item($0.id)) }
             }
-            if model.isExpanded("starred", in: .sidebar) {
+            if isExpanded("starred") {
                 rows += shownStarred.map { Entry(id: "starred-\($0.id)", destination: .item($0.id)) }
             }
             for section in groups {

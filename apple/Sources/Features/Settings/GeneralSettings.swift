@@ -2,7 +2,7 @@ import DesignKit
 import ReadingCore
 import SwiftUI
 
-/// General: how the app looks and sounds, and how the list is shown.
+/// General: how the app looks and sounds. How a list is shown is set beside that list.
 public struct GeneralSettings: View {
     let model: AppModel
 
@@ -33,30 +33,6 @@ public struct GeneralSettings: View {
                 #endif
                 SettingsRow("Sounds", hint: "Soft taps for starring and reviewing") {
                     KitSwitch(isOn: setting(\.sounds))
-                }
-            }
-            SettingsSection("List") {
-                SettingsRow("Show read items") { KitSwitch(isOn: setting(\.showRead)) }
-                SettingsRow("Group by") {
-                    Picker("Group by", selection: setting(\.groupBy)) {
-                        Text("Date").tag(AppSettings.GroupBy.day)
-                        Text("List").tag(AppSettings.GroupBy.list)
-                        Text("Nothing").tag(AppSettings.GroupBy.none)
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                SettingsRow("Sort by") {
-                    Picker("Sort by", selection: setting(\.sortBy)) {
-                        Text("Newest first").tag(AppSettings.SortBy.createdDescending)
-                        Text("Oldest first").tag(AppSettings.SortBy.createdAscending)
-                        Text("Recently updated").tag(AppSettings.SortBy.updatedDescending)
-                        Text("Least recently updated").tag(AppSettings.SortBy.updatedAscending)
-                    }
-                    .pickerStyle(.menu)
-                    .labelsHidden()
-                    .fixedSize()
                 }
             }
         }

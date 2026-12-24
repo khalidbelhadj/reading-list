@@ -60,7 +60,7 @@
         }
 
         /// In full screen the title bar is a window of its own, over the one to dim.
-        private static func host(of window: NSWindow) -> NSWindow {
+        static func host(of window: NSWindow) -> NSWindow {
             window.toolbar == nil ? window.parent ?? NSApp.mainWindow ?? window : window
         }
 

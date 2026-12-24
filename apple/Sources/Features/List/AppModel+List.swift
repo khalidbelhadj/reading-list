@@ -23,24 +23,25 @@ struct SearchHit: Identifiable {
 }
 
 extension AppModel {
-    private var sortedItems: [Item] {
-        guard let library else { return [] }
-        let sort = library.settings.sortBy
-        return library.items.sorted { ItemSort.compare($0, $1, key: sort.key, descending: sort.descending) }
+    func listOptions(in place: ListPlace) -> ReadingCore.Settings.ListOptions {
+        (library?.settings ?? ReadingCore.Settings())[keyPath: place.settings]
     }
 
-    /// "Show read items" applies to every list, Starred included.
-    private var visibleItems: [Item] {
-        let showRead = library?.settings.showRead ?? false
-        return sortedItems.filter { showRead || !$0.read }
+    /// The items a place shows, in its order. "Show read items" applies to Starred too.
+    func recentItems(in place: ListPlace) -> [Item] {
+        guard let library else { return [] }
+        let options = listOptions(in: place)
+        return library.items
+            .filter { options.showRead || !$0.read }
+            .sorted {
+                ItemSort.compare($0, $1, key: options.sortBy.key, descending: options.sortBy.descending)
+            }
     }
 
     /// What is starred: lists first, in their order, then items.
-    var starredItems: [Item] {
-        (library?.lists.filter(\.starred) ?? []) + visibleItems.filter(\.starred)
+    func starredItems(in place: ListPlace) -> [Item] {
+        (library?.lists.filter(\.starred) ?? []) + recentItems(in: place).filter(\.starred)
     }
-
-    var recentItems: [Item] { visibleItems }
 
     /// The sidebar's All items count: every item, read ones included.
     var allItemsCount: Int? {
