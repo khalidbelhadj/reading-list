@@ -52,6 +52,7 @@ private struct MenuLabelPreview: View {
 private struct PopoverDemo: View {
     @State private var open = false
     @State private var confirm = false
+    @State private var ending = false
     @State private var rename = false
     @State private var tag = "distributed systems"
 
@@ -71,6 +72,14 @@ private struct PopoverDemo: View {
                 .confirmDestructive(
                     "Delete this item?", message: "Its notes and 4 flashcards go with it.", isPresented: $confirm
                 ) {}
+            #if os(macOS)
+                Button("End review") { ending = true }
+                    .buttonStyle(.kit(.secondary))
+                    .confirmPopover(
+                        "End this review?", detail: "12 cards left", icon: .cards, actionTitle: "End review",
+                        isPresented: $ending
+                    ) {}
+            #endif
             Button("Rename") { rename = true }
                 .buttonStyle(.kit(.secondary))
                 .alert("Rename", isPresented: $rename) {

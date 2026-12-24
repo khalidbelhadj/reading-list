@@ -234,6 +234,11 @@ you:
   closed. Dropping back on one of the app's windows does nothing.
 - Scroll bars are the thin overlay kind everywhere, shown only while
   scrolling or hovering, whatever the Mac's setting or a mouse.
+- Ending a review with cards left, and deleting an item, ask first in a small
+  glass popover pointing at what was clicked (the review's x, the item menu's
+  button, the row). The rest of the window dims, with a soft pool of light
+  around the popover. Return confirms; Escape or a click elsewhere cancels. A
+  finished review closes without asking.
 - Deleting an item or a card is undone with ⌘Z (and redone with ⌘⇧Z), not a
   notification. ⌘⌫ in a text field deletes to the line's start; elsewhere
   it deletes the item.

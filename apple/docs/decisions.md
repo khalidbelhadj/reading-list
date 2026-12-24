@@ -530,3 +530,16 @@ picture, fade out.
 from the library (`savedNotes`), not from what the library has now. Taking
 over the other window's text used to schedule a save of its own, which could
 write an older copy over the last words typed there.
+
+## The Mac's confirmation popover is drawn in the window
+
+`confirmPopover` (`ConfirmAnchor`, `ConfirmOverlay`) is not a system popover.
+`NSPopover` centres itself on its control and only moves for the screen's edge,
+so from the buttons at the end of the title bar it hung out of the window. Ours
+stays inside and moves its arrow instead.
+
+- The overlay goes in the window's frame view, above the content view: the
+  title bar is drawn over the content, and has to dim too.
+- It never takes the focus. A key monitor answers Return and Escape, so the
+  review still has its keys after a Cancel.
+- The iPhone keeps the system alert.
