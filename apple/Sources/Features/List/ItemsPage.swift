@@ -207,7 +207,7 @@ struct ItemsPage: View {
             ListGroupHeader(
                 model: model, list: list, count: group.items.count, expanded: expanded(group.id, trimmed),
                 selected: cursor == group.id
-            ) { model.openItem(list.id) }
+            ) { model.follow(.item(list.id)) }
             .padding(.top, 12)
             .id(group.id)
             .pageRow()
@@ -233,7 +233,7 @@ struct ItemsPage: View {
     /// `list`: the row hangs off that list's guide.
     private func row(_ item: Item, entry: String, list: Item? = nil, isLast: Bool = false) -> some View {
         Button {
-            model.openItem(item.id)
+            model.follow(.item(item.id))
         } label: {
             ItemRow(
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
@@ -245,12 +245,12 @@ struct ItemsPage: View {
         #if os(iOS)
             .onAppear { model.rowAppeared(item) }
         #else
-            .onDrag { model.dragProvider(for: item.id) }
         #endif
         .modifier(PageRowGuide(isInList: list != nil, isLast: isLast, gap: Self.rowGap))
         #if os(iOS)
             .itemSwipeActions(model: model, item: item)
         #endif
+        .dragsToWindow(.item(item.id), title: item.displayTitle, model: model)
         .itemContextMenu(model: model, item: item, inList: list)
         .id(entry)
         .pageRow(isInList: list != nil)
@@ -302,7 +302,7 @@ struct ItemsPage: View {
             #if os(iOS)
                 if (model.library?.lists.count ?? 0) > 1 {
                     Button {
-                        model.lists.isReordering = true
+                        model.isReorderingLists = true
                     } label: {
                         MenuLabel("Reorder lists", .arrowsSort)
                     }

@@ -1,9 +1,7 @@
 #if os(macOS)
-    import AppKit
     import DesignKit
     import ReadingCore
     import SwiftUI
-    import UniformTypeIdentifiers
 
     /// What letting go over a list would do.
     enum ListDrop: Equatable {
@@ -14,10 +12,12 @@
     }
 
     extension AppModel {
-        /// A row picked up: an item or a list travels as its link.
-        func dragProvider(for id: String) -> NSItemProvider {
-            lists.draggedId = id
-            return NSItemProvider(object: ItemLink.url(for: id) as NSURL)
+        /// Follows a row's drag (`dragsToWindow`), so a list under it knows what it would be given.
+        func rowDragged(_ page: WindowPage.Content, _ phase: DragSession.Phase) {
+            switch phase {
+            case .initial, .active: if case .item(let id) = page { lists.draggedId = id }
+            default: lists.draggedId = nil
+            }
         }
 
         /// What dropping the row being dragged at `fraction` of the header's height does.
@@ -38,7 +38,7 @@
             model.dropPreview(onList: listId, fraction: info.location.y / max(height, 1))
         }
 
-        func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [.url]) }
+        func validateDrop(info: DropInfo) -> Bool { model.lists.draggedId != nil }
         func dropEntered(info: DropInfo) { drop = preview(info) }
         func dropExited(info: DropInfo) { drop = nil }
 
@@ -52,16 +52,8 @@
         func performDrop(info: DropInfo) -> Bool {
             let action = preview(info)
             drop = nil
-            guard let action, let provider = info.itemProviders(for: [.url]).first else { return false }
-            let (model, listId) = (model, listId)
-            // The link says what was dropped; the drag may have started in another window or app.
-            _ = provider.loadObject(ofClass: NSURL.self) { url, _ in
-                guard let url = url as? URL, let id = ItemLink.itemID(from: url) else { return }
-                Task { @MainActor in
-                    withAnimation(Theme.layoutMotion) { _ = model.drop(id, onList: listId, after: action == .after) }
-                    model.lists.draggedId = nil
-                }
-            }
+            guard let action, let id = model.lists.draggedId else { return false }
+            withAnimation(Theme.layoutMotion) { _ = model.drop(id, onList: listId, after: action == .after) }
             return true
         }
     }
@@ -86,7 +78,7 @@
                     }
                 }
                 .onDrop(
-                    of: [.url],
+                    of: [DraggedPage.contentType],
                     delegate: ListDropDelegate(model: model, listId: listId, height: height, drop: $drop))
         }
     }

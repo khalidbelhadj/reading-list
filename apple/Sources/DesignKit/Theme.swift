@@ -86,12 +86,12 @@ public enum Theme {
     /// sidebar glass has over nothing but the page.
     public static let sidebarSolid = dynamic(oklch(0.942, 0.0025, 70), oklch(0.248, 0.0035, 70))
 
-    /// The four review ratings: warm red, amber-olive, the accent blue and a
-    /// green-teal. Calm, and dark enough in light mode to read as text.
+    /// The four review ratings, from red through orange and lime to green.
+    /// Calm, and dark enough in light mode to read as text.
     public static let ratingAgain = destructive
-    public static let ratingHard = dynamic(oklch(0.52, 0.1, 75), oklch(0.8, 0.12, 85))
-    public static let ratingGood = primary
-    public static let ratingEasy = dynamic(oklch(0.5, 0.095, 172), oklch(0.78, 0.11, 172))
+    public static let ratingHard = dynamic(oklch(0.56, 0.13, 58), oklch(0.78, 0.13, 65))
+    public static let ratingGood = dynamic(oklch(0.54, 0.12, 118), oklch(0.82, 0.15, 118))
+    public static let ratingEasy = dynamic(oklch(0.51, 0.12, 152), oklch(0.75, 0.14, 152))
 
     /// Code syntax, from the web app's highlight.js theme: violet keywords,
     /// teal types, green strings, orange numbers and grey comments, toned
@@ -170,6 +170,17 @@ extension View {
     /// The frost surface: Liquid Glass with a wash of the surface colour.
     public func frost(radius: CGFloat = Theme.radiusSurface) -> some View {
         glassEffect(.regular.tint(Theme.surface.opacity(0.5)), in: Theme.shape(radius))
+    }
+
+    /// A page's opaque surface. On the Mac it stops at the sidebar's edge: the
+    /// split view runs pages on beneath the sidebar, where an opaque one would
+    /// hide the desktop from the sidebar's glass.
+    public func pageBackground(_ color: Color = Theme.background) -> some View {
+        #if os(macOS)
+            background(color, ignoresSafeAreaEdges: [.top, .bottom, .trailing])
+        #else
+            background(color)
+        #endif
     }
 
     /// Liquid Glass only when `enabled`, so a variant can opt in.

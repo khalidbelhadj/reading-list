@@ -23,7 +23,8 @@ struct ListPageHeader: View {
                         set: { name in
                             if let color = ListColor(rawValue: name) { model.library?.setColor(color, ofList: list.id) }
                         }))
-                if model.cardCount(for: list.id) > 0 {
+                // A review of just these would end the one this was opened from.
+                if !model.isInReviewNotes, model.cardCount(for: list.id) > 0 {
                     CardsChip(count: model.cardCount(for: list.id)) {
                         model.startReview(scope: .item(list.id), cram: true)
                     }
@@ -68,7 +69,8 @@ struct ListPageHeader: View {
     }
 
     private func row(_ item: Item) -> some View {
-        SidebarItemRow(model: model, item: item, list: list) { model.openItem(item.id) }
+        SidebarItemRow(model: model, item: item, list: list) { model.follow(.item(item.id)) }
+            .dragsToWindow(.item(item.id), title: item.displayTitle, model: model)
     }
 }
 

@@ -80,7 +80,7 @@ struct ListCommandsTests {
 @MainActor
 @Suite("Lists on screen")
 struct ListsOnScreenTests {
-    private let model = AppModel()
+    private let model = AppModel(core: AppCore())
     private let library: Library
     private let item: String
     private let ids: [String]
@@ -89,7 +89,7 @@ struct ListsOnScreenTests {
         library = Library(store: try LocalStore.inMemory())
         item = library.createItem(url: "https://a.example", title: "A")
         ids = ["One", "Two", "Three"].map { [library] in library.createList(title: $0) }
-        model.library = library
+        model.core.library = library
     }
 
     @Test func droppingAnItemAddsItAndLeavesItsOtherLists() {
@@ -127,14 +127,16 @@ struct ListsOnScreenTests {
 
     #if os(macOS)
         @Test func hoveringSaysWhatADropWouldDo() {
-            model.lists.draggedId = item
+            model.rowDragged(.item(item), .initial)
             #expect(model.dropPreview(onList: ids[0], fraction: 0.9) == .add)
             library.setItem(item, inList: ids[0], true)
             #expect(model.dropPreview(onList: ids[0], fraction: 0.9) == nil)
-            model.lists.draggedId = ids[1]
+            model.rowDragged(.item(ids[1]), .active)
             #expect(model.dropPreview(onList: ids[0], fraction: 0.2) == .before)
             #expect(model.dropPreview(onList: ids[0], fraction: 0.8) == .after)
             #expect(model.dropPreview(onList: ids[1], fraction: 0.8) == nil)
+            model.rowDragged(.item(ids[1]), .ended(.move))
+            #expect(model.dropPreview(onList: ids[0], fraction: 0.2) == nil)
         }
     #endif
 }

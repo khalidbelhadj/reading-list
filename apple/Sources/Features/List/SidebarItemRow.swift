@@ -36,9 +36,6 @@ struct SidebarItemRow: View {
         .onHover { hovering = $0 }
         .onAppear { model.rowAppeared(item) }
         .animation(Theme.stateMotion, value: hovering)
-        #if os(macOS)
-            .onDrag { model.dragProvider(for: item.id) }
-        #endif
         .itemContextMenu(model: model, item: item, inList: list)
     }
 

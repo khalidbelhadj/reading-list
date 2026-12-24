@@ -173,7 +173,7 @@ last is still flying away.
 
 ## Review and notes, back and forth (both)
 
-While reviewing, the card's item is one tap away and the review waits for
+While reviewing, the card's item is one step away and the review waits for
 you:
 
 - **iPhone:** tap the item title on the card (or swipe the card's back
@@ -181,9 +181,14 @@ you:
   review, scrolled to that card's block, which is briefly highlighted. Edit
   freely; swipe the sheet down and you are back on the same card, same side,
   with any edit to it already applied.
-- **Mac:** ⌘O (or clicking the item title) opens the notes beside the card
-  in a split, at that card's block; Escape or ⌘O again closes it. ⌘[ also
-  returns from any item you navigated to.
+- **Mac:** the card is its block in the notes. Its text stays where it is
+  while its surface becomes the block's and the notes fade in around it. ⌘O,
+  the item title above the card and Notes under it all do this; E (or Edit) does the same with
+  the caret in the question. There is no separate card editor: it is the
+  notes editor, everywhere. A glass "Back to review" pill floats at the
+  bottom; Escape, ⌘O and ⌘[ do the same. Its x only puts the pill away until
+  the next visit. Going back, the card lifts off its block with any edit
+  applied and settles in the middle, answer showing, since the notes showed it.
 - The review session never resets for this: position, progress and undo
   survive, and the queue is not rebuilt until you leave review.
 - From an item, "Review this item's cards" starts a short review of just
@@ -208,8 +213,9 @@ you:
 - **Lists.** With Group by set to List, both the sidebar and All items show lists
   in the user's order, their items indented on a guide that curves into each row,
   then No list. A list's name opens its page; the chevron folds it. Every group
-  folds, dates too. Drag a header to move a list (a line shows where it lands), or
-  a row onto a list to add it; it stays in the lists it was in. ⌘⇧A opens the
+  folds, dates too. Drag a header onto another to move a list (a line shows where it lands),
+  or a row onto a list to add it; it stays in the lists it was in. Let go outside
+  the window, either opens in a window of its own, like any row. ⌘⇧A opens the
   picker: type to filter, Return ticks, an unknown name offers to make the list.
 - A list's page: title, colour, its items, then its own note and cards.
 - Items without a preview image show their favicon on a plain tile.
@@ -233,10 +239,18 @@ you:
   never blurs a title the bar does not also show.
 - Review is a page like the others: "Reviewing due cards" (or new cards, or
   the item's title) in the title bar with a faint "n left" under it, and
-  Notes, Undo and End on the right. A short card sits in the middle of the
+  Undo and End on the right. Under the card, Skip, Reveal (Hide once
+  the answer shows), Edit and Notes sit side by side. The
+  ratings under them are one group, from red to green. A short card sits in the middle of the
   page; a long one starts at its top and scrolls between the bar and the
-  ratings, fading at an edge while more lies beyond it. Skip and the
+  ratings, fading at an edge while more lies beyond it. They and the
   ratings never move.
+- Windows: ⌘-click an item, All items, Flashcards or a Review button to open
+  it in a new window, or drag it out of the window and let go: the window opens
+  there, in the Space showing. A card group dragged by its title starts a
+  review of that item's cards. "Open in new window" is in the item menu and on
+  ⌘⌥N. A new window is a whole one, with its own history and its sidebar
+  closed. Dropping back on one of the app's windows does nothing.
 - Scroll bars are the thin overlay kind everywhere, shown only while
   scrolling or hovering, whatever the Mac's setting or a mouse.
 - Deleting an item or a card is undone with ⌘Z (and redone with ⌘⇧Z), not a
@@ -247,7 +261,7 @@ you:
   loses focus, so a note being read stays clean.
 - Keyboard: ⌘N new item, ⌘F search, ⌘[ and ⌘] back and forward, ⌘⇧K make a
   card from the selection, ⌘⌥K link, ⌘⌫ delete item. In review: Space flips, 1 to 4
-  rate, S skips, Escape leaves.
+  rate, S skips, E edits, ⌘O shows the notes, Escape leaves.
 
 ### Lists from the keyboard
 

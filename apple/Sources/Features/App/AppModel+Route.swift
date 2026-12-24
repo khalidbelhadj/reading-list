@@ -44,7 +44,10 @@ extension AppModel {
             if let id = currentItem?.id { chooseLists(for: id) }
         case "reorder-lists":
             isPanelOpen = true
-            lists.isReordering = true
+            isReorderingLists = true
+        #if DEBUG && os(macOS)
+            case "window": openDebugWindow()
+        #endif
         #if DEBUG
             case "flow": runDebugFlow()
         #endif

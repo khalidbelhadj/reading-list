@@ -18,10 +18,18 @@ public struct RootView<Shell: View>: View {
     public var body: some View {
         screen
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.background)
+            // The Mac shell draws its own: its sidebar can show the desktop.
+            .background { if Theme.isPhone || model.phase != .ready { Theme.background.ignoresSafeArea() } }
             // No toasts on iPhone: failures are logged and the screen speaks for itself.
-            .overlay { if !Theme.isPhone { NotificationHost() } }
+            .overlay { if showsNotifications { NotificationHost() } }
+            #if os(macOS)
+                .tracksWindow(of: model)
+            #endif
             .onOpenURL { model.open($0) }
+            .onChange(of: model.core.openedUserId) {
+                model.leaveLibrary()
+                if model.phase == .ready { model.enterReady() }
+            }
             .onChange(of: model.phase, initial: true) { if model.phase == .ready { model.enterReady() } }
             .onChange(of: model.library?.settings.sounds, initial: true) {
                 Sounds.shared.enabled = model.library?.settings.sounds ?? true
@@ -38,16 +46,16 @@ public struct RootView<Shell: View>: View {
                 .sheet(isPresented: $model.isCapturing) { CaptureSheet(model: model) }
                 .sheet(isPresented: $model.isShowingSettings) { SettingsSheet(model: model) }
                 .sheet(isPresented: isChoosingLists) {
-                    if let id = model.lists.choosingFor { ListPicker(model: model, itemId: id) }
+                    if let id = model.choosingListsFor { ListPicker(model: model, itemId: id) }
                 }
-                .sheet(isPresented: Bindable(model.lists).isReordering) { ReorderListsSheet(model: model) }
+                .sheet(isPresented: $model.isReorderingLists) { ReorderListsSheet(model: model) }
             #else
                 .overlay {
-                    if let id = model.lists.choosingFor {
+                    if let id = model.choosingListsFor {
                         ListPicker(model: model, itemId: id).id(id).transition(.opacity)
                     }
                 }
-                .animation(.easeOut(duration: 0.14), value: model.lists.choosingFor)
+                .animation(.easeOut(duration: 0.14), value: model.choosingListsFor)
             #endif
             .confirmDestructive(
                 deletesList ? "Delete this list?" : "Delete this item?",
@@ -66,9 +74,18 @@ public struct RootView<Shell: View>: View {
     #if os(iOS)
         private var isChoosingLists: Binding<Bool> {
             Binding(
-                get: { model.lists.choosingFor != nil }, set: { if !$0 { model.lists.choosingFor = nil } })
+                get: { model.choosingListsFor != nil }, set: { if !$0 { model.choosingListsFor = nil } })
         }
     #endif
+
+    /// In one window, the one in use.
+    private var showsNotifications: Bool {
+        #if os(macOS)
+            model.core.windows.front == nil || model.core.windows.front === model
+        #else
+            false
+        #endif
+    }
 
     @ViewBuilder
     private var screen: some View {

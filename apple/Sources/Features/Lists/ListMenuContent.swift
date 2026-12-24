@@ -21,6 +21,13 @@ struct ListMenuContent: View {
         } label: {
             MenuLabel("Chat with Claude", .claude, iconTint: Theme.claude)
         }
+        #if os(macOS)
+            Button {
+                model.core.windows.open(.item(list.id))
+            } label: {
+                MenuLabel("Open in new window", .appWindow)
+            }
+        #endif
         Divider()
         Picker(
             selection: Binding(
@@ -48,7 +55,7 @@ struct ListMenuContent: View {
             .disabled(!model.canMoveList(list.id, by: 1))
         #else
             Button {
-                model.lists.isReordering = true
+                model.isReorderingLists = true
             } label: {
                 MenuLabel("Reorder lists", .arrowsSort)
             }

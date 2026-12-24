@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Launch arguments for opening an app straight onto a screen, so
 /// `scripts/shot.sh` can capture any screen repeatably:
-/// `-screen home|item:<id or first>|review|review:revealed|review:autoplay|review:longest|deck|capture|new-menu|new-note|edit-link[:<id>]|setup|first-sync|panel[:autoplay]|search:<query>|settings[:general|shortcuts|connections|account]|palette[:commands|search:<query>]|reveal:<query>|list[:<title>]|list-picker[:<title>]|reorder-lists`,
-/// `-appearance dark`, `-fake-tabs` (debug Mac builds: the first items show as open in Chrome, in the sidebar), `-scroll <points>` (the Mac notes open scrolled), and `-signin-dev` (debug builds: sign in as the local
+/// `-screen home|item:<id or first>|review|review:revealed|review:autoplay|review:longest|review:notes|review:edit|review:return|window[:deck|drop]|deck|capture|new-menu|new-note|edit-link[:<id>]|setup|first-sync|panel[:autoplay]|search:<query>|settings[:general|shortcuts|connections|account]|palette[:commands|search:<query>]|reveal:<query>|list[:<title>]|list-picker[:<title>]|reorder-lists`,
+/// `-appearance dark`, `-muted` (no sounds, whatever the setting), `-fake-tabs` (debug Mac builds: the first items show as open in Chrome, in the sidebar), `-scroll <points>` (the Mac notes open scrolled), and `-signin-dev` (debug builds: sign in as the local
 /// dev user when signed out, so shots run unattended).
 public struct DebugRoute: Sendable, Equatable {
     public let screen: String?

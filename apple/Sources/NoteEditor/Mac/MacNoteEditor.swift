@@ -11,6 +11,8 @@
         var contentInset: CGFloat = 24
         var header: AnyView?
         var onScroll: ((CGFloat) -> Void)?
+        var cardAnchor: NoteCardAnchor?
+        var onEscape: (() -> Void)?
 
         func makeNSView(context: Context) -> NSScrollView {
             let textView = NoteTextView.make()
@@ -23,6 +25,7 @@
             if let header {
                 let document = MacEditorDocument(textView: textView, header: header)
                 scroll.documentView = document
+                document.onLayout = { [weak cardAnchor] in cardAnchor?.documentDidLayout() }
                 // The document follows the visible width; the clip view reports scrolling.
                 scroll.contentView.postsFrameChangedNotifications = true
                 scroll.contentView.postsBoundsChangedNotifications = true
@@ -30,6 +33,8 @@
             } else {
                 scroll.documentView = textView
             }
+            cardAnchor?.textView = textView
+            textView.onEscape = onEscape
             context.coordinator.onScroll = onScroll
             textView.engine.onTextChange = { newText in
                 if newText != context.coordinator.text.wrappedValue { context.coordinator.text.wrappedValue = newText }
@@ -56,6 +61,7 @@
             if let header { document?.setHeader(header) }
             context.coordinator.onScroll = onScroll
             context.coordinator.text = $text
+            textView.onEscape = onEscape
             textView.engine.onUploadImage = onUploadImage
             if textView.string != text { textView.engine.load(text) }
             if let reveal, reveal.id != context.coordinator.revealed {
@@ -115,9 +121,6 @@
     /// the palette has had the focus.
     @MainActor
     public enum NoteEditorFocus {
-        /// Posted when Escape is pressed in the notes: the app moves the keyboard elsewhere.
-        public static let didAskToLeave = Notification.Name("NoteEditorDidAskToLeave")
-
         @discardableResult
         public static func focus(in window: NSWindow?) -> Bool {
             guard let window, let editor = find(in: window.contentView) else { return false }

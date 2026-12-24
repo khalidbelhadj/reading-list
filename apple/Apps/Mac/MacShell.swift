@@ -8,6 +8,8 @@ import SwiftUI
 struct MacShell: View {
     @Bindable var model: AppModel
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.openWindow) private var openWindow
     /// Where the sidebar ends, for the resize edge laid over the split view.
     @State private var sidebarWidth: CGFloat = 0
     private static let sidebarWidths: ClosedRange<CGFloat> = 250...400
@@ -41,26 +43,34 @@ struct MacShell: View {
                     }
                     .sharedBackgroundVisibility(.hidden)
                 }
-                .navigationSplitViewColumnWidth(
-                    min: Self.sidebarWidths.lowerBound, ideal: 280, max: Self.sidebarWidths.upperBound
-                )
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width
                 } action: {
                     sidebarWidth = $0
                 }
+                // Last on purpose: with another modifier outside it SwiftUI drops the limits (its own
+                // minimum is 140), and the divider could squash the sidebar.
+                .navigationSplitViewColumnWidth(
+                    min: Self.sidebarWidths.lowerBound, ideal: 280, max: Self.sidebarWidths.upperBound
+                )
         } detail: {
             DetailView(model: model)
                 // The system's title bar: plain at rest, glass with a dividing line once content scrolls under it.
                 // The sidebar's toggle, back, forward and search stay in the bar when it closes,
                 // so the page adds none of its own.
                 .toolbar {
-                    ToolbarItem(placement: .primaryAction) { ItemMenu(model: model) }
+                    // Holds the menu at the far edge in a window that opened without its sidebar.
+                    ToolbarSpacer(.flexible, placement: .primaryAction)
+                    ToolbarItem(placement: .primaryAction) { if !model.isReviewing { ItemMenu(model: model) } }
                         .sharedBackgroundVisibility(.hidden)
                 }
         }
         .navigationTitle("")
         .toolbar(removing: .sidebarToggle)
+        // What the sidebar's glass has behind it; the pages stop at its edge (pageBackground).
+        .background {
+            Theme.background.opacity(reduceTransparency ? 1 : model.transparency.sidebarPage).ignoresSafeArea()
+        }
         // Over the split view, not inside a column: see SidebarResizeEdge.
         .overlay(alignment: .topLeading) {
             if model.isSidebarVisible, sidebarWidth > 0 {
@@ -87,6 +97,7 @@ struct MacShell: View {
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
         }
+        .onAppear { model.attach { [openWindow] in openWindow(id: "page", value: $0) } }
         .onChange(of: model.isShowingSettings, initial: true) {
             guard model.isShowingSettings else { return }
             model.isShowingSettings = false

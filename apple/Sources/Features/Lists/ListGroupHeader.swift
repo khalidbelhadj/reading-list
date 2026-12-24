@@ -23,8 +23,8 @@ struct ListGroupHeader: View {
             selected: selected, isTargeted: isTargeted, action: open
         )
         .contextMenu { ListMenuContent(model: model, list: list) }
+        .dragsToWindow(.item(list.id), title: list.displayTitle, model: model)
         #if os(macOS)
-            .onDrag { model.dragProvider(for: list.id) }
             .listDrop(model: model, listId: list.id, drop: $drop)
         #endif
         .accessibilityIdentifier("list-header")

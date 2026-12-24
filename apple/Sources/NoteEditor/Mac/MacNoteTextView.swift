@@ -10,6 +10,8 @@
         private lazy var slashMenu = SlashMenuPresenter(textView: self)
         private lazy var mathPreview = MathPreviewPresenter(textView: self)
         var placeholder = ""
+        /// Escape, once nothing in the notes has a use for it: the app moves the keyboard elsewhere.
+        var onEscape: (() -> Void)?
         /// The least room beside the text column; the column is centred above this.
         var minimumSideInset: CGFloat = 24
 
@@ -280,8 +282,8 @@
             case #selector(moveRight(_:)), #selector(moveForward(_:)): handled = engine.moveCaret(forward: true)
             case #selector(cancelOperation(_:)) where engine.handleMathEscape(): handled = true
             case #selector(cancelOperation(_:)):
-                // Escape leaves the notes for the list beside them (not the word-completion popup).
-                NotificationCenter.default.post(name: NoteEditorFocus.didAskToLeave, object: self)
+                // Never the word-completion popup.
+                onEscape?()
                 handled = true
             default: handled = false
             }

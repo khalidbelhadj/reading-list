@@ -3,4 +3,5 @@
 # the local backend (Docker Supabase + `bun run dev`).
 set -euo pipefail
 cd "${0:A:h}/.."
-swift test "$@"
+# No review taps or chimes from the tests.
+RL_MUTED=1 swift test "$@"

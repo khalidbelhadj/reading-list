@@ -15,8 +15,10 @@ records, `sync.md` for how they move, and `decisions.md` for why.
 
 ## The main objects
 
-- **`AppModel`** (one per app): owns the `Session`, and once signed in, the
-  `Library` for that user.
+- **`AppCore`** (one per app): owns the `Session`, and once signed in, the
+  `Library` for that user, and whatever else every window shares.
+- **`AppModel`** (one per window, so one on iPhone): where that window is, its
+  history, its review and its palette, over the `AppCore`.
 - **`Session`**: the Supabase session. Signed out, signing in, or signed in
   with an `Account` (user id, email, API client).
 - **`Library`** (`@MainActor @Observable`): what screens read and call.
@@ -44,10 +46,13 @@ own card rows; Realtime tells the other devices, which pull.
 `Sources/Features` holds everything both apps share; `Apps/Mac` and
 `Apps/iOS` only supply the window, the navigation shell and the menu bar.
 
-- `App/`: `AppModel` (session, library, destination and back/forward history,
-  item actions), `RootView` (setup, first sync, or the shell the app passes
+- `App/`: `AppCore` (session, library), `AppModel` (one window: destination,
+  back/forward history, item actions), `RootView` (setup, first sync, or the shell the app passes
   in, plus app-wide sheets, delete confirmation, notifications),
   `DetailView` (item, deck or review), `Platform` (clipboard, open url).
+- `Windows/` (Mac): `WindowPage` (what a window opens on; `follow` is every
+  click that ⌘ sends to a new window), `AppWindows` (the open windows and the
+  one the menu bar acts on), `dragsToWindow` (a row dropped outside opens there).
 - `Commands/`: `AppCommands.all`, the one list of `Command`s (id, title,
   shortcut, group, availability, run). The Mac menu bar is built from it
   (`Apps/Mac/AppMenu.swift`); the palette and shortcuts page will be too.
@@ -59,7 +64,8 @@ own card rows; Realtime tells the other devices, which pull.
   `ItemMenu`/`ItemMenuContent`, the iPhone in-app browser sheet.
 - `Review/`: `ReviewModel` (one run: fixed queue, skip, single-step Undo),
   `ReviewStage` (flip, drag to rate, flying cards, keys), `ReviewScreen`
-  (notes beside the card on the Mac, in a sheet on iPhone), `DeckView`.
+  (notes in a sheet on iPhone), `MacReviewPage` (the Mac's card and the
+  passage into its notes and back), `DeckView`.
 - `Palette/`: `PaletteView` (the Mac command palette over `DesignKit.PalettePanel`) and `PaletteResults`, the pure functions that turn items, commands and search hits into rows (fuzzy matching is `Fuzzy` in `ReadingCore`).
 - `Settings/`: the Settings window's pages (`GeneralSettings`, `ShortcutsSettings`, `ConnectionsSettings`, `AccountSettings`), shared by the Mac Settings scene (`Apps/Mac/SettingsWindow.swift`); `SettingsSheet` is the iPhone's.
 - `Capture/`, `Setup/`: the New sheet, the settings sheet,
@@ -70,7 +76,7 @@ the panel under the item view and pushes it aside with an edge swipe.
 
 ## Debugging and verification
 
-`-screen home|item:<id>|review[:revealed]|deck|capture|setup|first-sync|panel|search:<q>|settings[:general|shortcuts|connections|account]|palette[:commands|search:<q>|items:<q>]|reveal:<q>`
+`-screen home|item:<id>|review[:revealed|notes|edit|return]|window[:deck|drop]|deck|capture|setup|first-sync|panel|search:<q>|settings[:general|shortcuts|connections|account]|palette[:commands|search:<q>|items:<q>]|reveal:<q>`
 (and `flow`, a debug write-path run) with `-signin-dev` to sign in as the
 local dev user; `SHOT_ARGS=-signin-dev scripts/shot.sh ...` passes launch
 arguments through.

@@ -93,11 +93,11 @@ enum EditorFonts {
 
 /// Sizes from DesignKit's type scale.
 enum EditorScale {
-    static let body = TextStyle.title.size
+    static let body = TextStyle.note.size
     static let code = (TextStyle.title.size * 0.88).rounded()
     static let small = TextStyle.small.size
     static let micro = TextStyle.micro.size
-    static let bodyLineHeight = (TextStyle.title.size * 1.58).rounded()
+    static let bodyLineHeight = TextStyle.note.lineHeight
     static let codeLineHeight = (TextStyle.title.size * 1.5).rounded()
     /// About 70 characters of body text, the comfortable reading measure.
     static let maxColumnWidth: CGFloat = 600

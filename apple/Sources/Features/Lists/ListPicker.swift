@@ -37,7 +37,7 @@ import SwiftUI
             query = ""
         }
 
-        private func close() { model.lists.choosingFor = nil }
+        private func close() { model.choosingListsFor = nil }
     }
 #else
     /// The top of a lists sheet: what it is, about which item, and Done.

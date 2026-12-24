@@ -27,11 +27,24 @@ public final class ReviewModel {
     /// How many cards got each grade this run, for the summary.
     public private(set) var gradeCounts: [DesignKit.Rating: Int] = [:]
     public let totalCount: Int
-    /// The Mac's split: notes beside the card.
-    public var showsNotes = false
     /// The iPhone's sheet over the card.
     public var showsNotesSheet = false
+    /// The Mac: the notes the card comes from, open around it.
+    private(set) var notes: CardNotes?
+    /// A card's schedule was changed by a rating here.
+    @ObservationIgnored var onRated: ((String) -> Void)?
     private var lastStep: Step?
+
+    /// The card's place in its item's notes. It stays on the card it was
+    /// opened from, whatever happens to the queue meanwhile.
+    struct CardNotes: Equatable {
+        let itemId: String
+        let cardId: String
+        /// Opened to change the card: the caret goes to its question.
+        let isEditing: Bool
+        /// On the way back to the card.
+        var isClosing = false
+    }
 
     public init(queue: ReviewQueue, library: Library) {
         self.queue = queue
@@ -141,6 +154,9 @@ public final class ReviewModel {
         Sounds.shared.cardRevealed()
     }
 
+    /// Turns the card back to its question, to try it again before rating.
+    public func hide() { isRevealed = false }
+
     func rate(_ grade: Grade) {
         guard let card = remaining.first, isRevealed else { return }
         flushPending()
@@ -150,6 +166,7 @@ public final class ReviewModel {
         lastStep = Step(card: card, kind: .rated(grade, receipt))
         reviewedCount += 1
         gradeCounts[grade.designGrade, default: 0] += 1
+        if queue.affectsSchedule { onRated?(card.id) }
         isRevealed = false
         Haptics.rated(grade.designGrade)
         Sounds.shared.cardRated(step: grade.step)
@@ -188,8 +205,48 @@ public final class ReviewModel {
         isRevealed = false
     }
 
+    // MARK: Notes
+
+    func openNotes(editing: Bool = false) {
+        guard notes == nil, let card = current, let itemId = card.itemId else { return }
+        notes = CardNotes(itemId: itemId, cardId: card.id, isEditing: editing)
+    }
+
+    /// Asks for the card back; the page calls `notesClosed` once it is.
+    func closeNotes() { notes?.isClosing = true }
+
+    func toggleNotes() { if notes == nil { openNotes() } else { closeNotes() } }
+
+    /// The notes showed the answer, so the card has too.
+    func answerSeenInNotes() { isRevealed = true }
+
+    /// Cards whose block was deleted in the notes leave the queue.
+    func dropDeletedCards() {
+        let first = current?.id
+        let existing = Set(library.cards.map(\.id))
+        remaining.removeAll { !existing.contains($0.id) }
+        if current?.id != first { isRevealed = false }
+        // Undo would bring back a card that no longer exists.
+        if let step = lastStep, !existing.contains(step.card.id) {
+            flushPending()
+            lastStep = nil
+        }
+    }
+
+    func notesClosed() { notes = nil }
+
+    /// Another window rated a card this run was going to ask.
+    func cardRatedElsewhere(_ cardId: String) {
+        guard queue.affectsSchedule, let index = remaining.firstIndex(where: { $0.id == cardId }) else { return }
+        remaining.remove(at: index)
+        if index == 0 { isRevealed = false }
+        if remaining.isEmpty { flushPending() }
+    }
+
     /// An item was deleted mid-run: its cards leave the queue.
     func drop(itemId: String) {
+        if notes?.itemId == itemId { notes = nil }
+        if current?.itemId == itemId { isRevealed = false }
         remaining.removeAll { $0.itemId == itemId }
         flushPending()
         lastStep = nil

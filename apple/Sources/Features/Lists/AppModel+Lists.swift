@@ -19,7 +19,7 @@ extension AppModel {
     /// Opens the list picker for an item.
     public func chooseLists(for itemId: String) {
         guard item(itemId)?.isList == false else { return }
-        lists.choosingFor = itemId
+        choosingListsFor = itemId
     }
 
     func toggle(_ itemId: String, inList listId: String) {

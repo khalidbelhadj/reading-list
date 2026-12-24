@@ -10,10 +10,14 @@ public struct ScrollEdgeFade: View {
 
     public var body: some View {
         ZStack {
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .mask(fade(solidUntil: 0.7))
-            fade(solidUntil: 0.55, color: Theme.background, peak: 0.94)
+            // On the Mac the material is greyer than the page, and showed as a band.
+            if Theme.isPhone {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .mask(fade(solidUntil: 0.7))
+            }
+            fade(
+                solidUntil: Theme.isPhone ? 0.55 : 0.7, color: Theme.background, peak: Theme.isPhone ? 0.94 : 1)
         }
         .frame(height: height)
         .frame(maxWidth: .infinity)

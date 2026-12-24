@@ -1,15 +1,11 @@
 import Foundation
 import Observation
 
-/// What the screens share about lists and groups: which groups are folded,
-/// the item whose lists are being chosen, and what is being dragged.
+/// What every window shares about lists and groups: which groups are folded,
+/// and the row being dragged onto a list.
 @MainActor
 @Observable
 public final class ListsState {
-    /// The item the list picker is open for.
-    var choosingFor: String?
-    /// iPhone: the "Reorder lists" sheet is open.
-    var isReordering = false
     /// Mac: the item or list picked up from a row, while it is dragged.
     var draggedId: String?
 
