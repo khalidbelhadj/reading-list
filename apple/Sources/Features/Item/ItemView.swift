@@ -33,7 +33,7 @@ struct ItemView: View {
         self.model = model
         self.itemId = itemId
         self.isEmbedded = isEmbedded
-        let item = model.library?.items.first { $0.id == itemId }
+        let item = model.item(itemId)
         _title = State(initialValue: item?.title ?? "")
         _notes = State(initialValue: item?.notes ?? "")
         let pending = model.pendingFocus?.itemId == itemId ? model.pendingFocus?.field : nil
@@ -41,7 +41,7 @@ struct ItemView: View {
         _notesFocusToken = State(initialValue: pending == .notes ? 1 : 0)
     }
 
-    private var item: Item? { model.library?.items.first { $0.id == itemId } }
+    private var item: Item? { model.item(itemId) }
 
     var body: some View {
         if let item {
@@ -172,9 +172,7 @@ struct ItemView: View {
 
     private func compactTitle(_ item: Item) -> some View {
         HStack(spacing: 8) {
-            if item.domain != nil {
-                Favicon(url: item.url, storedFaviconURL: item.faviconUrl, size: 20)
-            }
+            if item.isList || item.domain != nil { ItemIcon(item: item, size: 20) }
             Text(title.isEmpty ? item.displayTitle : title)
                 .textStyle(.body, .semibold)
                 .foregroundStyle(Theme.foreground)
@@ -195,7 +193,8 @@ struct ItemView: View {
     private func header(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             EditableText(
-                text: $title, placeholder: item.domain ?? "Untitled", multiline: true, autofocus: focusesTitle,
+                text: $title, placeholder: item.isList ? "List name" : item.domain ?? "Untitled", multiline: true,
+                autofocus: focusesTitle,
                 onReturn: { notesFocusToken += 1 },
                 onCommit: { model.rename(itemId, to: $0) }
             )
@@ -208,6 +207,12 @@ struct ItemView: View {
             } action: {
                 titleHeight = $0
             }
+            if item.isList { ListPageHeader(model: model, list: item) } else { chips(item) }
+        }
+    }
+
+    private func chips(_ item: Item) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
             // A row of chips; the link's preview needs the column's width, so the row
             // becomes a column while it is open. One layout, so the pill keeps its identity and morphs.
             let chips =
@@ -228,6 +233,7 @@ struct ItemView: View {
                     if item.read {
                         StatusChip(icon: .check, label: "Read")
                     }
+                    if !isEmbedded, !Theme.isPhone { listsChip }
                 }
             }
             // Exactly the column's width, however wide the chips: a wider row measured halfway
@@ -239,7 +245,17 @@ struct ItemView: View {
                 headerWidth = $0
             }
             .animation(.smooth(duration: 0.42, extraBounce: 0.02), value: model.isLinkPreviewOpen)
+            // A phone's row has no room left for names.
+            if !isEmbedded, Theme.isPhone { listsChip }
         }
+    }
+
+    private var listsChip: some View {
+        ListsChip(
+            lists: (model.library?.lists(of: itemId) ?? []).map {
+                ListsChip.Entry(id: $0.id, title: $0.displayTitle, color: $0.dot ?? Theme.mutedForeground)
+            }
+        ) { model.chooseLists(for: itemId) }
     }
 
     private func scheduleSave() {

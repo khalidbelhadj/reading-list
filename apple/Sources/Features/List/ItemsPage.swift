@@ -14,7 +14,6 @@ struct ItemsPage: View {
     /// Mac: the row the keyboard is on, and asks for the search field's focus.
     @State private var cursor: String?
     @State private var searchFocus = 0
-    @State private var starredExpanded = true
 
     private typealias AppSettings = ReadingCore.Settings
 
@@ -55,8 +54,16 @@ struct ItemsPage: View {
     }
 
     private static let columnWidth: CGFloat = 760
-    /// A starred item shows twice, in Starred and in its group, so its Starred row has an id of its own.
-    private static let starredPrefix = "starred-"
+    /// The space between rows, which a list's guide runs on through.
+    private static let rowGap: CGFloat = 2
+
+    /// A row: an item, or a list's header. An item shows twice when it is starred or in two lists,
+    /// so rows have ids of their own.
+    private struct Row {
+        let id: String
+        let itemId: String
+        var list: ItemGroup?
+    }
 
     /// iPhone: a list, for the swipes. Mac: a plain column, which keeps the keyboard's cursor.
     @ViewBuilder
@@ -73,14 +80,18 @@ struct ItemsPage: View {
             // Rows close up over a deleted item, and a starred one slides into Starred.
             .animation(Theme.layoutMotion, value: model.library?.items.map(\.id))
             .animation(Theme.layoutMotion, value: model.starredItems.map(\.id))
+            .animation(Theme.layoutMotion, value: model.library?.lists.map(\.id))
+            .animation(Theme.layoutMotion, value: model.library?.listMembers)
         #else
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: Self.rowGap) {
                     rows(trimmed)
                 }
                 .frame(maxWidth: Self.columnWidth)
                 // Rows close up over a deleted item.
                 .animation(Theme.layoutMotion, value: model.library?.items.map(\.id))
+                .animation(Theme.layoutMotion, value: model.library?.lists.map(\.id))
+                .animation(Theme.layoutMotion, value: model.library?.listMembers)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
@@ -90,43 +101,69 @@ struct ItemsPage: View {
 
     #if os(macOS)
         private func keys(_ trimmed: String) -> PageKeys {
-            PageKeys(
-                model: model, ids: visibleIds(trimmed), cursor: $cursor, query: $query,
+            let rows = visibleRows(trimmed)
+            return PageKeys(
+                model: model, ids: rows.map(\.id), cursor: $cursor, query: $query,
                 focusSearch: { searchFocus += 1 },
-                open: { entry in
-                    model.openItem(
-                        entry.hasPrefix(Self.starredPrefix) ? String(entry.dropFirst(Self.starredPrefix.count)) : entry)
+                open: { id in if let row = rows.first(where: { $0.id == id }) { model.openItem(row.itemId) } },
+                fold: { id, isFolded in
+                    guard trimmed.isEmpty, let group = rows.first(where: { $0.id == id })?.list else { return false }
+                    // Left on a row lands on its list's header; Right only unfolds from there.
+                    guard isFolded || id == group.id else { return true }
+                    withAnimation(Theme.layoutMotion) {
+                        model.expanded(group.id, in: .page).wrappedValue = !isFolded
+                    }
+                    cursor = group.id
+                    return true
                 })
         }
 
-        /// The rows in the order shown: Starred, then the date groups one after another.
-        private func visibleIds(_ trimmed: String) -> [String] {
+        /// The rows in the order shown: Starred, then the groups one after another.
+        private func visibleRows(_ trimmed: String) -> [Row] {
             let shown = shown(trimmed)
-            let starred = starredExpanded ? shown.starred.map { Self.starredPrefix + $0.id } : []
-            let items = shown.items
-            guard let settings = model.library?.settings, settings.groupBy == .day else {
-                return starred + items.map(\.id)
+            var rows: [Row] = []
+            if isExpanded("starred", trimmed) {
+                rows += shown.starred.map { Row(id: "starred-\($0.id)", itemId: $0.id) }
             }
-            return starred
-                + DateGroup.sections(of: items, key: settings.sortBy.key, now: Date()).flatMap { $0.items.map(\.id) }
+            for group in shown.groups {
+                let list = group.list.map { _ in group }
+                if let item = group.list { rows.append(Row(id: group.id, itemId: item.id, list: list)) }
+                guard isExpanded(group.id, trimmed) else { continue }
+                rows += group.items.map { Row(id: group.rowId($0), itemId: $0.id, list: list) }
+            }
+            return rows
         }
     #endif
 
     // MARK: Lists
 
-    /// The list, filtered to the matches while searching: the same rows, Starred and groups.
-    private func shown(_ trimmed: String) -> (starred: [Item], items: [Item]) {
-        guard !trimmed.isEmpty else { return (model.starredItems, model.recentItems) }
+    /// The list, filtered to the matches while searching: the same rows, Starred and groups,
+    /// without the lists nothing matches in.
+    private func shown(_ trimmed: String) -> (starred: [Item], groups: [ItemGroup]) {
+        guard !trimmed.isEmpty else {
+            return (model.starredItems, model.groups(of: model.recentItems, everything: "All"))
+        }
         let matches = Set(model.hits(for: trimmed).map(\.item.id))
+        let items = model.recentItems.filter { matches.contains($0.id) }
         return (
-            model.starredItems.filter { matches.contains($0.id) }, model.recentItems.filter { matches.contains($0.id) }
+            model.starredItems.filter { matches.contains($0.id) },
+            model.groups(of: items, everything: "All").filter { !$0.items.isEmpty }
         )
+    }
+
+    /// Searching looks inside folded groups too.
+    private func isExpanded(_ group: String, _ trimmed: String) -> Bool {
+        !trimmed.isEmpty || model.isExpanded(group, in: .page)
+    }
+
+    private func expanded(_ group: String, _ trimmed: String) -> Binding<Bool> {
+        trimmed.isEmpty ? model.expanded(group, in: .page) : .constant(true)
     }
 
     @ViewBuilder
     private func rows(_ trimmed: String) -> some View {
-        let (starred, items) = shown(trimmed)
-        if items.isEmpty {
+        let (starred, groups) = shown(trimmed)
+        if groups.allSatisfy({ $0.items.isEmpty && $0.list == nil }) {
             Group {
                 if trimmed.isEmpty {
                     EmptyState(title: "No items yet", description: "Press New to save a link.", alignment: .center)
@@ -147,50 +184,54 @@ struct ItemsPage: View {
                 Section {
                     CollapsibleSectionHeader(
                         "Starred", icon: .starFilled, iconTint: Theme.starred, count: starred.count,
-                        expanded: $starredExpanded
+                        expanded: expanded("starred", trimmed)
                     )
                     .padding(.horizontal, 8)
                     .padding(.top, 12)
                     .pageRow()
-                    if starredExpanded {
-                        ForEach(starred) { row($0, entry: Self.starredPrefix + $0.id) }
+                    if isExpanded("starred", trimmed) {
+                        ForEach(starred) { row($0, entry: "starred-\($0.id)") }
                     }
                 }
             }
-            groups(items, afterStarred: !starred.isEmpty)
+            ForEach(groups) { group in
+                Section { section(group, trimmed, afterStarred: !starred.isEmpty) }
+            }
         }
     }
 
-    /// Everything, in its date groups, or under one heading when Starred sits above.
     @ViewBuilder
-    private func groups(_ items: [Item], afterStarred: Bool) -> some View {
-        if let settings = model.library?.settings, settings.groupBy == .day {
-            ForEach(DateGroup.sections(of: items, key: settings.sortBy.key, now: Date()), id: \.group.key) {
-                section in
-                Section {
-                    header(section.group.label)
-                    ForEach(section.items) { row($0) }
+    private func section(_ group: ItemGroup, _ trimmed: String, afterStarred: Bool) -> some View {
+        switch group.kind {
+        case .list(let list):
+            ListGroupHeader(
+                model: model, list: list, count: group.items.count, expanded: expanded(group.id, trimmed),
+                selected: cursor == group.id
+            ) { model.openItem(list.id) }
+            .padding(.top, 12)
+            .id(group.id)
+            .pageRow()
+        // With nothing above it, one list of everything needs no heading.
+        case .everything where !afterStarred: EmptyView()
+        case .date, .unlisted, .everything:
+            CollapsibleSectionHeader(group.title, expanded: expanded(group.id, trimmed))
+                .padding(.horizontal, 8)
+                .padding(.top, 16)
+                .pageRow()
+        }
+        if isExpanded(group.id, trimmed) || (group.id == "everything" && !afterStarred) {
+            ForEach(group.items) { item in
+                if let list = group.list {
+                    row(item, entry: group.rowId(item), list: list, isLast: item.id == group.items.last?.id)
+                } else {
+                    row(item, entry: group.rowId(item))
                 }
             }
-        } else {
-            Section {
-                if afterStarred { header("All") }
-                ForEach(items) { row($0) }
-            }
         }
     }
 
-    private func header(_ title: String) -> some View {
-        Text(title)
-            .textStyle(.small, .medium)
-            .foregroundStyle(Theme.mutedForeground)
-            .padding(.horizontal, 8)
-            .padding(.top, 20)
-            .padding(.bottom, 4)
-            .pageRow()
-    }
-
-    private func row(_ item: Item, entry: String? = nil) -> some View {
+    /// `list`: the row hangs off that list's guide.
+    private func row(_ item: Item, entry: String, list: Item? = nil, isLast: Bool = false) -> some View {
         Button {
             model.openItem(item.id)
         } label: {
@@ -198,16 +239,21 @@ struct ItemsPage: View {
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
                 storedFaviconURL: item.faviconUrl, starred: item.starred, read: item.read,
                 cardCount: model.cardCount(for: item.id), meta: age(of: item), density: .preview,
-                selected: cursor == (entry ?? item.id))
+                selected: cursor == entry)
         }
         .buttonStyle(.plain)
         #if os(iOS)
             .onAppear { model.rowAppeared(item) }
+        #else
+            .onDrag { model.dragProvider(for: item.id) }
+        #endif
+        .modifier(PageRowGuide(isInList: list != nil, isLast: isLast, gap: Self.rowGap))
+        #if os(iOS)
             .itemSwipeActions(model: model, item: item)
         #endif
-        .itemContextMenu(model: model, item: item)
-        .id(entry ?? item.id)
-        .pageRow()
+        .itemContextMenu(model: model, item: item, inList: list)
+        .id(entry)
+        .pageRow(isInList: list != nil)
     }
 
     /// When it was saved or last changed, whichever the list is sorted by.
@@ -229,6 +275,7 @@ struct ItemsPage: View {
         Menu {
             Picker(selection: setting(\.groupBy)) {
                 MenuLabel("Date", .calendar).tag(AppSettings.GroupBy.day)
+                MenuLabel("List", .listDetails).tag(AppSettings.GroupBy.list)
                 MenuLabel("Nothing", .list).tag(AppSettings.GroupBy.none)
             } label: {
                 MenuLabel("Group by", .layoutList)
@@ -243,6 +290,21 @@ struct ItemsPage: View {
             }
             Divider()
             Toggle(isOn: setting(\.showRead)) { MenuLabel("Show read items", .circleCheck) }
+            Divider()
+            Button {
+                model.newList()
+            } label: {
+                MenuLabel("New list", .plus)
+            }
+            #if os(iOS)
+                if (model.library?.lists.count ?? 0) > 1 {
+                    Button {
+                        model.lists.isReordering = true
+                    } label: {
+                        MenuLabel("Reorder lists", .arrowsSort)
+                    }
+                }
+            #endif
         } label: {
             #if os(iOS)
                 RoundGlassLabel(.arrowsSort)
@@ -264,12 +326,30 @@ struct ItemsPage: View {
     }
 }
 
+/// A row under a list's header: indented, on its guide. On iPhone the gap
+/// between rows is inside the row, as a guide can't leave its cell.
+private struct PageRowGuide: ViewModifier {
+    let isInList: Bool
+    let isLast: Bool
+    let gap: CGFloat
+
+    func body(content: Content) -> some View {
+        if !isInList {
+            content
+        } else if Theme.isPhone {
+            content.padding(.vertical, gap).indentGuide(isLast: isLast)
+        } else {
+            content.indentGuide(isLast: isLast, gap: gap)
+        }
+    }
+}
+
 extension View {
     /// A row of the iPhone's list: the page's own spacing, no separators or row background. Nothing on the Mac.
     @ViewBuilder
-    fileprivate func pageRow() -> some View {
+    fileprivate func pageRow(isInList: Bool = false) -> some View {
         #if os(iOS)
-            listRowInsets(EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8))
+            listRowInsets(EdgeInsets(top: isInList ? 0 : 2, leading: 8, bottom: isInList ? 0 : 2, trailing: 8))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
         #else

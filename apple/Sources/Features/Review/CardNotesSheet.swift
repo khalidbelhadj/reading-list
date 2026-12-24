@@ -20,10 +20,10 @@
             self.model = model
             self.itemId = itemId
             self.cardId = cardId
-            _notes = State(initialValue: model.library?.items.first { $0.id == itemId }?.notes ?? "")
+            _notes = State(initialValue: model.item(itemId)?.notes ?? "")
         }
 
-        private var item: Item? { model.library?.items.first { $0.id == itemId } }
+        private var item: Item? { model.item(itemId) }
 
         var body: some View {
             VStack(alignment: .leading, spacing: 0) {

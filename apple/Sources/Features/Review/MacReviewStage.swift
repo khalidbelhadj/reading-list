@@ -88,12 +88,12 @@
 
         private func sourceButton(for card: Card) -> some View {
             let title = review.itemTitle(for: card)
-            let source = review.faviconSource(for: card)
+            let source = review.source(of: card)
             return Button {
                 review.showsNotes.toggle()
             } label: {
                 HStack(spacing: 6) {
-                    if let source { Favicon(url: source.url, storedFaviconURL: source.stored, size: 12) }
+                    if let source { ItemIcon(item: source, size: 12) }
                     Text(title).lineLimit(1)
                 }
                 .textStyle(.small)

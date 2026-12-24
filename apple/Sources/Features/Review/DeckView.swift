@@ -34,8 +34,8 @@ struct DeckView: View {
         guard let library = model.library, !library.cards.isEmpty else { return [] }
         // The same cards the Review button and the sidebar count.
         let dueIds = Set(
-            ReviewQueue(scope: .due, cards: library.cards, items: library.items, now: Date()).cards.map(\.id))
-        let items = Dictionary(library.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            ReviewQueue(scope: .due, cards: library.cards, items: library.itemsAndLists, now: Date()).cards.map(\.id))
+        let items = Dictionary(library.itemsAndLists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let words = CardSearch.words(query)
         let shown =
             !words.isEmpty
@@ -163,7 +163,7 @@ struct DeckView: View {
                 if let item = group.item { model.openItem(item.id) }
             } label: {
                 HStack(spacing: 8) {
-                    if let item = group.item { Favicon(url: item.url, storedFaviconURL: item.faviconUrl, size: 16) }
+                    if let item = group.item { ItemIcon(item: item, size: 16) }
                     Text(group.item?.displayTitle ?? "Cards without an item")
                         .textStyle(.body, .medium)
                         .foregroundStyle(Theme.foreground)
@@ -246,7 +246,7 @@ struct DeckView: View {
 extension AppModel {
     /// Removes a card's block from its item's notes, with Undo.
     func deleteCard(_ card: Card) {
-        guard let library, let itemId = card.itemId, let item = library.items.first(where: { $0.id == itemId }),
+        guard let library, let itemId = card.itemId, let item = library.item(itemId),
             let notes = item.notes, let updated = CardFormat.removeCard(id: card.id, from: notes)
         else { return }
         library.setNotes(itemId, updated)

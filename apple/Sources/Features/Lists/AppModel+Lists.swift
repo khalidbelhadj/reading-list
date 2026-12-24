@@ -1,0 +1,65 @@
+import DesignKit
+import Foundation
+import ReadingCore
+
+extension AppModel {
+    // MARK: Making and choosing
+
+    /// "New list": an empty list at once, opened with its name focused. Left
+    /// unnamed and empty it is deleted again, as a new note is.
+    public func newList() {
+        guard let library else { return }
+        let id = library.createList(title: "")
+        freshNoteId = id
+        pendingFocus = PendingFocus(itemId: id, field: .title)
+        Haptics.created()
+        navigate(to: .item(id))
+    }
+
+    /// Opens the list picker for an item.
+    public func chooseLists(for itemId: String) {
+        guard item(itemId)?.isList == false else { return }
+        lists.choosingFor = itemId
+    }
+
+    func toggle(_ itemId: String, inList listId: String) {
+        guard let library else { return }
+        library.setItem(itemId, inList: listId, library.listMembers[listId]?.contains(itemId) != true)
+        Haptics.toggled()
+    }
+
+    func createList(named title: String, adding itemId: String) {
+        library?.createList(title: title, adding: [itemId])
+        Haptics.created()
+    }
+
+    // MARK: Order
+
+    /// Whether the list can go one place up (-1) or down (1).
+    func canMoveList(_ id: String, by step: Int) -> Bool {
+        guard let lists = library?.lists, let index = lists.firstIndex(where: { $0.id == id }) else { return false }
+        return lists.indices.contains(index + step)
+    }
+
+    func moveList(_ id: String, by step: Int) {
+        guard canMoveList(id, by: step), let index = library?.lists.firstIndex(where: { $0.id == id }) else { return }
+        library?.moveList(id, to: index + step)
+    }
+
+    /// Something dragged onto a list: an item goes in it, another list takes
+    /// the place before or after it. False when there is nothing to do.
+    @discardableResult
+    func drop(_ id: String, onList listId: String, after: Bool) -> Bool {
+        guard let library, id != listId, let dropped = library.item(id) else { return false }
+        guard dropped.isList else {
+            guard library.listMembers[listId]?.contains(id) != true else { return false }
+            library.setItem(id, inList: listId, true)
+            return true
+        }
+        guard let index = library.lists.filter({ $0.id != id }).firstIndex(where: { $0.id == listId }) else {
+            return false
+        }
+        library.moveList(id, to: after ? index + 1 : index)
+        return true
+    }
+}

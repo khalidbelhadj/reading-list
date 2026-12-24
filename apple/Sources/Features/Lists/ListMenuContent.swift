@@ -1,0 +1,74 @@
+import DesignKit
+import ReadingCore
+import SwiftUI
+
+/// A list's menu: on its page and on its header wherever it groups items.
+struct ListMenuContent: View {
+    let model: AppModel
+    let list: Item
+    var confirmsDelete = Theme.isPhone
+
+    var body: some View {
+        if model.cardCount(for: list.id) > 0 {
+            Button {
+                model.startReview(scope: .item(list.id), cram: true)
+            } label: {
+                MenuLabel("Review this list's cards", .cards)
+            }
+        }
+        Button {
+            model.chatWithClaude(list)
+        } label: {
+            MenuLabel("Chat with Claude", .claude, iconTint: Theme.claude)
+        }
+        Divider()
+        Picker(
+            selection: Binding(
+                get: { list.listColor ?? .gray }, set: { model.library?.setColor($0, ofList: list.id) })
+        ) {
+            ForEach(ListColor.allCases, id: \.self) { color in
+                MenuDotLabel(color.rawValue.capitalized, Theme.listColor(color.rawValue)).tag(color)
+            }
+        } label: {
+            MenuLabel("Colour", .palette)
+        }
+        .pickerStyle(.menu)
+        Button {
+            model.moveList(list.id, by: -1)
+        } label: {
+            MenuLabel("Move up", .chevronUp)
+        }
+        .disabled(!model.canMoveList(list.id, by: -1))
+        Button {
+            model.moveList(list.id, by: 1)
+        } label: {
+            MenuLabel("Move down", .chevronDown)
+        }
+        .disabled(!model.canMoveList(list.id, by: 1))
+        #if os(iOS)
+            Button {
+                model.lists.isReordering = true
+            } label: {
+                MenuLabel("Reorder lists", .arrowsSort)
+            }
+        #endif
+        Button {
+            model.toggleHidden(list.id)
+        } label: {
+            MenuLabel(
+                list.hiddenFromReview ? "Show in review" : "Hide from review",
+                list.hiddenFromReview ? .cardsFilled : .cards)
+        }
+        Divider()
+        Button {
+            model.newList()
+        } label: {
+            MenuLabel("New list", .plus)
+        }
+        Button(role: .destructive) {
+            if confirmsDelete { model.deleteRequest = list.id } else { model.delete(list.id) }
+        } label: {
+            MenuLabel("Delete list", .trash, destructive: true)
+        }
+    }
+}

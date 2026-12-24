@@ -7,9 +7,10 @@ import SwiftUI
 /// What a key means in a list: the same keys in the sidebar, the pages'
 /// lists, Settings and the palette. Up and Down, or Control-P and
 /// Control-N as in every Mac text field; Home and End (or ⌘↑ and ⌘↓);
-/// Return to open; / to search; Escape to step back out.
+/// Return to open; Left and Right to fold and unfold a group; / to search;
+/// Escape to step back out.
 public enum ListKey: Equatable, Sendable {
-    case previous, next, first, last, open, search, back
+    case previous, next, first, last, open, fold, unfold, search, back
 
     /// Nil for any other key, which the list leaves to whatever else handles it.
     public init?(key: KeyEquivalent, characters: String, modifiers: EventModifiers) {
@@ -21,6 +22,8 @@ public enum ListKey: Equatable, Sendable {
         case ([], .upArrow): self = .previous
         case ([], .home), (.command, .upArrow): self = .first
         case ([], .end), (.command, .downArrow): self = .last
+        case ([], .leftArrow): self = .fold
+        case ([], .rightArrow): self = .unfold
         case ([], .return): self = .open
         case ([], .escape): self = .back
         default:
@@ -47,7 +50,7 @@ public enum ListKey: Equatable, Sendable {
         case .previous: return index.map { ids[max($0 - 1, 0)] } ?? last
         case .first: return first
         case .last: return last
-        case .open, .search, .back: return nil
+        case .open, .fold, .unfold, .search, .back: return nil
         }
     }
 }

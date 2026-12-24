@@ -9,11 +9,13 @@
     /// swaps the lists for matches.
     public struct PanelView: View {
         @Bindable private var model: AppModel
-        @State private var starredExpanded = true
+        /// The groups whose "Show all" was pressed.
+        @State private var unabridged: Set<String> = []
 
         public init(model: AppModel) { self.model = model }
 
         private static let recentLimit = 25
+        private static let listLimit = 20
 
         /// A plain text row in the same column as the rows above it. The count
         /// is left out where the section's header already shows it.
@@ -70,15 +72,51 @@
                 Section {
                     CollapsibleSectionHeader(
                         "Starred", icon: .starFilled, iconTint: Theme.starred, count: starred.count,
-                        expanded: $starredExpanded
+                        expanded: model.expanded("starred", in: .sidebar)
                     )
                     .padding(.horizontal, Theme.listInset)
                     .plainRow(height: 44)
-                    if starredExpanded {
+                    if model.isExpanded("starred", in: .sidebar) {
                         ForEach(starred) { itemRow($0) }
                     }
                 }
             }
+            if model.library?.settings.groupBy == .list {
+                ForEach(model.groups(of: recent, everything: "Recent")) { listSection($0) }
+            } else {
+                recentSection(recent, shown: shown)
+            }
+        }
+
+        /// A list with its items on a guide, or the items in no list.
+        private func listSection(_ group: ItemGroup) -> some View {
+            let limit = unabridged.contains(group.id) ? Int.max : Self.listLimit
+            let shown = Array(group.items.prefix(limit))
+            let hasMore = shown.count < group.items.count
+            let expanded = model.expanded(group.id, in: .sidebar)
+            return Section {
+                if let list = group.list {
+                    ListGroupHeader(
+                        model: model, list: list, count: group.items.count, expanded: expanded,
+                        selected: model.destination == .item(list.id)
+                    ) { model.openItem(list.id) }
+                    .plainRow(height: 44)
+                } else {
+                    CollapsibleSectionHeader(group.title, expanded: expanded)
+                        .padding(.horizontal, Theme.listInset)
+                        .plainRow(height: 44)
+                }
+                if expanded.wrappedValue {
+                    ForEach(shown) { item in
+                        itemRow(
+                            item, list: group.list, isLastInList: !hasMore && item.id == shown.last?.id)
+                    }
+                    if hasMore { showAllButton(group.items.count) { unabridged.insert(group.id) } }
+                }
+            }
+        }
+
+        private func recentSection(_ recent: [Item], shown: [Item]) -> some View {
             Section {
                 Text("Recent")
                     .textStyle(.small, .medium)
@@ -142,7 +180,8 @@
         }
 
         private func itemRow(
-            _ item: Item, snippet: String? = nil, source: String? = nil, highlight: String? = nil
+            _ item: Item, snippet: String? = nil, source: String? = nil, highlight: String? = nil,
+            list: Item? = nil, isLastInList: Bool = false
         ) -> some View {
             Button {
                 model.openItem(item.id)
@@ -154,9 +193,10 @@
             .buttonStyle(.plain)
             .onAppear { model.rowAppeared(item) }
             .accessibilityIdentifier("panel-row")
+            .modifier(PanelRowGuide(isInList: list != nil, isLast: isLastInList))
             .plainRow(height: snippet == nil ? 40 : 54)
             .itemSwipeActions(model: model, item: item)
-            .itemContextMenu(model: model, item: item)
+            .itemContextMenu(model: model, item: item, inList: list)
         }
 
         // MARK: Bottom bar
@@ -233,6 +273,15 @@
 
         private func searchFocusChanged(_ focused: Bool) {
             if focused { model.isSearchActive = true }
+        }
+    }
+
+    private struct PanelRowGuide: ViewModifier {
+        let isInList: Bool
+        let isLast: Bool
+
+        func body(content: Content) -> some View {
+            if isInList { content.frame(minHeight: 40).indentGuide(isLast: isLast) } else { content }
         }
     }
 

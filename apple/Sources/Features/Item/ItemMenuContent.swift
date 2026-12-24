@@ -10,8 +10,19 @@ struct ItemMenuContent: View {
     /// On iPhone the item view asks before deleting; rows, and everything on
     /// the Mac (where ⌘Z undoes), delete at once.
     var confirmsDelete = Theme.isPhone
+    /// The list whose rows this one is among, to take it out of.
+    var inList: Item?
 
     var body: some View {
+        if item.isList {
+            ListMenuContent(model: model, list: item, confirmsDelete: confirmsDelete || Theme.isPhone)
+        } else {
+            itemContent
+        }
+    }
+
+    @ViewBuilder
+    private var itemContent: some View {
         Button {
             model.chatWithClaude(item)
         } label: {
@@ -22,6 +33,19 @@ struct ItemMenuContent: View {
                 model.startReview(scope: .item(item.id), cram: true)
             } label: {
                 MenuLabel("Review this item's cards", .cards)
+            }
+        }
+        Divider()
+        Button {
+            model.chooseLists(for: item.id)
+        } label: {
+            MenuLabel("Lists", .listCheck)
+        }
+        if let inList {
+            Button {
+                model.toggle(item.id, inList: inList.id)
+            } label: {
+                MenuLabel("Remove from \(inList.displayTitle)", .circleMinus)
             }
         }
         Divider()

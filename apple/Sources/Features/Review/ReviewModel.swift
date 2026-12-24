@@ -53,7 +53,7 @@ public final class ReviewModel {
         case .due: "Reviewing due cards"
         case .new: "Reviewing new cards"
         case .item(let itemId):
-            "Reviewing \(library.items.first { $0.id == itemId }?.displayTitle ?? "an item")"
+            "Reviewing \(library.item(itemId)?.displayTitle ?? "an item")"
         }
     }
 
@@ -72,7 +72,7 @@ public final class ReviewModel {
     #endif
 
     public func itemTitle(for card: Card) -> String {
-        card.itemId.flatMap { id in library.items.first { $0.id == id }?.displayTitle } ?? ""
+        source(of: card)?.displayTitle ?? ""
     }
 
     /// The card as the library has it now: an edit made during a detour to the notes shows.
@@ -82,10 +82,8 @@ public final class ReviewModel {
         return (live.front, live.back)
     }
 
-    /// Where the card's item lives, for its favicon.
-    func faviconSource(for card: Card) -> (url: String, stored: String?)? {
-        card.itemId.flatMap { id in library.items.first { $0.id == id } }.map { ($0.url, $0.faviconUrl) }
-    }
+    /// The item or list the card was written in.
+    func source(of card: Card) -> Item? { card.itemId.flatMap { library.item($0) } }
 
     /// The card after the current one, as the deck shows it beneath.
     var upcoming: (front: String, back: String, itemTitle: String)? {

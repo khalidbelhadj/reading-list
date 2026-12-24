@@ -4,9 +4,14 @@
     import SwiftUI
 
     extension View {
-        /// The item swipes on a list row: star from the leading edge, delete and
+        /// The item swipes on a list row: star and lists from the leading edge, delete and
         /// read from the trailing one. Shared by the panel and the All items page.
+        @ViewBuilder
         func itemSwipeActions(model: AppModel, item: Item) -> some View {
+            if item.isList { self } else { swipesForItem(model: model, item: item) }
+        }
+
+        private func swipesForItem(model: AppModel, item: Item) -> some View {
             swipeActions(edge: .leading, allowsFullSwipe: true) {
                 Button {
                     model.toggleStar(item.id)
@@ -14,6 +19,12 @@
                     SwipeLabel(.star(isStarred: item.starred))
                 }
                 .tint(SwipeKind.star(isStarred: item.starred).tint)
+                Button {
+                    model.chooseLists(for: item.id)
+                } label: {
+                    SwipeLabel(.lists)
+                }
+                .tint(SwipeKind.lists.tint)
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button(role: .destructive) {

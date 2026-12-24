@@ -33,14 +33,15 @@ extension AppModel {
         navigate(to: .item(id))
     }
 
-    /// Called as the destination changes: a "New note" item nobody wrote in is removed silently.
+    /// Called as the destination changes: a "New note" item or "New list" nobody wrote in is removed silently.
     func discardUntouchedNote(leaving previous: Destination) {
         guard case .item(let id) = previous, id == freshNoteId else { return }
         freshNoteId = nil
-        guard let item = library?.items.first(where: { $0.id == id }) else { return }
+        guard let item = library?.item(id) else { return }
         let isEmpty =
             item.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && item.url.isEmpty
             && (item.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && library?.listMembers[id] == nil
         guard isEmpty else { return }
         library?.delete(id)
         backStack.removeAll { $0 == previous }

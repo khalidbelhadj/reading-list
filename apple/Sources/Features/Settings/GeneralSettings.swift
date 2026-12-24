@@ -40,6 +40,7 @@ public struct GeneralSettings: View {
                 SettingsRow("Group by") {
                     Picker("Group by", selection: setting(\.groupBy)) {
                         Text("Date").tag(AppSettings.GroupBy.day)
+                        Text("List").tag(AppSettings.GroupBy.list)
                         Text("Nothing").tag(AppSettings.GroupBy.none)
                     }
                     .pickerStyle(.menu)

@@ -18,6 +18,8 @@ public struct ItemRow: View {
     var starred = false
     var read = false
     var cardCount = 0
+    /// A list's colour: its dot takes the favicon's place.
+    var dot: Color?
     /// "13m ago": whatever the caller wants said on the right.
     var meta: String?
     var density: ItemRowDensity = .compact
@@ -35,8 +37,9 @@ public struct ItemRow: View {
         title: String, domain: String, url: String, storedFaviconURL: String? = nil, starred: Bool = false,
         read: Bool = false, cardCount: Int = 0, meta: String? = nil, density: ItemRowDensity = .compact,
         selected: Bool = false, snippet: String? = nil, snippetSource: String? = nil, highlight: String? = nil,
-        hidesTrailing: Bool = false
+        dot: Color? = nil, hidesTrailing: Bool = false
     ) {
+        self.dot = dot
         self.hidesTrailing = hidesTrailing
         self.snippetSource = snippetSource
         self.highlight = highlight
@@ -115,6 +118,11 @@ public struct ItemRow: View {
 
     @ViewBuilder
     private var leading: some View {
+        if let dot { ListDot(dot, size: density == .single ? 24 : 16) } else { artwork }
+    }
+
+    @ViewBuilder
+    private var artwork: some View {
         switch density {
         case .compact:
             Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Theme.isPhone ? 28 : 16)

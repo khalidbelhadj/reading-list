@@ -10,6 +10,8 @@ struct SidebarItemRow: View {
     let item: Item
     var snippet: String?
     var showsStar = true
+    /// The list whose group or page the row is in.
+    var list: Item?
     let open: () -> Void
     @State private var hovering = false
 
@@ -34,9 +36,12 @@ struct SidebarItemRow: View {
         .onHover { hovering = $0 }
         .onAppear { model.rowAppeared(item) }
         .animation(Theme.stateMotion, value: hovering)
-        .itemContextMenu(model: model, item: item)
+        #if os(macOS)
+            .onDrag { model.dragProvider(for: item.id) }
+        #endif
+        .itemContextMenu(model: model, item: item, inList: list)
     }
 
     /// Mac only: the iPhone's panel has swipes and long-press for these.
-    private var showsActions: Bool { hovering && !Theme.isPhone }
+    private var showsActions: Bool { hovering && !Theme.isPhone && !item.isList }
 }

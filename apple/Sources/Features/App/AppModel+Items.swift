@@ -4,7 +4,7 @@ import ReadingCore
 import SwiftUI
 
 extension AppModel {
-    private func item(_ id: String) -> Item? { library?.items.first { $0.id == id } }
+    func item(_ id: String) -> Item? { library?.item(id) }
 
     public func toggleStar(_ id: String) {
         guard let item = item(id) else { return }
@@ -104,6 +104,7 @@ extension AppModel {
     public func delete(_ id: String) {
         guard let library, let item = item(id) else { return }
         let cards = library.cards.filter { $0.itemId == id }
+        let memberships = library.memberships(involving: id)
         library.delete(id)
         Haptics.destructive()
         Sounds.shared.itemDeleted()
@@ -111,29 +112,29 @@ extension AppModel {
         settleDestination()
         #if os(macOS)
             Platform.undoManager?.registerUndo(withTarget: self) { model in
-                model.restore(item, cards: cards)
+                model.restore(item, cards: cards, memberships: memberships)
             }
-            Platform.undoManager?.setActionName("Delete Item")
+            Platform.undoManager?.setActionName(item.isList ? "Delete List" : "Delete Item")
         #else
             Notifier.shared.notify(
                 NotifyOptions(
                     title: "Deleted \(item.displayTitle)",
                     actions: [
                         NotifyAction(label: "Undo", primary: true) { [weak self] in
-                            self?.restore(item, cards: cards)
+                            self?.restore(item, cards: cards, memberships: memberships)
                         }
                     ], duration: 6))
         #endif
     }
 
     /// Puts a deleted item back and opens it; on the Mac, ⌘⇧Z deletes it again.
-    func restore(_ item: Item, cards: [Card]) {
+    func restore(_ item: Item, cards: [Card], memberships: [ListMembership]) {
         guard let library else { return }
-        library.restore(item, cards: cards)
+        library.restore(item, cards: cards, memberships: memberships)
         navigate(to: .item(item.id))
         #if os(macOS)
             Platform.undoManager?.registerUndo(withTarget: self) { model in model.delete(item.id) }
-            Platform.undoManager?.setActionName("Delete Item")
+            Platform.undoManager?.setActionName(item.isList ? "Delete List" : "Delete Item")
         #endif
     }
 
@@ -142,7 +143,8 @@ extension AppModel {
     public func startReview(scope: ReviewQueue.Scope, cram: Bool = false) {
         guard let library else { return }
         review?.finish()
-        let queue = ReviewQueue(scope: scope, cards: library.cards, items: library.items, cram: cram, now: Date())
+        let queue = ReviewQueue(
+            scope: scope, cards: library.cards, items: library.itemsAndLists, cram: cram, now: Date())
         let model = ReviewModel(queue: queue, library: library)
         review = model
         Sounds.shared.stackStarted()
@@ -179,7 +181,7 @@ extension AppModel {
                 }
             }
         #endif
-        let due = ReviewQueue(scope: .due, cards: library.cards, items: library.items, now: Date())
+        let due = ReviewQueue(scope: .due, cards: library.cards, items: library.itemsAndLists, now: Date())
         if due.cards.isEmpty, let itemId = library.cards.compactMap(\.itemId).first {
             startReview(scope: .item(itemId), cram: true)
         } else {

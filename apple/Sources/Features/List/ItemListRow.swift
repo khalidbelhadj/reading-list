@@ -23,15 +23,15 @@ struct ItemListRow: View {
             cardCount: Theme.isPhone ? 0 : cardCount,
             // One line on both: the title alone, no domain under it.
             density: Theme.isPhone ? .single : .compact, selected: selected, snippet: snippet,
-            snippetSource: snippetSource, highlight: highlight, hidesTrailing: hidesTrailing)
+            snippetSource: snippetSource, highlight: highlight, dot: item.dot, hidesTrailing: hidesTrailing)
     }
 }
 
 extension View {
     /// The context menu with the long-press preview, on rows.
-    func itemContextMenu(model: AppModel, item: Item) -> some View {
+    func itemContextMenu(model: AppModel, item: Item, inList: Item? = nil) -> some View {
         contextMenu {
-            ItemMenuContent(model: model, item: item, confirmsDelete: false)
+            ItemMenuContent(model: model, item: item, confirmsDelete: false, inList: inList)
         } preview: {
             ItemPreview(item: item, cardCount: model.cardCount(for: item.id))
         }

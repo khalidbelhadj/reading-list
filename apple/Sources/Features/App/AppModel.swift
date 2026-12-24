@@ -39,6 +39,8 @@ public final class AppModel {
     /// The item made by "New note", until something is written in it or it is left.
     @ObservationIgnored var freshNoteId: String?
     public var isShowingSettings = false
+    /// Folded groups, the list picker and what is being dragged.
+    let lists = ListsState()
     /// The Settings tab to show when settings open (Mac Settings window).
     public var settingsTab: SettingsTab = .general
     /// Mac: the command palette while it is open.
@@ -237,7 +239,7 @@ public final class AppModel {
 
     public var currentItem: Item? {
         guard case .item(let id) = destination else { return nil }
-        return library?.items.first { $0.id == id }
+        return library?.item(id)
     }
 
     public func cardCount(for itemId: String) -> Int { library?.cardCount(for: itemId) ?? 0 }
@@ -264,7 +266,7 @@ public final class AppModel {
 
     /// Opens an item; with `query`, its notes scroll to the first match.
     public func openItem(_ id: String, revealing query: String? = nil) {
-        guard library?.items.contains(where: { $0.id == id }) == true else {
+        guard library?.item(id) != nil else {
             Notifier.shared.notify(NotifyOptions(title: "That item is not in your reading list yet"))
             return
         }
@@ -302,7 +304,7 @@ public final class AppModel {
         func isValid(_ target: Destination) -> Bool {
             switch target {
             case .none, .items, .deck: true
-            case .item(let id): library?.items.contains { $0.id == id } == true
+            case .item(let id): library?.item(id) != nil
             case .review: review != nil
             }
         }
@@ -316,7 +318,7 @@ public final class AppModel {
         switch LastDestination.load() {
         case .items: .items
         case .deck: .deck
-        case .item(let id) where library?.items.contains(where: { $0.id == id }) == true: .item(id)
+        case .item(let id) where library?.item(id) != nil: .item(id)
         default: mostRecentDestination
         }
     }
@@ -334,60 +336,9 @@ public final class AppModel {
         #if DEBUG && os(macOS)
             if route.fakeTabs { browserTabs.showFake(library?.items.prefix(4).map(\.url) ?? []) }
         #endif
-        switch route.name {
-        case "item":
-            if let target = route.argument, target != "first" { openItem(target) }
-        case "review": startDebugReview(revealed: route.argument == "revealed")
-        case "deck": destination = .deck
-        case "items": destination = .items
-        case "capture": isCapturing = true
-        case "new-menu":
-            isPanelOpen = true
-        case "new-note": createNote()
-        case "edit-link":
-            if let target = route.argument {
-                editLink(target)
-            } else if case .item(let id) = mostRecentDestination {
-                editLink(id)
-            }
-        case "panel":
-            isPanelOpen = true
-            #if DEBUG
-                if route.argument == "autoplay" { Task { await autoplayPanel() } }
-            #endif
-        case "search":
-            searchQuery = route.argument ?? ""
-            isPanelOpen = true
-        case "settings":
-            settingsTab = SettingsTab(rawValue: route.argument ?? "") ?? .general
-            isShowingSettings = true
-        case "reveal":
-            // What picking the first result of a notes search does.
-            if let query = route.argument, let itemId = library?.search(query).first?.itemId {
-                openItem(itemId, revealing: query)
-            }
-        case "palette": palette = PaletteRequest(route: route.argument)
-        #if DEBUG
-            case "flow": runDebugFlow()
-        #endif
-        default: break
-        }
+        applyRoute()
     }
 }
-
-#if DEBUG
-    extension AppModel {
-        /// `-screen panel:autoplay`: opens and closes the panel slowly, for recording its motion.
-        func autoplayPanel() async {
-            while !Task.isCancelled {
-                isPanelOpen = false
-                try? await Task.sleep(for: .seconds(2))
-                isPanelOpen = true
-                try? await Task.sleep(for: .seconds(4))
-            }
-        }
-    }
-#endif
 
 enum DevUser {
     static let email = "dev@reading.local"

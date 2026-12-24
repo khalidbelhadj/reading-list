@@ -47,14 +47,14 @@ extension AppModel {
 
     var dueCount: Int {
         guard let library else { return 0 }
-        return ReviewQueue.dueCount(cards: library.cards, items: library.items, now: Date())
+        return ReviewQueue.dueCount(cards: library.cards, items: library.itemsAndLists, now: Date())
     }
 
     /// Titles, links, notes and card text, best match first, each with the
     /// line that matched when it adds something to the title.
     func hits(for query: String) -> [SearchHit] {
         guard let library, !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        let byId = Dictionary(library.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byId = Dictionary(library.itemsAndLists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let hits: [SearchHit] = library.search(query).compactMap { result in
             guard let itemId = result.itemId, let item = byId[itemId] else { return nil }
             let snippet = result.snippet

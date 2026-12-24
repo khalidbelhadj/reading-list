@@ -18,6 +18,8 @@
         let query: Binding<String>
         let focusSearch: () -> Void
         let open: (String) -> Void
+        /// Folds or unfolds the group the cursor is on; false when it is on none.
+        var fold: (_ id: String, _ isFolded: Bool) -> Bool = { _, _ in false }
 
         func handle(_ key: ListKey, fromSearch: Bool) -> Bool {
             switch key {
@@ -45,6 +47,10 @@
                     NoteEditorFocus.focus(in: NSApp.keyWindow)
                 }
                 return true
+            case .fold, .unfold:
+                // In the field, the arrows move the caret.
+                guard !fromSearch, let id = cursor.wrappedValue else { return false }
+                return fold(id, key == .fold)
             case .previous, .next, .first, .last:
                 if let id = ListKey.step(key, in: ids, from: cursor.wrappedValue) { cursor.wrappedValue = id }
                 return true

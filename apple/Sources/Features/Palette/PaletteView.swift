@@ -28,7 +28,7 @@ public struct PaletteView: View {
         guard let library = model.library else { return [] }
         let query = term
         switch mode {
-        case .items: return PaletteResults.itemSections(library.items, query: query)
+        case .items: return PaletteResults.itemSections(library.itemsAndLists, query: query)
         case .commands:
             // ⌘⇧P opens this list, so it does not list itself.
             let available = AppCommands.all.filter { $0.id != "command-palette" && $0.isAvailable(model) }
@@ -142,13 +142,13 @@ public struct PaletteView: View {
         let id = rows[selection].id
         switch mode {
         case .items:
-            if let item = model.library?.items.first(where: { $0.id == id }) {
+            if let item = model.item(id) {
                 close()
                 model.openLink(item)
             }
         case .search:
             let itemId = model.library?.search(term).first { $0.id == id }?.itemId
-            if let item = model.library?.items.first(where: { $0.id == itemId }) {
+            if let item = itemId.flatMap({ model.item($0) }) {
                 close()
                 model.openLink(item)
             }

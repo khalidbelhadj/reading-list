@@ -6,6 +6,10 @@ import Foundation
 public enum ItemLink {
     private static let schemes: Set<String> = ["readinglist", "readinglist-app", "readinglist-app-dev"]
 
+    public static func url(for id: String) -> URL {
+        URL(string: "readinglist://item/\(id)") ?? URL(fileURLWithPath: "/")
+    }
+
     public static func itemID(from url: URL) -> String? {
         if let scheme = url.scheme?.lowercased(), schemes.contains(scheme) {
             guard url.host?.lowercased() == "item" else { return nil }
@@ -20,10 +24,10 @@ public enum ItemLink {
 }
 
 extension Library {
-    /// Items whose notes link to this one, newest first.
+    /// Items and lists whose notes link to this one, newest first.
     public func backlinks(to itemID: String) -> [Item] {
         let needle = "://item/\(itemID)"
-        return items.filter { item in
+        return itemsAndLists.filter { item in
             guard item.id != itemID, let notes = item.notes else { return false }
             return Self.containsLink(notes, needle)
         }
