@@ -24,7 +24,8 @@ server/backups/
 # the built extension (extension/build.sh)
 reading-list-extension.zip
 
-# Claude Code: only the shared skills and launch configs are committed
+# Claude Code: only the shared skills, settings and launch configs are committed
 .claude/*
+!.claude/settings.json
 !.claude/skills/
 !.claude/launch.json
