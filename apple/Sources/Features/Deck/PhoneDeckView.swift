@@ -10,19 +10,18 @@
     /// looks through every card.
     struct PhoneDeckView: View {
         let model: AppModel
-        @State private var filter: Filter
-        @State private var query = ""
-        /// Groups whose long list of cards is fully shown.
-        @State private var openedGroupIds: Set<String> = []
+        @State private var filter: DeckFilter
+        /// Its search, scroll and opened groups, which outlive the page.
+        @Bindable private var place: PagePlace
 
         /// How many of a group's cards show before "Show more", so one big item does not bury the rest.
         private static let cardLimit = 3
 
-        enum Filter: Hashable { case due, all }
-
         init(model: AppModel) {
             self.model = model
-            _filter = State(initialValue: model.dueCount > 0 ? .due : .all)
+            place = model.deckPlace
+            // With nothing due, a filter left on Due would open on an empty page.
+            _filter = State(initialValue: model.dueCount > 0 ? model.deckPlace.deckFilter ?? .due : .all)
         }
 
         /// One item's cards, in the order they are shown.
@@ -38,7 +37,7 @@
             let dueIds = Set(
                 ReviewQueue(scope: .due, cards: library.cards, items: library.itemsAndLists, now: now).cards.map(\.id))
             let items = Dictionary(library.itemsAndLists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            let words = CardSearch.words(query)
+            let words = CardSearch.words(place.searchQuery)
             let shown =
                 !words.isEmpty
                 ? library.cards.filter {
@@ -64,7 +63,7 @@
                         description: "Select text in your notes and choose Make flashcard.", alignment: .start
                     )
                     .deckRow()
-                } else if visible.isEmpty, !CardSearch.words(query).isEmpty {
+                } else if visible.isEmpty, !CardSearch.words(place.searchQuery).isEmpty {
                     EmptyState(
                         title: "No cards match", description: "Questions, answers and item titles are searched.",
                         alignment: .start
@@ -81,7 +80,7 @@
                 ForEach(Array(visible.enumerated()), id: \.element.id) { index, group in
                     groupHeader(group).padding(.top, index == 0 ? 20 : 28).deckRow()
                     // A search shows every match; browsing keeps one big item from burying the rest.
-                    let isOpen = openedGroupIds.contains(group.id) || !CardSearch.words(query).isEmpty
+                    let isOpen = place.openedGroupIds.contains(group.id) || !CardSearch.words(place.searchQuery).isEmpty
                     let shownCards = isOpen ? group.cards : Array(group.cards.prefix(Self.cardLimit))
                     let hiddenCount = group.cards.count - shownCards.count
                     ForEach(Array(shownCards.enumerated()), id: \.element.id) { position, card in
@@ -91,6 +90,8 @@
                 }
             }
             .listStyle(.plain)
+            .restoresPlace(place)
+            .onChange(of: filter) { place.deckFilter = filter }
             .scrollContentBackground(.hidden)
             .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, 32, for: .scrollContent)
@@ -105,7 +106,7 @@
                     BottomBar {
                         filterMenu
                     } center: {
-                        SearchField(text: $query, placeholder: "Search cards")
+                        SearchField(text: $place.searchQuery, placeholder: "Search cards")
                     } trailing: {
                         if due > 0 {
                             GlassIconButton(
@@ -123,7 +124,7 @@
         }
 
         private func subtitle(shown: Int) -> String {
-            if !CardSearch.words(query).isEmpty { return shown == 1 ? "1 match" : "\(shown) matches" }
+            if !CardSearch.words(place.searchQuery).isEmpty { return shown == 1 ? "1 match" : "\(shown) matches" }
             switch filter {
             case .due: return shown == 1 ? "1 due" : "\(shown) due"
             case .all: return shown == 1 ? "1 card" : "\(shown) cards"
@@ -133,8 +134,8 @@
         private var filterMenu: some View {
             Menu {
                 Picker("Show", selection: $filter.animation(Theme.layoutMotion)) {
-                    Text("Due").tag(Filter.due)
-                    Text("All cards").tag(Filter.all)
+                    Text("Due").tag(DeckFilter.due)
+                    Text("All cards").tag(DeckFilter.all)
                 }
             } label: {
                 RoundGlassLabel(.filter)
@@ -170,7 +171,7 @@
 
         private func showMoreRow(_ group: Group, _ hiddenCount: Int) -> some View {
             Button {
-                withAnimation(Theme.layoutMotion) { _ = openedGroupIds.insert(group.id) }
+                withAnimation(Theme.layoutMotion) { _ = place.openedGroupIds.insert(group.id) }
             } label: {
                 Text("Show \(hiddenCount) more")
                     .textStyle(.small, .medium)
@@ -205,6 +206,7 @@
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.border, lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .accessibilityIdentifier("deck-card")
+            .placeRow(card.id, in: place)
             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)

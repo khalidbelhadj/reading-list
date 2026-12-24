@@ -219,7 +219,8 @@ you:
   counts, card search, a Due / All switch and Review in the title bar; cards
   grouped by item, each its question and answer on a quiet fill, each group
   with its own Review. Search looks through every card (question, answer,
-  item title); on iPhone it sits in the bottom bar.
+  item title); on iPhone it sits in the bottom bar. Leaving either page and coming back finds
+  its search and scroll as they were.
 - **Lists.** With its Group by set to List, the sidebar or All items shows lists
   in the user's order, their items indented on a guide that curves into each row,
   then No list. A list's name opens its page; the chevron folds it. Every group

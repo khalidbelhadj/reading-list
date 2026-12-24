@@ -48,6 +48,9 @@ public final class AppModel {
             if appliedRoute, startPage == nil { LastDestination.save(destination) }
         }
     }
+    /// All items and Flashcards as they were left.
+    private(set) var itemsPlace = PagePlace()
+    private(set) var deckPlace = PagePlace()
     var backStack: [Destination] = []
     var forwardStack: [Destination] = []
 
@@ -120,6 +123,8 @@ public final class AppModel {
         review = nil
         appliedRoute = false
         destination = .none
+        itemsPlace = PagePlace()
+        deckPlace = PagePlace()
         backStack = []
         forwardStack = []
     }

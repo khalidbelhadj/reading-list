@@ -713,3 +713,20 @@ control can look different in a release than in a local build.
 `ReviewQueue.Scope.list` holds the list and who was in it when the run started. Due cards
 skip items hidden from review, as Flashcards does; all cards include them, so the run is
 as long as the count beside the list says.
+
+## A page is opened again where it was left (December 2026)
+
+`DetailView` builds a page anew on every navigation, so All items and Flashcards lost their
+search and scroll. `PagePlace`, on the window's `AppModel`, keeps them (with the keyboard's
+cursor and the Due / All choice) until the app quits or the account changes. Notes still open
+at their top.
+
+- **A row and where it was, not the scroll offset.** A lazy list guesses the height of rows it
+  has not drawn: put back to the same offset, All items was nine rows off.
+- **On the Mac one `scrollTo` does it**, with an anchor worked out to put the row at that
+  height. It may lie outside 0 to 1.
+- **An iPhone `List` takes only the top, middle or end as an anchor**, and centres the row for
+  anything else. So the row goes to the top, says where it landed, and `ListScroller` moves the
+  collection view the rest of the way, before anything is drawn.
+- **The keyboard's cursor is kept too**, or the list taking the focus would put it on the
+  first row and scroll there.
