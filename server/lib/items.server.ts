@@ -15,6 +15,10 @@ export type CreateItemInput = {
   id?: string;
   starred?: boolean;
   read?: boolean;
+  // Set by createList (lib/lists.server.ts).
+  kind?: "item" | "list";
+  color?: string;
+  position?: number;
 };
 
 // Inserts items and, for any created with notes, builds their flashcards from
@@ -44,6 +48,9 @@ export const createItems = async (
       read: input.read ?? false,
       readAt: input.read ? now : null,
       notes: input.notes ?? null,
+      kind: input.kind ?? "item",
+      color: input.color ?? null,
+      position: input.position ?? null,
       createdAt: now,
       updatedAt: now,
     })),
@@ -90,6 +97,20 @@ export type UpdateItemFields = {
   notes?: string;
   read?: boolean;
   hiddenFromReview?: boolean;
+  // Lists only.
+  color?: string;
+  position?: number;
+};
+
+// A list's colour or place, and nothing else. That is not an edit: it leaves
+// updatedAt alone, or moving a list on one device would make a note being
+// written on another look out of date.
+const onlyArranges = (fields: UpdateItemFields): boolean => {
+  const { color, position, ...edits } = fields;
+  return (
+    (color !== undefined || position !== undefined) &&
+    Object.values(edits).every((value) => value === undefined)
+  );
 };
 
 const updateItem = async (
@@ -117,7 +138,7 @@ const updateItem = async (
   const dropsFavicon =
     url !== undefined && url !== owned.url && fields.faviconUrl === undefined;
   const set: Partial<typeof items.$inferInsert> = {
-    updatedAt: now,
+    ...(!onlyArranges(fields) && { updatedAt: now }),
     ...(fields.title !== undefined && { title: fields.title }),
     ...(url !== undefined && { url }),
     ...(fields.faviconUrl !== undefined && { faviconUrl: fields.faviconUrl }),
@@ -128,6 +149,8 @@ const updateItem = async (
     ...(fields.hiddenFromReview !== undefined && {
       hiddenFromReview: fields.hiddenFromReview,
     }),
+    ...(fields.color !== undefined && { color: fields.color }),
+    ...(fields.position !== undefined && { position: fields.position }),
   };
 
   await tx

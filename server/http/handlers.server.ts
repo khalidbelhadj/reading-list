@@ -11,7 +11,8 @@ import {
 } from "@/http/contract";
 import { getAllFlashcards } from "@/http/flashcards";
 import { requestImageUpload } from "@/http/image-upload.server";
-import { createItem, deleteItem, updateItem } from "@/http/items";
+import { createItem, createList, deleteItem, updateItem } from "@/http/items";
+import { addToList, fetchListItems, removeFromList } from "@/http/lists";
 import { fetchItems } from "@/http/queries";
 import { rateCard } from "@/http/review";
 import { getSettings, updateSettings } from "@/http/settings";
@@ -31,6 +32,12 @@ export const handlers: Handlers = {
   listItems: () => fetchItems(),
 
   createItem: async ({ input }) => {
+    if (input.kind === "list") {
+      const { id, notes, color, position } = input;
+      const title = input.title?.trim() ?? "";
+      const list = await createList({ id, title, notes, color, position });
+      return list.ok ? { ...list, title } : list;
+    }
     const url = input.url ?? "";
     let title = input.title?.trim() ?? "";
     if (!title && url)
@@ -60,6 +67,18 @@ export const handlers: Handlers = {
 
   deleteItem: async ({ params }) => {
     await deleteItem(params.id);
+    return { ok: true };
+  },
+
+  listListItems: () => fetchListItems(),
+
+  addToList: async ({ params }) => {
+    await addToList(params.listId, params.itemId);
+    return { ok: true };
+  },
+
+  removeFromList: async ({ params }) => {
+    await removeFromList(params.listId, params.itemId);
     return { ok: true };
   },
 

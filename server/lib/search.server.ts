@@ -5,6 +5,7 @@ import { type Tx } from "@/db";
 
 const searchRowSchema = z.object({
   id: z.string(),
+  kind: z.enum(["item", "list"]),
   title: z.string(),
   url: z.string(),
   notes: z.string().nullable(),
@@ -57,6 +58,7 @@ export type SearchOptions = {
 
 export type SearchResult = {
   id: string;
+  kind: "item" | "list";
   title: string;
   url: string;
   notes: string | null;
@@ -126,7 +128,7 @@ const regexSearch = async (
   const rows = await tx.execute(sql`
     WITH matched AS (
       SELECT
-        i.id, i.title, i.url, i.notes, i.starred, i.read, i.created_at,
+        i.id, i.kind, i.title, i.url, i.notes, i.starred, i.read, i.created_at,
         (i.title ${op} ${pattern})               AS m_title,
         (i.url   ${op} ${pattern})               AS m_url,
         (COALESCE(i.notes, '') ${op} ${pattern}) AS m_notes
@@ -134,7 +136,7 @@ const regexSearch = async (
       WHERE i.user_id = ${userId}${readClause}${starredClause}
     )
     SELECT
-      m.id, m.title, m.url, m.notes, m.starred, m.read,
+      m.id, m.kind, m.title, m.url, m.notes, m.starred, m.read,
       m.created_at,
       m.m_title, m.m_url, m.m_notes
     FROM matched m
@@ -180,7 +182,7 @@ const fuzzySearch = async (
 
   const rows = await tx.execute(sql`
     SELECT
-      i.id, i.title, i.url, i.notes, i.starred, i.read,
+      i.id, i.kind, i.title, i.url, i.notes, i.starred, i.read,
       i.created_at,
       (${usePatternTrigram ? sql`i.title %> ${pattern}` : sql`i.title ILIKE ${fullLike}`}) AS m_title,
       (i.url ILIKE ${fullLike}) AS m_url,
@@ -331,6 +333,7 @@ const toResult = (r: SearchRow): SearchResult => {
   if (r.m_notes) matchedIn.push("notes");
   return {
     id: r.id,
+    kind: r.kind,
     title: r.title,
     url: r.url,
     notes: r.notes,

@@ -20,6 +20,9 @@ const current: Omit<Item, "flashcardCount"> = {
   read: false,
   readAt: null,
   hiddenFromReview: false,
+  kind: "item",
+  color: null,
+  position: null,
   createdAt: "2026-12-01 10:00:00.123456+00",
   updatedAt: "2026-12-14 09:00:00.654321+00",
 };
@@ -112,6 +115,30 @@ describe("updateItemWithCardSync with baseUpdatedAt", () => {
     await updateItemWithCardSync(tx, "user-1", "item-1", { notes: "mine" });
     expect(record.baseChecks).toBe(0);
     expect(record.updates).toHaveLength(1);
+  });
+});
+
+describe("updatedAt", () => {
+  const written = async (
+    fields: Parameters<typeof updateItemWithCardSync>[3],
+  ) => {
+    const { tx, record } = makeTx(true);
+    await updateItemWithCardSync(tx, "user-1", "item-1", fields);
+    return record.updates[0];
+  };
+
+  it("stays when only a list's colour or place changes", async () => {
+    expect(await written({ position: 2.5 })).toEqual({ position: 2.5 });
+    expect(await written({ color: "teal", title: undefined })).toEqual({
+      color: "teal",
+    });
+  });
+
+  it("moves with any edit", async () => {
+    expect(await written({ title: "New" })).toHaveProperty("updatedAt");
+    expect(await written({ title: "New", color: "teal" })).toHaveProperty(
+      "updatedAt",
+    );
   });
 });
 

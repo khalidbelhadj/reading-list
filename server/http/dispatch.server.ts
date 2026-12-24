@@ -5,7 +5,11 @@
 import { contract, type RouteKey } from "@/http/contract";
 import { handlers } from "@/http/handlers.server";
 import { UnauthorizedError } from "@/lib/auth";
-import { ActionError, ItemConflictError } from "@/lib/safe-action";
+import {
+  ActionError,
+  ItemConflictError,
+  NotFoundError,
+} from "@/lib/safe-action";
 
 type Compiled = {
   key: RouteKey;
@@ -49,6 +53,8 @@ const failure = (error: unknown) => {
   if (error instanceof ItemConflictError) {
     return json({ error: "conflict", item: error.item }, 409);
   }
+  if (error instanceof NotFoundError)
+    return json({ error: error.message }, 404);
   // Deliberate, client-safe messages pass through; anything else is
   // genericised so raw database detail never reaches a client.
   if (error instanceof ActionError) return json({ error: error.message }, 500);

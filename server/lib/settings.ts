@@ -6,7 +6,7 @@ import { z } from "zod";
 const settingsFields = {
   theme: z.enum(["system", "light", "dark"]).catch("system"),
   density: z.enum(["compact", "cozy"]).catch("cozy"),
-  groupBy: z.enum(["none", "day"]).catch("day"),
+  groupBy: z.enum(["none", "day", "list"]).catch("day"),
   sortBy: z
     .enum(["created-desc", "created-asc", "updated-desc", "updated-asc"])
     .catch("created-desc"),

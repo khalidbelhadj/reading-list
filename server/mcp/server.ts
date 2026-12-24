@@ -18,10 +18,15 @@ import { makeFlashcardsPrompt, PROMPTS, RESOURCES } from "./guidance";
 import { errorText, type McpTool, type ToolResult } from "./tool";
 import { CARD_TOOLS } from "./tools-cards";
 import { ITEM_TOOLS } from "./tools-items";
+import { LIST_TOOLS } from "./tools-lists";
 
 // The reading list's MCP server (docs/agents.md): items, notes and
 // flashcards for agents, through the same server code the apps use.
-const TOOLS: Record<string, McpTool> = { ...ITEM_TOOLS, ...CARD_TOOLS };
+const TOOLS: Record<string, McpTool> = {
+  ...ITEM_TOOLS,
+  ...LIST_TOOLS,
+  ...CARD_TOOLS,
+};
 
 async function handleTool(
   name: string,

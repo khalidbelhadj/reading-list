@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { LIST_COLORS } from "@/lib/lists";
 import { settingsPatchSchema, settingsSchema } from "@/lib/settings";
 import type { Item } from "@/lib/types";
 
@@ -63,7 +64,10 @@ const optionalUrlSchema = z
 const notesSchema = z
   .string()
   .max(100000, "Notes must be under 100,000 characters");
+const kindSchema = z.enum(["item", "list"]);
+const listColorSchema = z.enum(LIST_COLORS);
 const idParams = z.object({ id: idSchema });
+const membershipParams = z.object({ listId: idSchema, itemId: idSchema });
 const okSchema = z.object({ ok: z.literal(true) });
 
 // --- resources ---
@@ -79,6 +83,12 @@ export const itemSchema = z.object({
   read: z.boolean(),
   readAt: z.string().nullable(),
   hiddenFromReview: z.boolean(),
+  // A list is an item that other items are in (docs/lists.md).
+  kind: kindSchema,
+  // Lists only. A plain string, so an app from before a new preset still
+  // reads the list.
+  color: z.string().nullable(),
+  position: z.number().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   flashcardCount: z.number().int(),
@@ -107,6 +117,12 @@ export const flashcardSchema = z.object({
   itemFaviconUrl: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+});
+
+/** An item being in a list. */
+export const listItemSchema = z.object({
+  listId: z.string(),
+  itemId: z.string(),
 });
 
 export const createdItemSchema = z.object({
@@ -145,6 +161,10 @@ export const updateItemFieldsSchema = z.object({
   notes: notesSchema.optional(),
   read: z.boolean().optional(),
   hiddenFromReview: z.boolean().optional(),
+  // A list's colour and its place among the lists. Changing only these
+  // leaves updatedAt alone.
+  color: listColorSchema.optional(),
+  position: z.number().optional(),
   // With a new url, fetch the page's title too (while the item's own title is
   // still a placeholder, the caller decides).
   refreshTitle: z.boolean().optional(),
@@ -173,14 +193,14 @@ export const contract = {
     method: "GET",
     path: "/api/items",
     summary:
-      "Every item of the signed-in user, newest first, with its flashcard count.",
+      "Every item of the signed-in user, lists included, newest first, with its flashcard count.",
     output: z.array(itemSchema),
   }),
   createItem: route({
     method: "POST",
     path: "/api/items",
     summary:
-      "Create an item. The id may be chosen by the client; without a title, one is fetched from the page.",
+      "Create an item, or a list (which has no url; without a colour or position it gets the least used one and goes last). The id may be chosen by the client; without a title, one is fetched from the page.",
     input: z.object({
       id: idSchema.optional(),
       title: titleSchema.optional(),
@@ -188,6 +208,9 @@ export const contract = {
       faviconUrl: httpUrlSchema.optional(),
       notes: notesSchema.optional(),
       allowDuplicateUrl: z.boolean().optional(),
+      kind: kindSchema.optional(),
+      color: listColorSchema.optional(),
+      position: z.number().optional(),
     }),
     output: createItemResultSchema,
   }),
@@ -204,8 +227,30 @@ export const contract = {
   deleteItem: route({
     method: "DELETE",
     path: "/api/items/{id}",
-    summary: "Delete an item and its flashcards.",
+    summary:
+      "Delete an item and its flashcards. The items in a deleted list stay.",
     params: idParams,
+    output: okSchema,
+  }),
+  listListItems: route({
+    method: "GET",
+    path: "/api/list-items",
+    summary: "Which items are in which lists.",
+    output: z.array(listItemSchema),
+  }),
+  addToList: route({
+    method: "POST",
+    path: "/api/lists/{listId}/items/{itemId}",
+    summary:
+      "Put an item in a list. Repeating it is harmless; 404 when either is gone.",
+    params: membershipParams,
+    output: okSchema,
+  }),
+  removeFromList: route({
+    method: "DELETE",
+    path: "/api/lists/{listId}/items/{itemId}",
+    summary: "Take an item out of a list. Repeating it is harmless.",
+    params: membershipParams,
     output: okSchema,
   }),
   listFlashcards: route({
