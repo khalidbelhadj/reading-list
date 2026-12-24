@@ -75,3 +75,66 @@ struct ListCommandsTests {
         #expect(shortcuts.filter { $0 == "cmd+shift+a" }.count == 1)
     }
 }
+
+/// What the screens ask of the model: groups, drops and undo.
+@MainActor
+@Suite("Lists on screen")
+struct ListsOnScreenTests {
+    private let model = AppModel()
+    private let library: Library
+    private let item: String
+    private let ids: [String]
+
+    init() throws {
+        library = Library(store: try LocalStore.inMemory())
+        item = library.createItem(url: "https://a.example", title: "A")
+        ids = ["One", "Two", "Three"].map { [library] in library.createList(title: $0) }
+        model.library = library
+    }
+
+    @Test func droppingAnItemAddsItAndLeavesItsOtherLists() {
+        #expect(model.drop(item, onList: ids[0], after: false))
+        #expect(model.drop(item, onList: ids[1], after: true))
+        #expect(library.lists(of: item).map(\.title) == ["One", "Two"])
+        #expect(!model.drop(item, onList: ids[1], after: false))
+    }
+
+    @Test func droppingAListPutsItBeforeOrAfter() {
+        model.drop(ids[2], onList: ids[0], after: false)
+        #expect(library.lists.map(\.title) == ["Three", "One", "Two"])
+        model.drop(ids[2], onList: ids[0], after: true)
+        #expect(library.lists.map(\.title) == ["One", "Three", "Two"])
+        #expect(!model.drop(ids[0], onList: ids[0], after: true))
+    }
+
+    @Test func theMenuMovesAListOnePlaceAndStopsAtTheEnds() {
+        #expect(!model.canMoveList(ids[0], by: -1))
+        model.moveList(ids[0], by: 1)
+        #expect(library.lists.map(\.title) == ["Two", "One", "Three"])
+        #expect(!model.canMoveList(ids[2], by: 1))
+    }
+
+    @Test func groupingByListShowsAnItemInEachAndEmptyListsToo() {
+        library.updateSettings { $0.groupBy = .list }
+        model.toggle(item, inList: ids[0])
+        model.toggle(item, inList: ids[1])
+        let loose = library.createItem(url: "https://b.example", title: "B")
+        let groups = model.groups(of: library.items, everything: "Items")
+        #expect(groups.map(\.title) == ["One", "Two", "Three", "No list"])
+        #expect(groups.map { $0.items.map(\.id) } == [[item], [item], [], [loose]])
+        #expect(Set(groups.flatMap { group in group.items.map(group.rowId) }).count == 3)
+    }
+
+    #if os(macOS)
+        @Test func hoveringSaysWhatADropWouldDo() {
+            model.lists.draggedId = item
+            #expect(model.dropPreview(onList: ids[0], fraction: 0.9) == .add)
+            library.setItem(item, inList: ids[0], true)
+            #expect(model.dropPreview(onList: ids[0], fraction: 0.9) == nil)
+            model.lists.draggedId = ids[1]
+            #expect(model.dropPreview(onList: ids[0], fraction: 0.2) == .before)
+            #expect(model.dropPreview(onList: ids[0], fraction: 0.8) == .after)
+            #expect(model.dropPreview(onList: ids[1], fraction: 0.8) == nil)
+        }
+    #endif
+}

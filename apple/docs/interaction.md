@@ -38,11 +38,22 @@ Modelled on the Claude iPhone app.
   carry glyphs of about 27pt. Tabler artwork only inks the middle three
   quarters of its box, so iPhone sizes are set larger than they look: menu
   icons render at 22pt.
-- **Swipe right:** star or unstar (gold fill, light haptic).
+- **Swipe right:** star or unstar (gold fill, light haptic); a partial swipe also
+  shows Lists, which opens the picker.
 - **Swipe left:** mark read or unread; a full swipe left deletes, with an
   Undo notice for a few seconds.
 - **Long press:** a preview (title, domain, the first lines of notes, card
   count) with Open link, Copy link, Star, Mark read, Hide from review, Delete.
+
+### Lists on the iPhone
+
+- With Group by set to List, the panel and All items show each list as a header
+  with its dot, count and chevron, its items indented under it. The name opens the
+  list's page, the chevron folds it, a long press has colour, order and delete.
+- The picker is a sheet: tap to tick, or type a new name and tap "New list". It
+  also opens from the chip under an item's title.
+- **Reorder lists** (a list's menu, or Group and sort) is a sheet of drag handles.
+- Deleting a list asks first, and says its items stay.
 
 ### The item view
 
@@ -194,6 +205,13 @@ you:
   grouped by item, each its question and answer on a quiet fill, each group
   with its own Review. Search looks through every card (question, answer,
   item title); on iPhone it sits in the bottom bar.
+- **Lists.** With Group by set to List, both the sidebar and All items show lists
+  in the user's order, their items indented on a guide that curves into each row,
+  then No list. A list's name opens its page; the chevron folds it. Every group
+  folds, dates too. Drag a header to move a list (a line shows where it lands), or
+  a row onto a list to add it; it stays in the lists it was in. ⌘⇧A opens the
+  picker: type to filter, Return ticks, an unknown name offers to make the list.
+- A list's page: title, colour, its items, then its own note and cards.
 - Items without a preview image show their favicon on a plain tile.
 - The link pill under an item's title: clicking it opens the page in the
   browser; hovering it shows a chevron that unfolds the pill into a small
@@ -242,6 +260,8 @@ does).
   row at once, as the Finder's sidebar does, so ↓ ↓ ↓ reads down the list.
   Return goes into the page: the notes for an item, the list for All items
   and Flashcards. `/` filters the sidebar.
+- **Grouped by list.** ← folds the list the current row is in and lands on its
+  header; → on the header unfolds it.
 - **All items and Flashcards.** The row the keyboard is on gets the
   selected fill. Return opens the item (for a card, the item whose notes
   hold it) with the caret in its notes. `/` goes to the title bar's search;

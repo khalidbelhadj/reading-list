@@ -36,7 +36,7 @@ extension View {
         return padding(.leading, indent)
             .background(alignment: .leading) {
                 IndentGuideShape(isLast: isLast, gap: gap)
-                    .stroke(Theme.fg(0.18), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+                    .stroke(Theme.fg(0.22), style: StrokeStyle(lineWidth: 1, lineCap: .round))
                     .frame(width: indent - line + (Theme.isPhone ? 6 : 3))
                     .padding(.leading, line)
                     .padding(.bottom, -gap)

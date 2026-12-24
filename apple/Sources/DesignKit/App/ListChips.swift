@@ -45,6 +45,8 @@ public struct ListsChip: View {
                 if lists.count > Self.named {
                     Text("+\(lists.count - Self.named)").textStyle(.small).foregroundStyle(Theme.mutedForeground)
                 }
+                // Says there is room for more, once the names have replaced the offer.
+                if !lists.isEmpty { Icon(.plus, size: 14).foregroundStyle(Theme.mutedForeground) }
             }
             .foregroundStyle(Theme.foreground)
             .padding(.horizontal, 10)
@@ -102,7 +104,7 @@ public struct ListColorChip: View {
         .buttonStyle(.plain)
         .accessibilityLabel("Colour, \(current?.name ?? "none")")
         .accessibilityIdentifier("list-color-chip")
-        .popover(isPresented: $isChoosing, arrowEdge: .bottom) {
+        .popover(isPresented: $isChoosing, arrowEdge: Theme.isPhone ? .top : .bottom) {
             swatches.presentationCompactAdaptation(.popover)
         }
     }

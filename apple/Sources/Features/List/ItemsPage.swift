@@ -280,6 +280,8 @@ struct ItemsPage: View {
             } label: {
                 MenuLabel("Group by", .layoutList)
             }
+            // Named submenus: the iPhone would lay the choices out with nothing to say what they set.
+            .pickerStyle(.menu)
             Picker(selection: setting(\.sortBy)) {
                 Text("Newest first").tag(AppSettings.SortBy.createdDescending)
                 Text("Oldest first").tag(AppSettings.SortBy.createdAscending)
@@ -288,6 +290,7 @@ struct ItemsPage: View {
             } label: {
                 MenuLabel("Sort by", .arrowsSort)
             }
+            .pickerStyle(.menu)
             Divider()
             Toggle(isOn: setting(\.showRead)) { MenuLabel("Show read items", .circleCheck) }
             Divider()

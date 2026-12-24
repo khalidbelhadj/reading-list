@@ -21,7 +21,7 @@ public final class AppModel {
     public let route: DebugRoute
     public let config: AppConfig?
     public let session: Session?
-    public private(set) var library: Library?
+    public internal(set) var library: Library?
     public internal(set) var destination: Destination = .none {
         didSet {
             guard oldValue != destination else { return }

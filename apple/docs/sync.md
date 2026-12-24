@@ -20,6 +20,8 @@ and is queued in the outbox; the sync engine sends it later.
 | `createItem` | id, url, title, notes | `POST /api/items` |
 | `updateItem` | id, a patch of changed fields | `PATCH /api/items/{id}` |
 | `deleteItem` | id | `DELETE /api/items/{id}` |
+| `addToList` | list id, item id | `PUT /api/lists/{id}/items/{itemId}` |
+| `removeFromList` | list id, item id | `DELETE /api/lists/{id}/items/{itemId}` |
 | `rateCard` | id, rating, affectsSchedule | `POST /api/flashcards/{id}/rate` |
 | `updateSettings` | a patch | `PATCH /api/settings` |
 
@@ -36,6 +38,11 @@ deletes the held outbox entry and writes the card's previous schedule back,
 and refuses once the hold is released. Holds do not survive a relaunch, so
 an unreleased rating is just an ordinary outbox entry and goes out at the
 next launch.
+
+Adding and removing are each their own operation, never "the list now holds
+these", so two devices filling one list both succeed. Both are harmless to
+repeat. Adding to a list, or adding an item, that another device deleted is a
+404 and is dropped.
 
 Consecutive `updateItem` operations for the same item merge into one before
 sending, so typing produces one request per pause, not per keystroke.
@@ -55,8 +62,8 @@ sending, so typing produces one request per pause, not per keystroke.
 
 ## Reading from the server (pull)
 
-The API has no "changes since" endpoint, so a pull fetches all items, all
-cards and the settings (about 330 items and 200 cards today, well under a
+The API has no "changes since" endpoint, so a pull fetches all items (lists
+among them), which items are in which lists, all cards and the settings (about 330 items and 200 cards today, well under a
 second). Then, in one transaction:
 
 - Rows with an operation still in the outbox keep their local values: the
@@ -106,7 +113,8 @@ Nothing is overwritten silently.
   gets a fresh one on save).
 - **Deleted elsewhere.** An update for an item the server no longer has (404)
   re-creates it from the local copy with the same id and tells the person
-  "Restored <title>, which was deleted on another device".
+  "Restored <title>, which was deleted on another device". A list comes back with
+  its colour, place and items.
 
 What is still last write wins: the same field (a title, say) changed on two
 devices; the later push takes it.

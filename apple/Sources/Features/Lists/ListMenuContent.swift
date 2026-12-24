@@ -13,7 +13,7 @@ struct ListMenuContent: View {
             Button {
                 model.startReview(scope: .item(list.id), cram: true)
             } label: {
-                MenuLabel("Review this list's cards", .cards)
+                MenuLabel("Review cards", .cards)
             }
         }
         Button {
@@ -33,19 +33,20 @@ struct ListMenuContent: View {
             MenuLabel("Colour", .palette)
         }
         .pickerStyle(.menu)
-        Button {
-            model.moveList(list.id, by: -1)
-        } label: {
-            MenuLabel("Move up", .chevronUp)
-        }
-        .disabled(!model.canMoveList(list.id, by: -1))
-        Button {
-            model.moveList(list.id, by: 1)
-        } label: {
-            MenuLabel("Move down", .chevronDown)
-        }
-        .disabled(!model.canMoveList(list.id, by: 1))
-        #if os(iOS)
+        #if os(macOS)
+            Button {
+                model.moveList(list.id, by: -1)
+            } label: {
+                MenuLabel("Move up", .chevronUp)
+            }
+            .disabled(!model.canMoveList(list.id, by: -1))
+            Button {
+                model.moveList(list.id, by: 1)
+            } label: {
+                MenuLabel("Move down", .chevronDown)
+            }
+            .disabled(!model.canMoveList(list.id, by: 1))
+        #else
             Button {
                 model.lists.isReordering = true
             } label: {

@@ -53,8 +53,9 @@ Run in `server/`, always with `bun` (never npm/npx).
 
 ## Database
 
-Three tables in `db/schema.ts`: `items`, `flashcards` (SRS state inline),
-`user_settings` (one jsonb blob per user, `lib/settings.ts`). Schema
+Four tables in `db/schema.ts`: `items` (a list is an item with
+`kind = 'list'`), `list_items` (who is in which list, `docs/lists.md`),
+`flashcards` (SRS state inline), `user_settings` (one jsonb blob per user, `lib/settings.ts`). Schema
 changes are explicit SQL in `db/migrations/`, applied with `db:sql`, then
 `db:setup`. `db:push` (drizzle-kit) drops RLS, policies and indexes it
 doesn't manage; if you ever use it, run `db:setup` right after.

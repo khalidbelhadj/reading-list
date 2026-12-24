@@ -1,15 +1,17 @@
 # Data model
 
-Three kinds of record: **items** (saved links with notes), **cards**
-(flashcards with their review schedule) and **settings** (one record per
-user). The server's Postgres holds the truth across devices. Each device
+Four kinds of record: **items** (saved links with notes, and the **lists**
+they are grouped in, which are items too), **memberships** (which item is in
+which list), **cards** (flashcards with their review schedule) and
+**settings** (one record per user). The server's Postgres holds the truth across devices. Each device
 keeps a full copy in a local SQLite database and works only from that.
 
 ## Server tables (Postgres, `db/schema.ts`)
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `items` | `id` text, `user_id`, `title`, `url`, `favicon_url`, `preview_image_url`, `notes`, `starred`, `read`, `read_at`, `hidden_from_review`, `created_at`, `updated_at` | `notes` is markdown. `id` may be chosen by the client. |
+| `items` | `id` text, `user_id`, `title`, `url`, `favicon_url`, `preview_image_url`, `notes`, `starred`, `read`, `read_at`, `hidden_from_review`, `kind` (`item` or `list`), `color`, `position`, `created_at`, `updated_at` | `notes` is markdown. `id` may be chosen by the client. `color` and `position` are a list's. |
+| `list_items` | `list_id`, `item_id` (primary key together, both cascade), `user_id`, `created_at` | An item can be in many lists. |
 | `flashcards` | `id` text, `user_id`, `item_id` (nullable, cascade delete), `front`, `back`, `state`, `due`, `interval`, `ease_factor`, `reps`, `lapses`, `last_reviewed_at`, `created_at`, `updated_at` | Derived from card blocks in notes, except the schedule columns, which only rating changes. |
 | `user_settings` | `user_id`, `data` jsonb | Validated by `lib/settings.ts`. |
 
@@ -25,6 +27,7 @@ widgets and the share extension read the same data as the app.
 | Table | Columns | Notes |
 | --- | --- | --- |
 | `item` | the server's item columns in camelCase, dates as ISO 8601 text, plus `baseNotes` and `baseUpdatedAt` (the sync base, see `sync.md`) | Same ids as the server. No `userId` (one file per user) or preview image. |
+| `listItem` | `listId`, `itemId` | One row per item in a list. |
 | `card` | the server's flashcard columns in camelCase | Same ids as the server. |
 | `settings` | `id` (always 1), `json` | The server's settings blob, as JSON text. |
 | `outbox` | `seq` autoincrement, `kind`, `entityId`, `payload` JSON, `createdAt`, `attempts`, `lastError` | Local writes waiting to be sent. See `sync.md`. |
@@ -52,6 +55,21 @@ front and back. The format is in `../../server/docs/card-format.md`.
   against fixtures), so a rating moves the card at once and the server lands
   on the same values.
 
+## Lists
+
+A list is an `item` row whose `kind` is `list`, so its note, cards, sync,
+conflict merge and undo are the ones items have. `Library.items` holds only
+things to read; `Library.lists` holds the lists in order, and
+`Library.item(_:)` finds either. Anything that counts or shows items must use
+the first.
+
+- `color` is one of ten names (`ListColor`), never a hex value. A new list takes
+  the least used one.
+- `position` is a number between its neighbours' (`ListOrder`), so moving a list
+  writes one row. It is not an edit: `updatedAt` stays.
+- Which groups are folded is kept on the device (`foldedGroups` in
+  `UserDefaults`), not synced.
+
 ## Ids
 
 - Items: a lowercase UUID made on the device, sent with the create call.
@@ -61,13 +79,14 @@ front and back. The format is in `../../server/docs/card-format.md`.
 ## Settings the apps use
 
 `theme` (system, light, dark), `sounds` (on or off), `showRead`, `groupBy`
-(none, day), `sortBy`, `density`. Unknown keys (old Mental maths history) are
+(none, day, list), `sortBy`, `density`. Unknown keys (old Mental maths history) are
 kept and sent back untouched, and the server keeps them too.
 
 ## The HTTP API the apps call
 
 Generated from `server/http/openapi.json`, which holds only what the apps use:
-list, create, update and delete items, list flashcards, rate a card, get and
+list, create, update and delete items, list who is in which list, add to and
+remove from a list, list flashcards, rate a card, get and
 patch settings, and a signed upload url for a note image (not wired to the
 editor yet).
 

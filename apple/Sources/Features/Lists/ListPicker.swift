@@ -40,21 +40,37 @@ import SwiftUI
         private func close() { model.lists.choosingFor = nil }
     }
 #else
+    /// The top of a lists sheet: what it is, about which item, and Done.
+    private struct SheetHeader: View {
+        let title: String
+        var detail: String?
+        @Environment(\.dismiss) private var dismiss
+
+        var body: some View {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).textStyle(.heading, .semibold)
+                    if let detail {
+                        Text(detail).textStyle(.small).foregroundStyle(Theme.mutedForeground).lineLimit(1)
+                    }
+                }
+                Spacer()
+                // Its word, not its padding, lines up with the edge.
+                Button("Done") { dismiss() }.buttonStyle(.kit(.ghost, .lg)).padding(.trailing, -20)
+            }
+        }
+    }
+
     /// Choosing an item's lists on iPhone: a sheet of ticks with a field that finds or makes one.
     struct ListPicker: View {
         let model: AppModel
         let itemId: String
         @State private var query = ""
-        @Environment(\.dismiss) private var dismiss
 
         var body: some View {
             let rows = model.listPickerRows(for: itemId, query: query)
             VStack(spacing: 12) {
-                HStack {
-                    Text("Lists").textStyle(.heading, .semibold)
-                    Spacer()
-                    Button("Done") { dismiss() }.buttonStyle(.kit(.ghost, .lg))
-                }
+                SheetHeader(title: "Lists", detail: model.item(itemId)?.displayTitle)
                 SearchField(text: $query, placeholder: "Find a list, or name a new one") {
                     if let first = rows.first { pick(first.id) }
                 }
@@ -111,22 +127,17 @@ import SwiftUI
     /// iPhone: the lists by themselves, to drag into another order.
     struct ReorderListsSheet: View {
         let model: AppModel
-        @Environment(\.dismiss) private var dismiss
 
         var body: some View {
             VStack(spacing: 8) {
-                HStack {
-                    Text("Reorder lists").textStyle(.heading, .semibold)
-                    Spacer()
-                    Button("Done") { dismiss() }.buttonStyle(.kit(.ghost, .lg))
-                }
-                .padding(.horizontal, 24)
+                SheetHeader(title: "Reorder lists").padding(.horizontal, 24)
                 List {
                     ForEach(model.library?.lists ?? []) { list in
                         HStack(spacing: 12) {
                             ItemIcon(item: list, size: 24)
                             Text(list.displayTitle).textStyle(.body).foregroundStyle(Theme.foreground).lineLimit(1)
                         }
+                        .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 24))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                     }

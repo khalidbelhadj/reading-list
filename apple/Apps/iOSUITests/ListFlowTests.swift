@@ -71,7 +71,8 @@ final class ListFlowTests: XCTestCase {
         field.typeText(listName)
         shot("02 naming a new list")
         app.buttons["New list “\(listName)”"].tap()
-        XCTAssertTrue(app.buttons[listName].firstMatch.waitForExistence(timeout: 5), "the new list is not in the picker")
+        XCTAssertTrue(
+            app.buttons[listName].firstMatch.waitForExistence(timeout: 5), "the new list is not in the picker")
         XCTAssertTrue(app.buttons[listName].firstMatch.isSelected, "the item is not in the new list")
         shot("03 ticked")
         app.buttons["Done"].tap()

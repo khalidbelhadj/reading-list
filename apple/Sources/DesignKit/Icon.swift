@@ -81,8 +81,10 @@ enum IconStore {
         renderer.scale = 3
         let image: Image
         if let cgImage = renderer.cgImage {
-            // Not decorative: an iPhone menu hides an item with a decorative image from VoiceOver altogether.
-            image = Image(cgImage, scale: 3, label: Text(verbatim: "")).renderingMode(tint == nil ? .template : .original)
+            // Not decorative: an iPhone menu hides an item with a decorative
+            // image from VoiceOver altogether.
+            image = Image(cgImage, scale: 3, label: Text(verbatim: "")).renderingMode(
+                tint == nil ? .template : .original)
         } else {
             image = Image(systemName: "questionmark")
         }
