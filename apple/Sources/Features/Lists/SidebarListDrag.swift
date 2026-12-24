@@ -249,6 +249,8 @@
 
         func body(content: Content) -> some View {
             content
+                // The pointer passes over the rows under the glass; their hover controls would push the titles about.
+                .allowsHitTesting(drag.id == nil)
                 .scrollPosition($position)
                 .onScrollGeometryChange(for: Extent.self) { geometry in
                     let end =
@@ -328,6 +330,8 @@
             } action: {
                 drag.frames[listId] = $0
             }
+            // Slides as one, whatever its rows are animating.
+            .geometryGroup()
             .opacity(drag.id == listId ? 0 : 1)
         }
     }
