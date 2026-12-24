@@ -11,13 +11,18 @@ public struct FadingScroll<Content: View>: View {
     }
 
     var fade: CGFloat
+    /// False lets content that fits be drawn past the edges, while it moves.
+    var clips: Bool
     @ViewBuilder let content: () -> Content
     @State private var edges = Edges()
 
-    public init(fade: CGFloat = 22, @ViewBuilder content: @escaping () -> Content) {
+    public init(fade: CGFloat = 22, clips: Bool = true, @ViewBuilder content: @escaping () -> Content) {
         self.fade = fade
+        self.clips = clips
         self.content = content
     }
+
+    private var isClipped: Bool { clips || edges.overflows }
 
     public var body: some View {
         ScrollView {
@@ -25,6 +30,7 @@ public struct FadingScroll<Content: View>: View {
         }
         .scrollIndicators(.hidden)
         .scrollDisabled(!edges.overflows)
+        .scrollClipDisabled(!isClipped)
         .onScrollGeometryChange(for: Edges.self) { geometry in
             let offset = geometry.contentOffset.y + geometry.contentInsets.top
             let overflow = geometry.contentSize.height - geometry.containerSize.height
@@ -44,6 +50,7 @@ public struct FadingScroll<Content: View>: View {
                 )
                 .frame(height: fade)
             }
+            .padding(isClipped ? 0 : -4000)
         )
         .animation(Theme.stateMotion, value: edges)
     }

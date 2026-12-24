@@ -51,10 +51,6 @@
             .focused($listFocused)
             .listKeys { handle($0) }
             .onChange(of: model.sidebarFocusToken) { listFocused = true }
-            // Escape in the notes comes back here.
-            .onReceive(NotificationCenter.default.publisher(for: NoteEditorFocus.didAskToLeave)) { _ in
-                model.focusSidebar()
-            }
             .onAppear { if model.pendingFocus == nil { listFocused = true } }
             .environment(\.selectionNamespace, selectionSpace)
             .animation(Theme.selectionMotion, value: model.destination)
@@ -183,8 +179,9 @@
             SidebarItemRow(model: model, item: item, snippet: snippet, showsStar: showsStar) {
                 cursor = entry
                 listFocused = true
-                model.openItem(item.id)
+                model.follow(.item(item.id))
             }
+            .dragsToWindow(.item(item.id), title: item.displayTitle, model: model)
             .id(entry)
         }
 
@@ -212,8 +209,9 @@
                 ) {
                     cursor = "items"
                     listFocused = true
-                    model.showAllItems()
+                    model.follow(.items)
                 }
+                .dragsToWindow(.items, title: "All items", model: model)
                 .id("items")
                 SidebarRow(
                     icon: .cards, label: "Flashcards", count: model.dueCount > 0 ? model.dueCount : nil,
@@ -221,8 +219,9 @@
                 ) {
                     cursor = "deck"
                     listFocused = true
-                    model.showDeck()
+                    model.follow(.deck)
                 }
+                .dragsToWindow(.deck, title: "Flashcards", model: model)
                 .id("deck")
             }
             .padding(.horizontal, 8)

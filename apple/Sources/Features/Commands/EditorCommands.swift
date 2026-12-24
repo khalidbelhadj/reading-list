@@ -27,10 +27,7 @@ import SwiftUI
         ) -> Command {
             Command(
                 id: id, title: title, shortcut: shortcut, group: .notes, icon: icon, showsInMenu: false,
-                isAvailable: { model in
-                    if case .item = model.destination { return true }
-                    return false
-                },
+                isAvailable: { $0.currentItem != nil },
                 run: { _ in
                     NoteEditorFocus.focus(in: NSApp.keyWindow)
                     NSApp.sendAction(Selector(selector), to: nil, from: nil)

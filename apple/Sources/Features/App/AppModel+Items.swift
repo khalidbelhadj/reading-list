@@ -51,6 +51,8 @@ extension AppModel {
     /// Opens the item with its link field ready, from a menu or a shortcut.
     public func editLink(_ id: String) {
         editingLinkId = id
+        // Already on screen, in a review: stay in it.
+        if isInReviewNotes, currentItem?.id == id { return }
         navigate(to: .item(id))
     }
 
@@ -107,6 +109,12 @@ extension AppModel {
         library.delete(id)
         Haptics.destructive()
         Sounds.shared.itemDeleted()
+        #if os(macOS)
+            for model in core.windows.models where model !== self {
+                model.review?.drop(itemId: id)
+                model.settleDestination()
+            }
+        #endif
         review?.drop(itemId: id)
         settleDestination()
         #if os(macOS)
@@ -141,9 +149,17 @@ extension AppModel {
     /// "nothing due" summary.
     public func startReview(scope: ReviewQueue.Scope, cram: Bool = false) {
         guard let library else { return }
+        #if os(macOS)
+            if scope == .due, core.windows.showDueReview(besides: self) { return }
+        #endif
         review?.finish()
         let queue = ReviewQueue(scope: scope, cards: library.cards, items: library.items, cram: cram, now: Date())
         let model = ReviewModel(queue: queue, library: library)
+        #if os(macOS)
+            model.onRated = { [weak core, weak model] cardId in
+                if let model { core?.windows.cardRated(cardId, in: model) }
+            }
+        #endif
         review = model
         Sounds.shared.stackStarted()
         navigate(to: .review)
@@ -187,9 +203,14 @@ extension AppModel {
         }
         if revealed { review?.reveal() }
         #if DEBUG
-            // `review:notes` opens the notes sheet; `review:summary` jumps to the end screen.
+            // `review:notes` opens the card's notes (`review:edit` to change it, Mac);
+            // `review:summary` jumps to the end screen.
             switch route.argument {
-            case "notes": review?.showsNotesSheet = true
+            #if os(macOS)
+                case "notes", "edit", "return": Task { await openDebugNotes() }
+            #else
+                case "notes": review?.showsNotesSheet = true
+            #endif
             case "summary": review?.debugFinish()
             default: break
             }

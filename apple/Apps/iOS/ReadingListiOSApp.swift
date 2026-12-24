@@ -7,7 +7,7 @@ import SwiftUI
 @main
 struct ReadingListiOSApp: App {
     private let route = DebugRoute.current
-    @State private var model = AppModel()
+    @State private var model = AppModel(core: AppCore())
 
     var body: some Scene {
         WindowGroup {

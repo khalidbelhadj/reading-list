@@ -6,17 +6,21 @@ import SwiftUI
 public struct MarkdownView: View {
     let text: String
     var showsCards = true
+    var style: TextStyle = .body
 
-    public init(text: String, showsCards: Bool = true) {
+    /// `style` is the running text's: paragraphs, lists and quotes.
+    public init(text: String, showsCards: Bool = true, style: TextStyle = .body) {
         self.text = text
         self.showsCards = showsCards
+        self.style = style
     }
 
     public var body: some View {
         let blocks = MarkdownParser.parse(text)
-        VStack(alignment: .leading, spacing: 8) {
+        // As the notes set it: a blank line between paragraphs.
+        VStack(alignment: .leading, spacing: style == .note ? style.lineHeight + style.leading : 8) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                MarkdownBlockView(block: block, showsCards: showsCards)
+                MarkdownBlockView(block: block, showsCards: showsCards, style: style)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -26,6 +30,7 @@ public struct MarkdownView: View {
 private struct MarkdownBlockView: View {
     let block: MarkdownBlock
     let showsCards: Bool
+    let style: TextStyle
     @Environment(\.textSize) private var size
 
     var body: some View {
@@ -35,7 +40,7 @@ private struct MarkdownBlockView: View {
                 .textStyle(level == 1 ? .heading : level == 2 ? .title : .body, .semibold)
                 .padding(.top, 4)
         case .paragraph(let text):
-            MarkdownInline(text: text).textStyle(.body)
+            MarkdownInline(text: text).textStyle(style)
         case .bullets(let items):
             list(items.map { ("•", $0) })
         case .numbered(let items):
@@ -46,7 +51,7 @@ private struct MarkdownBlockView: View {
             HStack(alignment: .top, spacing: 10) {
                 Rectangle().fill(Theme.fg(0.15)).frame(width: 2)
                 MarkdownInline(text: text)
-                    .textStyle(.body)
+                    .textStyle(style)
                     .foregroundStyle(Theme.mutedForeground)
             }
         case .code(let language, let source):
@@ -98,7 +103,7 @@ private struct MarkdownBlockView: View {
                         }
                         .padding(.top, 2)
                     MarkdownInline(text: items[index].text)
-                        .textStyle(.body)
+                        .textStyle(style)
                         .strikethrough(items[index].done)
                         .foregroundStyle(items[index].done ? Theme.mutedForeground : Theme.foreground)
                 }
@@ -107,7 +112,7 @@ private struct MarkdownBlockView: View {
     }
 
     private func list(_ items: [(String, String)]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: style == .note ? style.leading : 2) {
             ForEach(items.indices, id: \.self) { index in
                 // By baseline: a formula can make the first line taller than the marker's.
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -120,7 +125,7 @@ private struct MarkdownBlockView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .textStyle(.body)
+                .textStyle(style)
             }
         }
         .padding(.leading, 4)

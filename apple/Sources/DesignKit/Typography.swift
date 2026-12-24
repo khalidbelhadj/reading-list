@@ -84,6 +84,8 @@ public enum Typography {
 /// so text reads at arm's length (16 body).
 public enum TextStyle: Sendable {
     case micro, small, body, title, heading, display
+    /// Running text in the notes, and on a review card, which turns into its block there.
+    case note
 
     public var size: CGFloat {
         if Theme.isPhone {
@@ -91,7 +93,7 @@ public enum TextStyle: Sendable {
             case .micro: return 12
             case .small: return 14
             case .body: return 16
-            case .title: return 18
+            case .title, .note: return 18
             case .heading: return 24
             case .display: return 34
             }
@@ -100,10 +102,18 @@ public enum TextStyle: Sendable {
         case .micro: return 11
         case .small: return 12
         case .body: return 13
-        case .title: return 15
+        case .title, .note: return 15
         case .heading: return 20
         case .display: return 28
         }
+    }
+
+    /// What is added between lines to reach `lineHeight`.
+    var leading: CGFloat {
+        // SwiftUI lays a line out in whole points.
+        max(
+            0, lineHeight - Typography.naturalLineHeight(Typography.sansFont(size: size, weight: .regular)).rounded(.up)
+        )
     }
 
     public var lineHeight: CGFloat {
@@ -112,6 +122,7 @@ public enum TextStyle: Sendable {
         case .small: size * 1.35
         case .body: size * 1.4
         case .title: size * 1.3
+        case .note: (size * 1.58).rounded()
         case .heading: size * 1.2
         case .display: size * 1.05
         }
@@ -141,7 +152,8 @@ struct TextStyleModifier: ViewModifier {
             content
             .font(Font(font))
             .environment(\.textSize, style.size)
-            .lineSpacing(max(0, style.lineHeight - Typography.naturalLineHeight(font)))
+            .lineSpacing(
+                style == .note ? style.leading : max(0, style.lineHeight - Typography.naturalLineHeight(font)))
     }
 }
 

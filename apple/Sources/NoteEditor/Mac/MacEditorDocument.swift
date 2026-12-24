@@ -9,6 +9,8 @@
     /// lands in the notes.
     final class MacEditorDocument: NSView {
         let textView: NoteTextView
+        /// Called after every layout, with the header and the text in their places.
+        var onLayout: (() -> Void)?
         private let header: NSHostingController<AnyView>
         /// The header is drawn at the top of a view taller than it ever gets, which lies under the
         /// notes: one sized to it would be too short for a frame as the link preview opens, and
@@ -114,7 +116,12 @@
                 if animated, hasOpened { glide(from: rise) }
             }
             let size = NSSize(width: width, height: headerHeight + textView.frame.height)
-            if frame.size != size { setFrameSize(size) }
+            if frame.size != size {
+                setFrameSize(size)
+                onLayout?()
+            } else if rise != 0 {
+                onLayout?()
+            }
         }
 
         /// Shows the notes arriving from `offset` points away. Only the drawing moves: the view is

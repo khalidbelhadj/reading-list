@@ -72,7 +72,7 @@ private struct ShortcutsDemo: View {
             SettingsSection("Review") {
                 ShortcutRow(title: "Flip card", shortcut: "Space")
                 ShortcutRow(title: "Rate Again", shortcut: "1")
-                ShortcutRow(title: "Open notes beside the card", shortcut: nil)
+                ShortcutRow(title: "Skip card", shortcut: "S")
             }
         }
         .frame(maxWidth: 448)

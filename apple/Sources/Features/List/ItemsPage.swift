@@ -192,7 +192,7 @@ struct ItemsPage: View {
 
     private func row(_ item: Item, entry: String? = nil) -> some View {
         Button {
-            model.openItem(item.id)
+            model.follow(.item(item.id))
         } label: {
             ItemRow(
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
@@ -205,6 +205,7 @@ struct ItemsPage: View {
             .onAppear { model.rowAppeared(item) }
             .itemSwipeActions(model: model, item: item)
         #endif
+        .dragsToWindow(.item(item.id), title: item.displayTitle, model: model)
         .itemContextMenu(model: model, item: item)
         .id(entry ?? item.id)
         .pageRow()

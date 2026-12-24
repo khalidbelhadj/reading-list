@@ -17,13 +17,21 @@ struct ItemMenuContent: View {
         } label: {
             MenuLabel("Chat with Claude", .claude, iconTint: Theme.claude)
         }
-        if model.cardCount(for: item.id) > 0 {
+        // Not in a review's notes: a review of just these would end that one.
+        if model.cardCount(for: item.id) > 0, !model.isInReviewNotes {
             Button {
                 model.startReview(scope: .item(item.id), cram: true)
             } label: {
                 MenuLabel("Review this item's cards", .cards)
             }
         }
+        #if os(macOS)
+            Button {
+                model.core.windows.open(.item(item.id))
+            } label: {
+                MenuLabel("Open in new window", .appWindow)
+            }
+        #endif
         Divider()
         ItemMenuItems(
             item: ItemMenuState(
