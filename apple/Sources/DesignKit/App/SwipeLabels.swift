@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The three swipe actions on an item row (iPhone, and trackpad swipes on
-/// the Mac): star in gold, read, delete. Use as the label of a
+/// The swipe actions on an item row (iPhone, and trackpad swipes on
+/// the Mac): star in gold, lists, read, delete. Use as the label of a
 /// `Button` in `.swipeActions`, tinted with `kind.tint`:
 ///
 ///     Button { } label: { SwipeLabel(.star(isStarred: false)) }.tint(SwipeKind.star(isStarred: false).tint)
@@ -9,12 +9,14 @@ public enum SwipeKind: Sendable {
     case star(isStarred: Bool)
     case read(isRead: Bool)
     case delete
+    case lists
 
     public var title: String {
         switch self {
         case .star(let isStarred): isStarred ? "Unstar" : "Star"
         case .read(let isRead): isRead ? "Unread" : "Read"
         case .delete: "Delete"
+        case .lists: "Lists"
         }
     }
 
@@ -23,6 +25,7 @@ public enum SwipeKind: Sendable {
         case .star(let isStarred): isStarred ? .starOff : .starFilled
         case .read(let isRead): isRead ? .circleMinus : .circleCheck
         case .delete: .trash
+        case .lists: .listCheck
         }
     }
 
@@ -31,6 +34,7 @@ public enum SwipeKind: Sendable {
         case .star: Theme.starred
         case .read: Theme.link
         case .delete: Theme.destructive
+        case .lists: Theme.primary
         }
     }
 }

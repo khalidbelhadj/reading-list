@@ -9,6 +9,10 @@ import {
   deleteItems as deleteItemsLib,
   updateItemWithCardSync,
 } from "@/lib/items.server";
+import {
+  createList as createListLib,
+  type CreateListInput,
+} from "@/lib/lists.server";
 import { ActionError, safeAction } from "@/lib/safe-action";
 import {
   createItemSchema,
@@ -62,6 +66,15 @@ export const createItem = safeAction(async function createItem(
   });
 }, "Could not create item. Please try again.");
 
+export const createList = safeAction(async function createList(
+  input: CreateListInput,
+): Promise<CreateItemResult> {
+  const itemId = await withCurrentUser((tx, userId) =>
+    createListLib(tx, userId, input),
+  );
+  return { ok: true, itemId };
+}, "Could not create list. Please try again.");
+
 export const updateItem = safeAction(async function updateItem(
   itemId: string,
   fields: {
@@ -72,6 +85,8 @@ export const updateItem = safeAction(async function updateItem(
     notes?: string;
     read?: boolean;
     hiddenFromReview?: boolean;
+    color?: string;
+    position?: number;
   },
   baseUpdatedAt?: string,
 ): Promise<{ updatedAt: string | null }> {

@@ -45,17 +45,39 @@ public struct RootView<Shell: View>: View {
             #if os(iOS)
                 .sheet(isPresented: $model.isCapturing) { CaptureSheet(model: model) }
                 .sheet(isPresented: $model.isShowingSettings) { SettingsSheet(model: model) }
+                .sheet(isPresented: isChoosingLists) {
+                    if let id = model.choosingListsFor { ListPicker(model: model, itemId: id) }
+                }
+                .sheet(isPresented: $model.isReorderingLists) { ReorderListsSheet(model: model) }
                 // The Mac asks from the item menu's button (`ItemMenu`).
                 .confirmDestructive(
-                    "Delete this item?",
-                    message: "Its notes and flashcards go with it. You can undo for a few seconds.",
+                    deletesList ? "Delete this list?" : "Delete this item?",
+                    message: deletesList
+                        ? "Its note and flashcards go with it. The items in it stay."
+                        : "Its notes and flashcards go with it. You can undo for a few seconds.",
                     isPresented: Binding(
                         get: { model.deleteRequest != nil }, set: { if !$0 { model.deleteRequest = nil } })
                 ) {
                     if let id = model.deleteRequest { model.delete(id) }
                 }
+            #else
+                .overlay {
+                    if let id = model.choosingListsFor {
+                        ListPicker(model: model, itemId: id).id(id).transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.14), value: model.choosingListsFor)
             #endif
     }
+
+    #if os(iOS)
+        private var deletesList: Bool { model.deleteRequest.flatMap { model.item($0) }?.isList == true }
+
+        private var isChoosingLists: Binding<Bool> {
+            Binding(
+                get: { model.choosingListsFor != nil }, set: { if !$0 { model.choosingListsFor = nil } })
+        }
+    #endif
 
     /// In one window, the one in use.
     private var showsNotifications: Bool {

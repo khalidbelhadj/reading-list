@@ -105,9 +105,7 @@
                 review.openNotes()
             } label: {
                 HStack(spacing: 6) {
-                    if let source = review.faviconSource(for: card) {
-                        Favicon(url: source.url, storedFaviconURL: source.stored, size: 12)
-                    }
+                    if let source = review.source(of: card) { ItemIcon(item: source, size: 12) }
                     Text(review.itemTitle(for: card)).lineLimit(1)
                 }
                 .foregroundStyle(Theme.mutedForeground)

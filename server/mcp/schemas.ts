@@ -7,6 +7,7 @@ import { timestampSchema } from "@/http/contract";
 import {
   flashcardTextSchema,
   idSchema,
+  listColorSchema,
   notesSchema,
   titleSchema,
   urlSchema,
@@ -17,6 +18,7 @@ export const getItemsSchema = z.object({
   read: z.boolean().optional(),
   hidden_from_review: z.boolean().optional(),
   has_cards: z.boolean().optional(),
+  list_id: idSchema.optional(),
   created_after: timestampSchema.optional(),
   created_before: timestampSchema.optional(),
   limit: z.number().int().min(1).max(100).optional(),
@@ -58,6 +60,43 @@ export const editItemNotesSchema = z.object({
 export const appendToNotesSchema = z.object({
   item_id: idSchema,
   text: notesSchema.min(1, "Nothing to append"),
+});
+
+const listTitleSchema = titleSchema.refine((title) => title.trim() !== "", {
+  message: "A list needs a title",
+});
+
+export const getListsSchema = z.object({});
+
+export const createListSchema = z.object({
+  title: listTitleSchema,
+  color: listColorSchema.optional(),
+  notes: notesSchema.optional(),
+  item_ids: z.array(idSchema).max(100, "At most 100 items at once").optional(),
+});
+
+export const updateListSchema = z
+  .object({
+    id: idSchema,
+    title: listTitleSchema.optional(),
+    color: listColorSchema.optional(),
+    starred: z.boolean().optional(),
+    place: z.number().int().min(1, "Places start at 1").optional(),
+  })
+  .refine(
+    ({ id: _id, ...change }) =>
+      Object.values(change).some((value) => value !== undefined),
+    { message: "Give 'title', 'color', 'starred' or 'place'." },
+  );
+
+export const deleteListSchema = z.object({ id: idSchema });
+
+export const listMembersSchema = z.object({
+  list_id: idSchema,
+  item_ids: z
+    .array(idSchema)
+    .min(1, "Give at least one item id")
+    .max(100, "At most 100 items at once"),
 });
 
 export const getFlashcardsSchema = z

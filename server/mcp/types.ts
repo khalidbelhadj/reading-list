@@ -8,6 +8,8 @@
 
 export type McpItem = {
   id: string;
+  // "list": other items are in it (get_lists, add_to_list).
+  kind: "item" | "list";
   title: string;
   url: string;
   notes: string | null;
@@ -48,6 +50,7 @@ export type McpFlashcard = {
 
 type ItemSource = {
   id: string;
+  kind: "item" | "list";
   title: string;
   url: string;
   notes: string | null;
@@ -58,6 +61,7 @@ type ItemSource = {
 
 const toMcpItem = (item: ItemSource): McpItem => ({
   id: item.id,
+  kind: item.kind,
   title: item.title,
   url: item.url,
   notes: item.notes,
@@ -109,8 +113,24 @@ export type GetItemsResponse = {
 export type GetItemResponse = McpItemDetail & {
   flashcards: McpFlashcard[];
   // Items whose notes link here (readinglist://item/<id>).
-  linkedFrom: { id: string; title: string }[];
+  linkedFrom: McpItemRef[];
+  // The lists it is in; for a list, the items in it.
+  lists: McpItemRef[];
+  items?: McpItemRef[];
 };
+
+type McpItemRef = { id: string; title: string };
+
+export type GetListsResponse = {
+  id: string;
+  title: string;
+  color: string | null;
+  starred: boolean;
+  itemCount: number;
+  updatedAt: string;
+}[];
+
+export type ListWriteResponse = { id: string };
 
 export type NotesWriteResponse = { id: string; updatedAt: string };
 

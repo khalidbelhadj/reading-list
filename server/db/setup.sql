@@ -48,6 +48,7 @@ GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.items         TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.flashcards    TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_settings TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.list_items    TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 4. Enable row-level security
@@ -60,6 +61,8 @@ ALTER TABLE public.flashcards    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.flashcards    FORCE  ROW LEVEL SECURITY;
 ALTER TABLE public.user_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_settings FORCE  ROW LEVEL SECURITY;
+ALTER TABLE public.list_items    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.list_items    FORCE  ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------------
 -- 5. Owner-only policies (DROP-then-CREATE for idempotency)
@@ -107,6 +110,16 @@ CREATE POLICY "user_settings_update_own" ON public.user_settings
 CREATE POLICY "user_settings_delete_own" ON public.user_settings
   FOR DELETE TO authenticated USING (user_id = auth.uid());
 
+-- list_items (rows are added and removed, never changed)
+DROP POLICY IF EXISTS "list_items_select_own" ON public.list_items;
+DROP POLICY IF EXISTS "list_items_insert_own" ON public.list_items;
+DROP POLICY IF EXISTS "list_items_delete_own" ON public.list_items;
+CREATE POLICY "list_items_select_own" ON public.list_items
+  FOR SELECT TO authenticated USING (user_id = auth.uid());
+CREATE POLICY "list_items_insert_own" ON public.list_items
+  FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid());
+CREATE POLICY "list_items_delete_own" ON public.list_items
+  FOR DELETE TO authenticated USING (user_id = auth.uid());
 
 -- ---------------------------------------------------------------------------
 -- 6. Cross-device sync: broadcast-from-database Realtime trigger
@@ -173,6 +186,11 @@ CREATE TRIGGER items_sync_notify
 DROP TRIGGER IF EXISTS items_sync_notify ON public.flashcards;
 CREATE TRIGGER items_sync_notify
   AFTER INSERT OR UPDATE OR DELETE ON public.flashcards
+  FOR EACH ROW EXECUTE FUNCTION public.items_sync_notify();
+
+DROP TRIGGER IF EXISTS items_sync_notify ON public.list_items;
+CREATE TRIGGER items_sync_notify
+  AFTER INSERT OR UPDATE OR DELETE ON public.list_items
   FOR EACH ROW EXECUTE FUNCTION public.items_sync_notify();
 
 -- Let each user SEND broadcasts on their own private topic. realtime.send()

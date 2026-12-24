@@ -3,7 +3,7 @@
 import { and, desc, eq, exists, type SQL, sql } from "drizzle-orm";
 
 import { withUser } from "@/db";
-import { flashcards, items } from "@/db/schema";
+import { flashcards, items, listItems } from "@/db/schema";
 import { scanCards } from "@/lib/card-parse";
 import {
   createItems as createItemsLib,
@@ -11,9 +11,10 @@ import {
   findItemsByUrl,
   updateItemWithCardSync,
 } from "@/lib/items.server";
+import { getItemsInList, getLists, getListsOfItem } from "@/lib/lists.server";
 import { appendToNotes, applyNoteEdits } from "@/lib/notes-ops";
 import { getLinkedFrom, rewriteNotes } from "@/lib/notes-write.server";
-import { ItemConflictError } from "@/lib/safe-action";
+import { ActionError, ItemConflictError } from "@/lib/safe-action";
 import {
   mcpCreateItemsSchema,
   mcpDeleteItemsSchema,
@@ -59,6 +60,7 @@ const itemFilters = (
     read?: boolean;
     hidden_from_review?: boolean;
     has_cards?: boolean;
+    list_id?: string;
     created_after?: string;
     created_before?: string;
   },
@@ -68,6 +70,13 @@ const itemFilters = (
   );
   const conditions: (SQL | undefined)[] = [
     eq(items.userId, userId),
+    // Lists are items too; get_lists has them.
+    eq(items.kind, "item"),
+    filters.list_id === undefined
+      ? undefined
+      : exists(
+          sql`(select 1 from ${listItems} where ${listItems.itemId} = ${items.id} and ${listItems.listId} = ${filters.list_id} and ${listItems.userId} = ${userId})`,
+        ),
     filters.starred === undefined
       ? undefined
       : eq(items.starred, filters.starred),
@@ -102,6 +111,7 @@ const listColumns = {
   read: items.read,
   readAt: items.readAt,
   hiddenFromReview: items.hiddenFromReview,
+  kind: items.kind,
   createdAt: items.createdAt,
   updatedAt: items.updatedAt,
 };
@@ -112,7 +122,7 @@ const notesWritten = (id: string, updatedAt: string) =>
 export const ITEM_TOOLS: Record<string, McpTool> = {
   get_items: defineTool({
     description:
-      "List items, newest first, with optional filters. To find items by content, use search_items instead. Each item has its updatedAt.",
+      "List items, newest first, with optional filters. To find items by content, use search_items instead. Each item has its updatedAt. The person's lists are not included; use get_lists.",
     inputSchema: {
       type: "object",
       properties: {
@@ -123,6 +133,7 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
           type: "boolean",
           description: "Only items with (true) or without (false) flashcards.",
         },
+        list_id: { type: "string", description: "Only items in this list." },
         created_after: {
           type: "string",
           description: "ISO 8601 timestamp (inclusive).",
@@ -167,7 +178,7 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
 
   get_item: defineTool({
     description:
-      "One item by id or url: its fields, updatedAt (the base for a notes change), its flashcards, and linkedFrom (items whose notes link to it).",
+      "One item by id or url: its fields, updatedAt (the base for a notes change), its flashcards, linkedFrom (items whose notes link to it) and the lists it is in. A list is an item too: with a list's id this gives its notes, its cards and the items in it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -188,7 +199,7 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
           ),
         });
         if (!item) return null;
-        const [cards, linkedFrom] = await Promise.all([
+        const [cards, linkedFrom, lists, members] = await Promise.all([
           tx
             .select({
               id: flashcards.id,
@@ -207,24 +218,28 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
             )
             .orderBy(flashcards.createdAt),
           getLinkedFrom(tx, userId, item.id),
+          getListsOfItem(tx, userId, item.id),
+          item.kind === "list" ? getItemsInList(tx, userId, item.id) : null,
         ]);
         // In the order they appear in the notes.
         const order = scanCards(item.notes ?? "").map((block) => block.id);
         cards.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-        return { item, cards, linkedFrom };
+        return { item, cards, linkedFrom, lists, members };
       });
       if (!result) return text("Not found");
       return jsonText<GetItemResponse>({
         ...toMcpItemDetail(result.item),
         flashcards: result.cards.map(toMcpFlashcard),
         linkedFrom: result.linkedFrom,
+        lists: result.lists,
+        ...(result.members && { items: result.members }),
       });
     },
   }),
 
   search_items: defineTool({
     description:
-      "Find items by content: a POSIX regex (case-insensitive by default) over title, url and notes, which include the flashcards' text. Returns matchedIn per item. Capped at 100 results and 10s.",
+      "Find items and lists (see kind) by content: a POSIX regex (case-insensitive by default) over title, url and notes, which include the flashcards' text. Returns matchedIn per item. Capped at 100 results and 10s.",
     inputSchema: {
       type: "object",
       properties: {
@@ -460,7 +475,8 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
   }),
 
   delete_items: defineTool({
-    description: "Delete items and their flashcards. This can't be undone.",
+    description:
+      "Delete items and their flashcards. This can't be undone. Not for lists; use delete_list.",
     inputSchema: {
       type: "object",
       properties: {
@@ -470,9 +486,17 @@ export const ITEM_TOOLS: Record<string, McpTool> = {
     },
     schema: mcpDeleteItemsSchema,
     handle: async (parsed, userId) => {
-      const result = await withUser(userId, (tx) =>
-        deleteItemsLib(tx, userId, parsed.ids),
-      );
+      const result = await withUser(userId, async (tx) => {
+        const lists = (await getLists(tx, userId)).filter((list) =>
+          parsed.ids.includes(list.id),
+        );
+        if (lists.length > 0) {
+          throw new ActionError(
+            `These are lists, not items: ${lists.map((list) => `${list.id} (${list.title})`).join(", ")}. Use delete_list. Nothing was deleted.`,
+          );
+        }
+        return deleteItemsLib(tx, userId, parsed.ids);
+      });
       return jsonText<DeleteItemsResponse>({
         deleted: result.deleted.length,
         notFound: result.notFound,

@@ -17,6 +17,7 @@ import {
   flashcardSchema,
   itemConflictSchema,
   itemSchema,
+  listItemSchema,
   type RouteKey,
   updatedItemSchema,
   updateItemFieldsSchema,
@@ -32,6 +33,7 @@ type JsonSchema = Record<string, unknown>;
 // Swift). Everything else is inlined into its operation.
 const namedSchemas: Record<string, z.ZodType> = {
   Item: itemSchema,
+  ListItem: listItemSchema,
   Flashcard: flashcardSchema,
   CreateItemInput: contract.createItem.input,
   RateCardInput: contract.rateCard.input,

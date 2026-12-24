@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { LIST_COLORS } from "@/lib/lists";
 import { ActionError } from "@/lib/safe-action";
 
 export const parseInput = <T>(schema: z.ZodSchema<T>, data: unknown): T => {
@@ -35,6 +36,10 @@ export const flashcardTextSchema = z
   .string()
   .max(10000, "Flashcard text must be under 10,000 characters");
 
+export const listColorSchema = z.enum(LIST_COLORS, {
+  message: `Colour must be one of ${LIST_COLORS.join(", ")}`,
+});
+
 // Server action schemas
 export const deleteItemSchema = z.object({
   itemId: idSchema,
@@ -48,6 +53,11 @@ export const createItemSchema = z.object({
   id: idSchema.optional(),
 });
 
+export const listMembershipSchema = z.object({
+  listId: idSchema,
+  itemId: idSchema,
+});
+
 export const updateItemSchema = z.object({
   itemId: idSchema,
   fields: z.object({
@@ -58,6 +68,8 @@ export const updateItemSchema = z.object({
     notes: notesSchema.optional(),
     read: z.boolean().optional(),
     hiddenFromReview: z.boolean().optional(),
+    color: listColorSchema.optional(),
+    position: z.number().optional(),
   }),
 });
 

@@ -36,8 +36,8 @@
             guard let library = model.library else { return [] }
             let now = Date()
             let dueIds = Set(
-                ReviewQueue(scope: .due, cards: library.cards, items: library.items, now: now).cards.map(\.id))
-            let items = Dictionary(library.items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+                ReviewQueue(scope: .due, cards: library.cards, items: library.itemsAndLists, now: now).cards.map(\.id))
+            let items = Dictionary(library.itemsAndLists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             let words = CardSearch.words(query)
             let shown =
                 !words.isEmpty
@@ -150,8 +150,10 @@
             } label: {
                 HStack(spacing: 12) {
                     // Drawn at 22 in a 28 box: big favicons read as logos, not marks.
-                    Favicon(url: group.item?.url ?? "", storedFaviconURL: group.item?.faviconUrl, size: 22)
-                        .frame(width: 28, height: 28)
+                    SwiftUI.Group {
+                        if let item = group.item { ItemIcon(item: item, size: 22) } else { Favicon(url: "", size: 22) }
+                    }
+                    .frame(width: 28, height: 28)
                     Text(group.item?.displayTitle ?? "Other cards")
                         .textStyle(.body, .semibold)
                         .foregroundStyle(Theme.foreground)

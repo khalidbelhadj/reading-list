@@ -19,7 +19,7 @@
     "/api/items": {
       "get": {
         "operationId": "listItems",
-        "summary": "Every item of the signed-in user, newest first, with its flashcard count.",
+        "summary": "Every item of the signed-in user, lists included, newest first, with its flashcard count.",
         "responses": {
           "200": {
             "description": "OK",
@@ -48,7 +48,7 @@
       },
       "post": {
         "operationId": "createItem",
-        "summary": "Create an item. The id may be chosen by the client; without a title, one is fetched from the page.",
+        "summary": "Create an item, or a list (which has no url; without a colour or position it gets the least used one and goes last). The id may be chosen by the client; without a title, one is fetched from the page.",
         "requestBody": {
           "required": true,
           "content": {
@@ -143,10 +143,151 @@
       },
       "delete": {
         "operationId": "deleteItem",
-        "summary": "Delete an item and its flashcards.",
+        "summary": "Delete an item and its flashcards. The items in a deleted list stay.",
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/list-items": {
+      "get": {
+        "operationId": "listListItems",
+        "summary": "Which items are in which lists.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListItem"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lists/{listId}/items/{itemId}": {
+      "post": {
+        "operationId": "addToList",
+        "summary": "Put an item in a list. Repeating it is harmless; 404 when either is gone.",
+        "parameters": [
+          {
+            "name": "listId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeFromList",
+        "summary": "Take an item out of a list. Repeating it is harmless.",
+        "parameters": [
+          {
+            "name": "listId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "itemId",
             "in": "path",
             "required": true,
             "schema": {
@@ -447,6 +588,21 @@
           "hiddenFromReview": {
             "type": "boolean"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "item",
+              "list"
+            ]
+          },
+          "color": {
+            "nullable": true,
+            "type": "string"
+          },
+          "position": {
+            "nullable": true,
+            "type": "number"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -470,9 +626,27 @@
           "read",
           "readAt",
           "hiddenFromReview",
+          "kind",
+          "color",
+          "position",
           "createdAt",
           "updatedAt",
           "flashcardCount"
+        ]
+      },
+      "ListItem": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "listId",
+          "itemId"
         ]
       },
       "Flashcard": {
@@ -577,6 +751,31 @@
           },
           "allowDuplicateUrl": {
             "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "item",
+              "list"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "orange",
+              "green",
+              "violet",
+              "red",
+              "teal",
+              "pink",
+              "amber",
+              "indigo",
+              "gray"
+            ]
+          },
+          "position": {
+            "type": "number"
           }
         }
       },
@@ -712,6 +911,24 @@
           "hiddenFromReview": {
             "type": "boolean"
           },
+          "color": {
+            "type": "string",
+            "enum": [
+              "blue",
+              "orange",
+              "green",
+              "violet",
+              "red",
+              "teal",
+              "pink",
+              "amber",
+              "indigo",
+              "gray"
+            ]
+          },
+          "position": {
+            "type": "number"
+          },
           "refreshTitle": {
             "type": "boolean"
           },
@@ -781,7 +998,8 @@
             "type": "string",
             "enum": [
               "none",
-              "day"
+              "day",
+              "list"
             ]
           },
           "sortBy": {
@@ -838,7 +1056,8 @@
             "type": "string",
             "enum": [
               "none",
-              "day"
+              "day",
+              "list"
             ]
           },
           "sortBy": {

@@ -1,11 +1,18 @@
 import Foundation
 import GRDB
 
-/// A saved link with its notes. `baseNotes` and `baseUpdatedAt` are the
+/// A saved link with its notes, or a list of them: a list is an item, so it
+/// has notes and cards of its own (server/docs/lists.md). `baseNotes` and `baseUpdatedAt` are the
 /// sync base: the notes and `updatedAt` as the server last confirmed them,
 /// the common ancestor when a stale local edit has to be merged.
 public struct Item: Identifiable, Hashable, Codable, Sendable, FetchableRecord, PersistableRecord {
+    public enum Kind: String, Codable, Sendable { case item, list }
+
     public let id: String
+    public var kind: Kind
+    /// Lists only: the preset's name (`ListColor`) and the place among the lists.
+    public var color: String?
+    public var position: Double?
     public var title: String
     public var url: String
     public var faviconUrl: String?
@@ -33,9 +40,13 @@ public struct Item: Identifiable, Hashable, Codable, Sendable, FetchableRecord, 
     public init(
         id: String, title: String = "", url: String = "", faviconUrl: String? = nil, notes: String? = nil,
         starred: Bool = false, read: Bool = false, readAt: Date? = nil, hiddenFromReview: Bool = false,
-        createdAt: Date, updatedAt: Date, baseNotes: String? = nil, baseUpdatedAt: String? = nil
+        createdAt: Date, updatedAt: Date, baseNotes: String? = nil, baseUpdatedAt: String? = nil,
+        kind: Kind = .item, color: String? = nil, position: Double? = nil
     ) {
         self.id = id
+        self.kind = kind
+        self.color = color
+        self.position = position
         self.title = title
         self.url = url
         self.faviconUrl = faviconUrl
@@ -49,6 +60,8 @@ public struct Item: Identifiable, Hashable, Codable, Sendable, FetchableRecord, 
         self.baseNotes = baseNotes
         self.baseUpdatedAt = baseUpdatedAt
     }
+
+    public var isList: Bool { kind == .list }
 
     /// The title, else the link's host (a saved link whose page title has not
     /// arrived yet), else "Untitled".
@@ -84,6 +97,9 @@ public struct ItemPatch: Codable, Sendable, Equatable {
     public var starred: Bool?
     public var read: Bool?
     public var hiddenFromReview: Bool?
+    /// A list's colour and place.
+    public var color: String?
+    public var position: Double?
     /// Ask the server for the new url's page title (while the item's own
     /// title is still a placeholder). Not applied locally.
     public var refreshTitle: Bool?
@@ -94,9 +110,12 @@ public struct ItemPatch: Codable, Sendable, Equatable {
 
     public init(
         title: String? = nil, url: String? = nil, notes: String? = nil, starred: Bool? = nil, read: Bool? = nil,
-        hiddenFromReview: Bool? = nil, refreshTitle: Bool? = nil, baseUpdatedAt: String? = nil
+        hiddenFromReview: Bool? = nil, color: String? = nil, position: Double? = nil, refreshTitle: Bool? = nil,
+        baseUpdatedAt: String? = nil
     ) {
         self.title = title
+        self.color = color
+        self.position = position
         self.url = url
         self.notes = notes
         self.starred = starred
@@ -106,12 +125,18 @@ public struct ItemPatch: Codable, Sendable, Equatable {
         self.baseUpdatedAt = baseUpdatedAt
     }
 
-    public var isEmpty: Bool {
-        title == nil && url == nil && notes == nil && starred == nil && read == nil && hiddenFromReview == nil
+    public var isEmpty: Bool { !isEdit && !arranges }
+
+    /// Changes the item itself, rather than only a list's colour or place.
+    /// Those leave `updatedAt` alone, here and on the server.
+    private var isEdit: Bool {
+        title != nil || url != nil || notes != nil || starred != nil || read != nil || hiddenFromReview != nil
     }
 
+    private var arranges: Bool { color != nil || position != nil }
+
     /// Text fields ride a debounce; flags go out at once.
-    public var isTextOnly: Bool { starred == nil && read == nil && hiddenFromReview == nil }
+    public var isTextOnly: Bool { starred == nil && read == nil && hiddenFromReview == nil && !arranges }
 
     /// Two patches in order: the later value wins for every field it sets.
     /// The base stays the earlier one, since it is what the first edit
@@ -121,6 +146,7 @@ public struct ItemPatch: Codable, Sendable, Equatable {
             title: next.title ?? title, url: next.url ?? url, notes: next.notes ?? notes,
             starred: next.starred ?? starred, read: next.read ?? read,
             hiddenFromReview: next.hiddenFromReview ?? hiddenFromReview,
+            color: next.color ?? color, position: next.position ?? position,
             refreshTitle: next.refreshTitle ?? refreshTitle,
             baseUpdatedAt: baseUpdatedAt ?? next.baseUpdatedAt
         )
@@ -140,6 +166,8 @@ public struct ItemPatch: Codable, Sendable, Equatable {
             item.readAt = read ? now : nil
         }
         if let hiddenFromReview { item.hiddenFromReview = hiddenFromReview }
-        item.updatedAt = now
+        if let color { item.color = color }
+        if let position { item.position = position }
+        if isEdit { item.updatedAt = now }
     }
 }

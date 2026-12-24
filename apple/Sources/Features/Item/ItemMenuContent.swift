@@ -7,9 +7,20 @@ import SwiftUI
 struct ItemMenuContent: View {
     let model: AppModel
     let item: Item
+    /// The list whose rows this one is among, to take it out of.
+    var inList: Item?
     let onDelete: () -> Void
 
     var body: some View {
+        if item.isList {
+            ListMenuContent(model: model, list: item, onDelete: onDelete)
+        } else {
+            itemContent
+        }
+    }
+
+    @ViewBuilder
+    private var itemContent: some View {
         Button {
             model.chatWithClaude(item)
         } label: {
@@ -30,6 +41,19 @@ struct ItemMenuContent: View {
                 MenuLabel("Open in new window", .appWindow)
             }
         #endif
+        Divider()
+        Button {
+            model.chooseLists(for: item.id)
+        } label: {
+            MenuLabel("Lists", .listCheck)
+        }
+        if let inList {
+            Button {
+                model.toggle(item.id, inList: inList.id)
+            } label: {
+                MenuLabel("Remove from \(inList.displayTitle)", .circleMinus)
+            }
+        }
         Divider()
         ItemMenuItems(
             item: ItemMenuState(

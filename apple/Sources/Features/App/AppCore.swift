@@ -13,8 +13,10 @@ public final class AppCore {
     let route: DebugRoute
     let config: AppConfig?
     let session: Session?
-    private(set) var library: Library?
+    var library: Library?
     private(set) var openedUserId: String?
+    /// Which groups are folded, and the row being dragged onto a list.
+    let lists = ListsState()
     /// The keys each command answers to, with this Mac's own changes.
     let shortcuts = ShortcutStore()
     /// Pictures of item pages for the link preview.

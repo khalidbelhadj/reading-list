@@ -1,16 +1,20 @@
 import { relations, sql } from "drizzle-orm";
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 
+// An item, or a list of items: a list is an item so that it has notes,
+// flashcards, search and safe note edits like any other (docs/lists.md).
 export const items = pgTable(
   "items",
   {
@@ -24,6 +28,12 @@ export const items = pgTable(
     read: boolean("read").notNull().default(false),
     readAt: timestamp("read_at", { withTimezone: true, mode: "string" }),
     hiddenFromReview: boolean("hidden_from_review").notNull().default(false),
+    kind: text("kind", { enum: ["item", "list"] })
+      .notNull()
+      .default("item"),
+    // Lists only: a preset's name (lib/lists.ts) and the place in the order.
+    color: text("color"),
+    position: doublePrecision("position"),
     createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "string",
@@ -35,6 +45,28 @@ export const items = pgTable(
   },
   (table) => [
     index("items_user_created_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+// Which items are in which lists. An item can be in several.
+export const listItems = pgTable(
+  "list_items",
+  {
+    userId: uuid("user_id").notNull(),
+    listId: text("list_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    itemId: text("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "string" })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.listId, table.itemId] }),
+    index("list_items_user_idx").on(table.userId),
+    index("list_items_item_idx").on(table.itemId),
   ],
 );
 

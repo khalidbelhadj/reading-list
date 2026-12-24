@@ -37,6 +37,10 @@ public struct PaletteRow: Identifiable, Sendable {
     public var icon: TablerIcon?
     /// A site icon to show instead of `icon`.
     public var faviconURL: URL?
+    /// A list's colour, shown as its dot instead of either.
+    public var dot: Color?
+    /// Ends the row with a check: the choice is on.
+    public var isChecked: Bool
     public var detail: String?
     public var shortcut: String?
     public var snippet: String?
@@ -44,13 +48,16 @@ public struct PaletteRow: Identifiable, Sendable {
 
     public init(
         id: String, title: String, matches: [Range<Int>] = [], icon: TablerIcon? = nil, faviconURL: URL? = nil,
-        detail: String? = nil, shortcut: String? = nil, snippet: String? = nil, snippetMatches: [Range<Int>] = []
+        dot: Color? = nil, isChecked: Bool = false, detail: String? = nil, shortcut: String? = nil,
+        snippet: String? = nil, snippetMatches: [Range<Int>] = []
     ) {
         self.id = id
         self.title = title
         self.matches = matches
         self.icon = icon
         self.faviconURL = faviconURL
+        self.dot = dot
+        self.isChecked = isChecked
         self.detail = detail
         self.shortcut = shortcut
         self.snippet = snippet
@@ -271,6 +278,7 @@ struct PaletteRowView: View {
                         .lineLimit(1)
                 }
                 if let shortcut = row.shortcut { ShortcutKeys(shortcut) }
+                if row.isChecked { Icon(.check, size: 14).foregroundStyle(Theme.foreground) }
             }
             .frame(height: height - (row.snippet == nil ? 0 : 6))
             if let snippet = row.snippet {
@@ -284,11 +292,15 @@ struct PaletteRowView: View {
         .padding(.horizontal, 8)
         .selectionBackground(selected: selected, fill: Theme.fg(scheme == .dark ? 0.08 : 0.11))
         .contentShape(Theme.controlShape)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(row.isChecked ? .isSelected : [])
     }
 
     @ViewBuilder
     private var leading: some View {
-        if let url = row.faviconURL {
+        if let dot = row.dot {
+            ListDot(dot, size: 14)
+        } else if let url = row.faviconURL {
             CachedImage(url: url) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit()

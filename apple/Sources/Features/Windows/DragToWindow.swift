@@ -2,14 +2,16 @@ import SwiftUI
 
 #if os(macOS)
     import DesignKit
+    import UniformTypeIdentifiers
 
     /// What a dragged row carries. Only this app sees it: Finder would take
     /// a link or text dropped on the desktop and make a file of it.
-    private struct DraggedPage: Codable, Transferable {
+    struct DraggedPage: Codable, Transferable {
         let page: WindowPage.Content
+        static let contentType = UTType.json
 
         static var transferRepresentation: some TransferRepresentation {
-            CodableRepresentation(contentType: .json).visibility(.ownProcess)
+            CodableRepresentation(contentType: contentType).visibility(.ownProcess)
         }
     }
 
@@ -29,7 +31,10 @@ import SwiftUI
                         .frame(maxWidth: 260, minHeight: 28, alignment: .leading)
                         .background(Theme.surface, in: Theme.controlShape)
                 }
+                // Lists take a dragged list by moving it; without this only copies are allowed.
+                .dragConfiguration(DragConfiguration(operationsWithinApp: .init(allowCopy: true, allowMove: true)))
                 .onDragSessionUpdated { session in
+                    model.rowDragged(page, session.phase)
                     guard case .ended(let operation) = session.phase else { return }
                     switch operation {
                     case .cancel, .forbidden: model.core.windows.drop(page)

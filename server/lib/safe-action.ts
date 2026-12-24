@@ -8,6 +8,14 @@ export class ActionError extends Error {
   }
 }
 
+/** What the request names is not there (any more): the API answers 404. */
+export class NotFoundError extends ActionError {
+  constructor(message: string) {
+    super(message);
+    this.name = "NotFoundError";
+  }
+}
+
 /**
  * A notes write based on an older version of the item. Carries the item as
  * it is now, so the client can merge and retry; the API answers 409 with it.

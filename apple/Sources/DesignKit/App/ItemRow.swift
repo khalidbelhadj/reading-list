@@ -18,6 +18,8 @@ public struct ItemRow: View {
     var starred = false
     var read = false
     var cardCount = 0
+    /// A list's colour: its dot takes the favicon's place.
+    var dot: Color?
     /// "13m ago": whatever the caller wants said on the right.
     var meta: String?
     var density: ItemRowDensity = .compact
@@ -37,8 +39,9 @@ public struct ItemRow: View {
         title: String, domain: String, url: String, storedFaviconURL: String? = nil, starred: Bool = false,
         read: Bool = false, cardCount: Int = 0, meta: String? = nil, density: ItemRowDensity = .compact,
         selected: Bool = false, snippet: String? = nil, snippetSource: String? = nil, highlight: String? = nil,
-        hidesTrailing: Bool = false, sticky: String? = nil
+        dot: Color? = nil, hidesTrailing: Bool = false, sticky: String? = nil
     ) {
+        self.dot = dot
         self.hidesTrailing = hidesTrailing
         self.sticky = sticky
         self.snippetSource = snippetSource
@@ -143,7 +146,11 @@ public struct ItemRow: View {
 
     @ViewBuilder
     private var leading: some View {
-        if density == .preview {
+        if let dot, density == .preview {
+            ListThumbnail(color: dot)
+        } else if let dot {
+            ListDot(dot, size: leadingWidth)
+        } else if density == .preview {
             ItemThumbnail(url: url, title: title)
         } else {
             Favicon(url: url, storedFaviconURL: storedFaviconURL, size: leadingWidth)
@@ -164,22 +171,7 @@ public struct ItemRow: View {
 
     private var trailing: some View {
         HStack(spacing: 8) {
-            if cardCount > 0 {
-                HStack(spacing: 3) {
-                    Icon(.cards, size: 12)
-                    Text(String(cardCount)).monospacedDigit()
-                        .contentTransition(.numericText(value: Double(cardCount)))
-                        .animation(Theme.stateMotion, value: cardCount)
-                }
-                .textStyle(.micro)
-                .foregroundStyle(Theme.mutedForeground)
-                .accessibilityLabel("\(cardCount) flashcards")
-            }
-            if starred {
-                Icon(.starFilled, size: 12).foregroundStyle(Theme.starred)
-                    .transition(.pop)
-                    .accessibilityLabel("Starred")
-            }
+            ItemMarks(cardCount: cardCount, starred: starred)
             if let meta, density == .compact || density == .comfortable {
                 Text(meta)
                     .textStyle(.small)
@@ -204,6 +196,31 @@ private struct TitleLines: ViewModifier {
             // Two lines beside a thumbnail; one elsewhere on the Mac.
             content.lineLimit(Theme.isPhone || density == .preview ? 2 : 1).frame(
                 maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// The marks at the end of a row, an item's or a list's: how many flashcards, and a star.
+struct ItemMarks: View {
+    let cardCount: Int
+    let starred: Bool
+
+    var body: some View {
+        if cardCount > 0 {
+            HStack(spacing: 3) {
+                Icon(.cards, size: 12)
+                Text(String(cardCount)).monospacedDigit()
+                    .contentTransition(.numericText(value: Double(cardCount)))
+                    .animation(Theme.stateMotion, value: cardCount)
+            }
+            .textStyle(.micro)
+            .foregroundStyle(Theme.mutedForeground)
+            .accessibilityLabel(cardCount == 1 ? "1 flashcard" : "\(cardCount) flashcards")
+        }
+        if starred {
+            Icon(.starFilled, size: 12).foregroundStyle(Theme.starred)
+                .transition(.pop)
+                .accessibilityLabel("Starred")
         }
     }
 }

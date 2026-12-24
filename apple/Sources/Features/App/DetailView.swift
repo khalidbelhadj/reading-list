@@ -30,7 +30,7 @@ public struct DetailView: View {
     /// No selection is not an error: a quiet prompt, or the empty-library line.
     @ViewBuilder
     private var noSelection: some View {
-        if model.library?.items.isEmpty == false {
+        if model.library?.itemsAndLists.isEmpty == false {
             Text("Select an item, or press ⌘K")
                 .textStyle(.body)
                 .foregroundStyle(Theme.mutedForeground)

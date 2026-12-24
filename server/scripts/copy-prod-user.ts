@@ -12,7 +12,7 @@
  *                        postgresql://postgres:postgres@localhost:54322/postgres).
  *                        Must be localhost — the script refuses remote targets.
  *
- * Copies: items, flashcards, user_settings. Storage objects (preview images,
+ * Copies: items (lists included), list_items, flashcards, user_settings. Storage objects (preview images,
  * note images) are NOT copied — those URLs will still point at prod.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -105,6 +105,13 @@ const localColumns = async (table: string): Promise<Set<string>> => {
   return new Set(rows.map((row) => row.column_name));
 };
 
+// A table prod does not have yet (a migration not run there) has no rows.
+const readProd = async (table: string): Promise<Row[]> => {
+  const [found] = await prod`SELECT to_regclass(${`public.${table}`}) AS name`;
+  if (!found?.name) return [];
+  return prod`SELECT * FROM ${prod(table)} WHERE user_id = ${prodUserId}`;
+};
+
 const fitToLocal = async (table: string, rows: Row[]): Promise<Row[]> => {
   if (rows.length === 0) return rows;
   const columns = await localColumns(table);
@@ -147,14 +154,15 @@ const chunked = async (
 const main = async () => {
   console.log(`Reading prod data for user ${prodUserId}…`);
 
-  const [items, flashcards, userSettings] = await Promise.all([
-    prod`SELECT * FROM items WHERE user_id = ${prodUserId}`,
-    prod`SELECT * FROM flashcards WHERE user_id = ${prodUserId}`,
-    prod`SELECT * FROM user_settings WHERE user_id = ${prodUserId}`,
+  const [items, listItems, flashcards, userSettings] = await Promise.all([
+    readProd("items"),
+    readProd("list_items"),
+    readProd("flashcards"),
+    readProd("user_settings"),
   ]);
 
   console.log(
-    `  ${items.length} items, ${flashcards.length} flashcards, ${userSettings.length} settings row(s)`,
+    `  ${items.length} items, ${listItems.length} in lists, ${flashcards.length} flashcards, ${userSettings.length} settings row(s)`,
   );
 
   if (items.length === 0 && flashcards.length === 0) {
@@ -165,6 +173,7 @@ const main = async () => {
   }
 
   const fittedItems = await fitToLocal("items", reassign(items));
+  const fittedListItems = await fitToLocal("list_items", reassign(listItems));
   const fittedFlashcards = await fitToLocal("flashcards", reassign(flashcards));
   const fittedSettings = await fitToLocal(
     "user_settings",
@@ -174,11 +183,16 @@ const main = async () => {
   console.log(`\nReplacing local data for user ${localUserId}…`);
 
   await local.begin(async (tx) => {
+    await tx`DELETE FROM list_items WHERE user_id = ${localUserId}`;
     await tx`DELETE FROM flashcards WHERE user_id = ${localUserId}`;
     await tx`DELETE FROM items WHERE user_id = ${localUserId}`;
     await tx`DELETE FROM user_settings WHERE user_id = ${localUserId}`;
 
     await chunked(fittedItems, (chunk) => tx`INSERT INTO items ${tx(chunk)}`);
+    await chunked(
+      fittedListItems,
+      (chunk) => tx`INSERT INTO list_items ${tx(chunk)}`,
+    );
     await chunked(
       fittedFlashcards,
       (chunk) => tx`INSERT INTO flashcards ${tx(chunk)}`,

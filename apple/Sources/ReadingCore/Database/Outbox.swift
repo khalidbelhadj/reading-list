@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 
 enum OutboxKind: String, Codable, Sendable {
-    case createItem, updateItem, deleteItem, rateCard, updateSettings
+    case createItem, updateItem, deleteItem, rateCard, updateSettings, addToList, removeFromList
 }
 
 /// What `createItem` carries.
@@ -11,6 +11,25 @@ struct CreateItemPayload: Codable, Equatable, Sendable {
     var url: String
     var title: String
     var notes: String?
+    var kind: Item.Kind?
+    var color: String?
+    var position: Double?
+
+    init(id: String, url: String, title: String, notes: String? = nil) {
+        self.id = id
+        self.url = url
+        self.title = title
+        self.notes = notes
+    }
+
+    /// The whole of an item, to make it again.
+    init(_ item: Item) {
+        self.init(id: item.id, url: item.url, title: item.title, notes: item.notes)
+        guard item.isList else { return }
+        kind = item.kind
+        color = item.color
+        position = item.position
+    }
 }
 
 struct RateCardPayload: Codable, Equatable, Sendable {

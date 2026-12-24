@@ -8,9 +8,10 @@
         func confirmsDelete(
             of item: Item, model: AppModel, isPresented: Binding<Bool>, arrowEdge: Edge = .bottom
         ) -> some View {
-            let loss = DeletionLoss(cardCount: model.cardCount(for: item.id), notes: item.notes)
+            let loss = DeletionLoss(cardCount: model.cardCount(for: item.id), notes: item.notes, isList: item.isList)
             return confirmPopover(
-                "Delete this item?", detail: loss.text, icon: loss.icon, actionTitle: "Delete",
+                item.isList ? "Delete this list?" : "Delete this item?", detail: loss.text, icon: loss.icon,
+                actionTitle: "Delete",
                 isPresented: isPresented, arrowEdge: arrowEdge
             ) { model.delete(item.id) }
         }
@@ -21,8 +22,12 @@
         let text: String?
         let icon: TablerIcon?
 
-        init(cardCount: Int, notes: String?) {
-            if cardCount > 0 {
+        init(cardCount: Int, notes: String?, isList: Bool) {
+            if isList {
+                let hasNote = cardCount > 0 || notes?.isEmpty == false
+                text = hasNote ? "Its note and cards go too, its items stay" : "Its items stay"
+                icon = .listDetails
+            } else if cardCount > 0 {
                 text = cardCount == 1 ? "Its flashcard goes too" : "Its \(cardCount) flashcards go too"
                 icon = .cards
             } else if notes?.isEmpty == false {

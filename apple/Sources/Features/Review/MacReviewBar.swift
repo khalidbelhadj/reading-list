@@ -27,9 +27,7 @@
                     .modifier(Handover(progress: surroundings))
                     if let card = review.current {
                         HStack(spacing: 8) {
-                            if let source = review.faviconSource(for: card) {
-                                Favicon(url: source.url, storedFaviconURL: source.stored, size: 14)
-                            }
+                            if let source = review.source(of: card) { ItemIcon(item: source, size: 14) }
                             Text(review.itemTitle(for: card))
                                 .textStyle(.body, .semibold).foregroundStyle(Theme.foreground)
                         }

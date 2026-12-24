@@ -6,10 +6,13 @@ import SwiftUI
 @MainActor
 public enum AppCommands {
     static let hasItem: @MainActor (AppModel) -> Bool = { $0.currentItem != nil }
+    /// An item that is not a list: it has a link, a star and a read state.
+    static let hasPlainItem: @MainActor (AppModel) -> Bool = { $0.currentItem?.isList == false }
+    static let hasList: @MainActor (AppModel) -> Bool = { $0.currentItem?.isList == true }
     static let inReview: @MainActor (AppModel) -> Bool = { $0.review != nil && $0.destination == .review }
     static let ready: @MainActor (AppModel) -> Bool = { $0.phase == .ready }
 
-    public static let all: [Command] = items + navigation + review + view + app + notes
+    public static let all: [Command] = items + lists + navigation + review + view + app + notes
 
     public static func commands(in group: CommandCategory) -> [Command] { all.filter { $0.group == group } }
 
@@ -19,12 +22,12 @@ public enum AppCommands {
             isAvailable: ready, run: { $0.createNote() }),
         Command(
             id: "toggle-star", title: "Star or unstar", shortcut: .init("s", [.command, .shift]),
-            group: .item, icon: .star, isAvailable: hasItem,
+            group: .item, icon: .star, isAvailable: hasPlainItem,
             run: { model in model.currentItem.map { model.toggleStar($0.id) } }),
         Command(
             id: "toggle-read", title: "Mark as read or unread",
             shortcut: .init("m", [.command, .shift]),
-            group: .item, icon: .circleCheck, isAvailable: hasItem,
+            group: .item, icon: .circleCheck, isAvailable: hasPlainItem,
             run: { model in model.currentItem.map { model.toggleRead($0.id) } }),
         Command(
             id: "toggle-hidden", title: "Hide from or show in review", group: .item, icon: .eyeOff,
@@ -32,14 +35,14 @@ public enum AppCommands {
             run: { model in model.currentItem.map { model.toggleHidden($0.id) } }),
         Command(
             id: "open-link", title: "Open link in browser", shortcut: .init("o", [.command, .shift]),
-            group: .item, icon: .externalLink, isAvailable: hasItem,
+            group: .item, icon: .externalLink, isAvailable: hasPlainItem,
             run: { model in model.currentItem.map { model.openLink($0) } }),
         Command(
             id: "copy-link", title: "Copy link", shortcut: .init("c", [.command, .shift]), group: .item,
-            icon: .copy, isAvailable: hasItem, run: { model in model.currentItem.map { model.copyLink($0) } }),
+            icon: .copy, isAvailable: hasPlainItem, run: { model in model.currentItem.map { model.copyLink($0) } }),
         Command(
             id: "edit-link", title: "Add or edit link", shortcut: .init("l"), group: .item, icon: .link,
-            isAvailable: hasItem, run: { model in model.currentItem.map { model.editLink($0.id) } }),
+            isAvailable: hasPlainItem, run: { model in model.currentItem.map { model.editLink($0.id) } }),
         Command(
             id: "chat-with-claude", title: "Chat with Claude",
             shortcut: .init("l", [.command, .shift]),
@@ -54,6 +57,22 @@ public enum AppCommands {
                 #endif
                 model.deleteRequest = model.currentItem?.id
             }),
+    ]
+
+    private static let lists: [Command] = [
+        Command(
+            id: "add-to-list", title: "Add to list", shortcut: .init("a", [.command, .shift]), group: .item,
+            icon: .listCheck, isAvailable: hasPlainItem,
+            run: { model in model.currentItem.map { model.chooseLists(for: $0.id) } }),
+        Command(
+            id: "new-list", title: "New list", group: .item, icon: .plus, isAvailable: ready,
+            run: { $0.newList() }),
+        Command(
+            id: "move-list-up", title: "Move list up", group: .item, icon: .chevronUp, isAvailable: hasList,
+            run: { model in model.currentItem.map { model.moveList($0.id, by: -1) } }),
+        Command(
+            id: "move-list-down", title: "Move list down", group: .item, icon: .chevronDown, isAvailable: hasList,
+            run: { model in model.currentItem.map { model.moveList($0.id, by: 1) } }),
     ]
 
     private static let navigation: [Command] = [

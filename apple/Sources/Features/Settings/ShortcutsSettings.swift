@@ -136,6 +136,8 @@
                 guard listFocused else { return false }
                 searchFocus += 1
                 return true
+            case .fold, .unfold:
+                return false
             case .back:
                 guard !listFocused, !query.isEmpty else { return false }
                 query = ""

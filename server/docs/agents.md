@@ -29,14 +29,27 @@ come back as tool errors (`isError`) with a message an agent can act on.
 
 | Tool | What it does |
 | --- | --- |
-| `get_items` | List items, newest first, each with its `updatedAt`. Filters: `starred`, `read`, `hidden_from_review`, `has_cards`, `created_after`, `created_before`; `limit`, `offset`. |
-| `get_item` | One item by `id` or `url`: fields, `updatedAt`, its `flashcards` (in notes order), and `linkedFrom` (items whose notes link to it). |
+| `get_items` | List items, newest first, each with its `updatedAt`. Filters: `starred`, `read`, `hidden_from_review`, `has_cards`, `list_id`, `created_after`, `created_before`; `limit`, `offset`. Lists are left out. |
+| `get_item` | One item by `id` or `url`: fields, `updatedAt`, its `flashcards` (in notes order), `linkedFrom` (items whose notes link to it) and the `lists` it is in. For a list, also the `items` in it. |
 | `search_items` | Regex search over title, url and notes (card text included, since cards live in the notes). |
 | `create_items` | Create one or many (title, url, notes, starred, read). A URL already saved is skipped and returned under `existing` with its id, unless `allow_duplicates`. Card blocks in the notes become flashcards. |
 | `update_items` | Change fields (title, url, notes, starred, read, `hidden_from_review`) on one or many, all or nothing. A notes change requires `base_updated_at` (the item's `updatedAt` from `get_item`) and fails with the current item if someone changed it since. Returns each item's new `updatedAt`. |
 | `edit_item_notes` | Exact-match edits: a list of `{ old_text, new_text }`, applied in order, all or nothing; each `old_text` must match exactly once. The error names the failing edit and why. |
 | `append_to_notes` | Add markdown to the end of an item's notes, after a blank line. |
-| `delete_items` | Delete one or many. |
+| `delete_items` | Delete one or many. Refuses a list. |
+
+### Lists
+
+A list is an item other items are in (`docs/lists.md`), so its notes and
+flashcards use the tools above and below with the list's id.
+
+| Tool | What it does |
+| --- | --- |
+| `get_lists` | Every list in order: title, colour, star, item count. |
+| `create_list` | Make a list, last in the order, optionally with `item_ids` in it. |
+| `update_list` | Change its `title`, `color`, `starred` or `place` (1 is first). |
+| `delete_list` | Delete a list with its own notes and cards; its items stay. |
+| `add_to_list`, `remove_from_list` | Put items in a list or take them out. |
 
 ### Flashcards
 

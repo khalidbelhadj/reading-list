@@ -5,7 +5,7 @@ import Foundation
 /// untouched.
 public struct Settings: Codable, Equatable, Sendable {
     public enum Theme: String, Sendable, CaseIterable { case system, light, dark }
-    public enum GroupBy: String, Sendable, CaseIterable { case none, day }
+    public enum GroupBy: String, Sendable, CaseIterable { case none, day, list }
     public enum SortBy: String, Sendable, CaseIterable {
         case createdDescending = "created-desc"
         case createdAscending = "created-asc"

@@ -10,6 +10,8 @@ struct SidebarItemRow: View {
     let item: Item
     var snippet: String?
     var showsStar = true
+    /// The list whose group or page the row is in.
+    var list: Item?
     let open: () -> Void
     @State private var hovering = false
 
@@ -17,7 +19,7 @@ struct SidebarItemRow: View {
         Button(action: open) {
             ItemListRow(
                 item: item, selected: model.destination == .item(item.id), snippet: snippet, showsStar: showsStar,
-                cardCount: model.cardCount(for: item.id), hidesTrailing: showsActions)
+                cardCount: model.cardCount(shownFor: item), hidesTrailing: showsActions)
         }
         .buttonStyle(.plain)
         .overlay(alignment: snippet == nil ? .topTrailing : .trailing) {
@@ -36,9 +38,9 @@ struct SidebarItemRow: View {
         .onHover { hovering = $0 }
         .onAppear { model.rowAppeared(item) }
         .animation(Theme.stateMotion, value: hovering)
-        .itemContextMenu(model: model, item: item)
+        .itemContextMenu(model: model, item: item, inList: list)
     }
 
     /// Mac only: the iPhone's panel has swipes and long-press for these.
-    private var showsActions: Bool { hovering && !Theme.isPhone }
+    private var showsActions: Bool { hovering && !Theme.isPhone && !item.isList }
 }

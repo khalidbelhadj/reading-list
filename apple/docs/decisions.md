@@ -566,3 +566,25 @@ stays inside and moves its arrow instead.
 - It never takes the focus. A key monitor answers Return and Escape, so the
   review still has its keys after a Cancel.
 - The iPhone keeps the system alert.
+
+## Lists are items (December 2026)
+
+A list is a row in `items` with `kind = 'list'`, plus a `list_items` table of
+who is in what. A list has a note with cards of its own, and everything that
+makes a note work (the editor, card sync, the three-way merge, search, undo,
+MCP) is built on items; a separate table would have needed a second copy of
+each, or a nullable owner on every card. **Cost:** every query that means
+"things to read" must leave lists out. `Library.items` does that once for the
+apps; the server does it per query. **Watch:** a new count or listing written
+straight against the table.
+
+- **An app from before lists** shows one as an ordinary note and groups by date.
+- **Undoing a delete** restores the note, colour, place and items. The server has
+  already dropped the list's cards by then, so their schedules start again there,
+  as they do for a deleted item.
+- **Folding is per device**, not synced: a phone and a Mac show different amounts.
+- **Header, two targets.** The name opens the list's page and the chevron folds, so
+  neither needs a modifier or a menu.
+- **Menu icons are not decorative images.** An iPhone menu drops an item whose
+  image is `Image(decorative:)` from the accessibility tree, so VoiceOver (and a UI
+  test) could not reach it. `Icon.menuImage` gives them an empty label instead.
