@@ -15,6 +15,7 @@ struct ReadingListMacApp: App {
         let core = AppCore()
         _core = State(initialValue: core)
         _model = State(initialValue: AppModel(core: core))
+        if route.background { BackgroundLaunch.install() }
     }
 
     var body: some Scene {

@@ -3,13 +3,14 @@ import SwiftUI
 /// Launch arguments for opening an app straight onto a screen, so
 /// `scripts/shot.sh` can capture any screen repeatably:
 /// `-screen home|item:<id or first>|review|review:revealed|review:autoplay|review:longest|review:notes|review:edit|review:return|review:end|delete|window[:deck|drop]|deck|capture|new-menu|new-note|edit-link[:<id>]|setup|first-sync|panel[:autoplay]|search:<query>|settings[:general|shortcuts|connections|account]|palette[:commands|search:<query>]|reveal:<query>`,
-/// `-appearance dark`, `-muted` (no sounds, whatever the setting), `-fake-tabs` (debug Mac builds: the first items show as open in Chrome, in the sidebar), `-scroll <points>` (the Mac notes open scrolled), and `-signin-dev` (debug builds: sign in as the local
-/// dev user when signed out, so shots run unattended).
+/// `-appearance dark`, `-muted` (no sounds, whatever the setting), `-fake-tabs` (debug Mac builds: the first items show as open in Chrome, in the sidebar), `-scroll <points>` (the Mac notes open scrolled), `-signin-dev` (debug builds: sign in as the local
+/// dev user when signed out, so shots run unattended), and `-background` (debug Mac builds: never take focus, windows stay behind everything).
 public struct DebugRoute: Sendable, Equatable {
     public let screen: String?
     public let appearance: ColorScheme?
     public let signInDev: Bool
     public let fakeTabs: Bool
+    public let background: Bool
 
     public static let current = DebugRoute(arguments: ProcessInfo.processInfo.arguments)
 
@@ -29,9 +30,11 @@ public struct DebugRoute: Sendable, Equatable {
         #if DEBUG
             signInDev = arguments.contains("-signin-dev")
             fakeTabs = arguments.contains("-fake-tabs")
+            background = arguments.contains("-background")
         #else
             signInDev = false
             fakeTabs = false
+            background = false
         #endif
     }
 

@@ -72,6 +72,8 @@ Never declare UI work done from reading the code. Build it, run it, look:
   app straight onto a screen (launch argument `-screen <name>`, see
   `Features/DebugRoute.swift`) and save a screenshot to `build/shots/`. Open
   the PNG and check it, in light and dark (`-appearance dark`).
+- **Don't take the user's focus.** Mac shots run in the background, so the
+  window looks inactive. Ask before `ACTIVATE=1`, keystrokes or mouse events.
 - `scripts/lint.sh` must pass before a change is done.
 - **Fresh-eyes review.** After building a screen or component, hand its
   screenshots (light and dark, both platforms) and its goal to a reviewer
