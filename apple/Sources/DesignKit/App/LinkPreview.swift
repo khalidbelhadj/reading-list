@@ -47,8 +47,6 @@ public struct LinkPreview: View {
 
     /// The window opens a little slower than a control changes, so the eye can follow it.
     public static let motion = Animation.smooth(duration: 0.42, extraBounce: 0.02)
-    // On iPhone a thumb, not a pointer: 44pt rows, Apple's comfortable minimum.
-    private static let pillHeight: CGFloat = Theme.isPhone ? 44 : 26
     private static let barHeight: CGFloat = Theme.isPhone ? 44 : 34
     private static let inset: CGFloat = Theme.isPhone ? 6 : 5
     private static let faviconSize: CGFloat = Theme.isPhone ? 20 : 14
@@ -58,7 +56,7 @@ public struct LinkPreview: View {
 
     private var pageWidth: CGFloat { max(width - Self.inset * 2, 0) }
     private var pageHeight: CGFloat { pageWidth / Self.pageAspect }
-    private var radius: CGFloat { expanded ? (Theme.isPhone ? 16 : 13) : Self.pillHeight / 2 }
+    private var radius: CGFloat { expanded ? (Theme.isPhone ? 16 : 13) : ChipMetrics.height / 2 }
     /// The chevron shows on hover (always on iPhone, which has none) and while open.
     private var showsChevron: Bool { expanded || hovering || Theme.isPhone }
 
@@ -110,10 +108,10 @@ public struct LinkPreview: View {
     private var topRow: some View {
         HStack(spacing: 4) {
             Button(action: onOpen) {
-                HStack(spacing: Theme.isPhone ? 8 : 6) {
+                HStack(spacing: ChipMetrics.spacing) {
                     Favicon(url: url, storedFaviconURL: storedFaviconURL, size: Self.faviconSize)
                     Text(domain)
-                        .textStyle(Theme.isPhone ? .body : .small)
+                        .textStyle(ChipMetrics.text)
                         .foregroundStyle(Theme.foreground)
                         .lineLimit(1)
                         .fixedSize()
@@ -147,7 +145,7 @@ public struct LinkPreview: View {
         .frame(height: rowHeight)
     }
 
-    private var rowHeight: CGFloat { expanded ? Self.barHeight : Self.pillHeight }
+    private var rowHeight: CGFloat { expanded ? Self.barHeight : ChipMetrics.height }
 
     @ViewBuilder
     private var linkMenu: some View {

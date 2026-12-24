@@ -236,16 +236,16 @@ struct ItemView: View {
     }
 
     private func chips(_ item: Item) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            // A row of chips; the link's preview needs the column's width, so the row
+        VStack(alignment: .leading, spacing: 8) {
+            // A row of chips, on a second line when they don't fit; the link's preview needs the column's width, so the row
             // becomes a column while it is open. One layout, so the pill keeps its identity and morphs.
             let chips =
                 model.isLinkPreviewOpen
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(WrapLayout(spacing: 8))
             chips {
                 ItemLinkChip(model: model, item: item, width: headerWidth)
-                // One row even when the open preview stacks the chips into a column.
-                HStack(spacing: 8) {
+                // Together, beside the link or below it, also when the open preview makes a column.
+                WrapLayout(spacing: 8) {
                     // A review of just these would end the one this was opened from.
                     if cardAnchor == nil, model.cardCount(for: itemId) > 0 {
                         CardsChip(count: model.cardCount(for: itemId)) {

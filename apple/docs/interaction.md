@@ -69,7 +69,9 @@ Modelled on the Claude iPhone app.
   hide from review, delete). Opening the panel slides the whole screen
   right; nothing fades or dims.
 - The title is large and editable in place. Under it, the link as a quiet
-  chip: tap opens it in an in-app browser sheet, long press copies it.
+  chip: tap opens it in an in-app browser sheet, long press copies it. The
+  chips beside it are the same size (44pt) and move to a second line when they
+  don't fit.
 - The title and chip scroll away with the notes (the editor hosts them above
   the first line), so the page belongs to the notes. Once the title has gone
   under the top buttons, a small title with its favicon fades up between
