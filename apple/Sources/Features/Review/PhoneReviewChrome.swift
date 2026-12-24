@@ -1,94 +1,90 @@
-import DesignKit
-import SwiftUI
+#if os(iOS)
+    import DesignKit
+    import SwiftUI
 
-/// The iPhone's top of a review: close and Undo as 44pt-plus targets with
-/// "3 of 20" between them, and a thin progress line exactly as wide as the
-/// card beneath.
-struct PhoneReviewTopBar: View {
-    let position: Int
-    let total: Int
-    let canUndo: Bool
-    let onClose: () -> Void
-    let onUndo: () -> Void
+    /// The iPhone's top of a review, as the Mac's title bar: what is being
+    /// reviewed and how much is left, then Undo and close.
+    struct PhoneReviewTopBar: View {
+        let title: String
+        let detail: String
+        let canUndo: Bool
+        let onClose: () -> Void
+        let onUndo: () -> Void
 
-    var body: some View {
-        VStack(spacing: 4) {
-            HStack {
-                Button(action: onClose) { RoundGlassLabel(.x, diameter: 44) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("End review")
-                    .accessibilityIdentifier("review-close")
-                Spacer(minLength: 0)
-                Text("\(position) of \(total)")
-                    .textStyle(.small, .medium)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.mutedForeground)
-                Spacer(minLength: 0)
+        var body: some View {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title)
+                        .textStyle(.body, .semibold)
+                        .foregroundStyle(Theme.foreground)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(detail)
+                        .textStyle(.micro)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.mutedForeground)
+                        .accessibilityIdentifier("review-count")
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: onUndo) { RoundGlassLabel(.arrowBackUp, diameter: 44) }
                     .buttonStyle(.plain)
                     .disabled(!canUndo)
                     .accessibilityLabel("Undo last rating")
                     .accessibilityIdentifier("review-undo")
+                Button(action: onClose) { RoundGlassLabel(.x, diameter: 44) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("End review")
+                    .accessibilityIdentifier("review-close")
             }
-            ProgressLine(value: total == 0 ? 0 : Double(position - 1) / Double(total))
-                .padding(.horizontal, 2)
         }
     }
-}
 
-/// Under the card on iPhone: Show answer, or the four grades with their
-/// next intervals, in one 56pt slot so nothing jumps at the flip; Skip sits
-/// apart below.
-struct PhoneReviewControls: View {
-    let isRevealed: Bool
-    let intervals: [DesignKit.Rating: String]
-    let canSkip: Bool
-    let onReveal: () -> Void
-    let onRate: (DesignKit.Rating) -> Void
-    let onSkip: () -> Void
+    /// Under the card on iPhone, as on the Mac: Skip, Edit and Notes side by
+    /// side, and beneath them Show answer, which gives its place to the
+    /// grades, so nothing moves at the reveal.
+    struct PhoneReviewControls: View {
+        let isRevealed: Bool
+        let intervals: [DesignKit.Rating: String]
+        /// The grade a swipe is about to give.
+        let highlighted: DesignKit.Rating?
+        let canSkip: Bool
+        /// False for a card with no item behind it.
+        let hasNotes: Bool
+        let onReveal: () -> Void
+        let onRate: (DesignKit.Rating) -> Void
+        let onSkip: () -> Void
+        let onEdit: () -> Void
+        let onShowNotes: () -> Void
 
-    var body: some View {
-        VStack(spacing: 14) {
-            ZStack {
-                if isRevealed {
-                    HStack(spacing: 8) {
-                        ForEach(DesignKit.Rating.allCases, id: \.self) { rating in
-                            Button {
-                                onRate(rating)
-                            } label: {
-                                gradeLabel(rating)
-                            }
-                            .buttonStyle(.kit(.secondary, .xl))
-                            .overlay(
-                                Theme.controlShape.fill(rating.tint.opacity(0.14)).allowsHitTesting(false)
-                            )
-                            .accessibilityIdentifier("rate-\(rating.rawValue)")
-                        }
-                    }
-                    .transition(.opacity)
-                } else {
-                    Button(action: onReveal) { Text("Show answer").frame(maxWidth: .infinity) }
-                        .buttonStyle(.kit(.primary, .xl))
-                        .accessibilityIdentifier("show-answer")
-                        .transition(.opacity)
+        var body: some View {
+            VStack(spacing: 6) {
+                HStack(spacing: 8) {
+                    quietButton("Skip", identifier: "review-skip", action: onSkip).disabled(!canSkip)
+                    quietButton("Edit", identifier: "review-edit", action: onEdit).disabled(!hasNotes)
+                    quietButton("Notes", identifier: "review-notes", action: onShowNotes).disabled(!hasNotes)
                 }
+                ZStack {
+                    if isRevealed {
+                        RatingBar(intervals: intervals, highlighted: highlighted, onRate: onRate)
+                            .transition(.opacity)
+                    } else {
+                        Button(action: onReveal) { Text("Show answer").frame(maxWidth: .infinity) }
+                            .buttonStyle(.kit(.secondary, .xl))
+                            .accessibilityIdentifier("show-answer")
+                            .transition(.opacity)
+                    }
+                }
+                .frame(height: RatingBar.height)
             }
-            .frame(height: 56)
-            Button(action: onSkip) { Text("Skip").frame(minWidth: 88) }
-                .buttonStyle(.kit(.ghost, .md))
-                .frame(minHeight: 44)
-                .disabled(!canSkip)
-                .accessibilityIdentifier("review-skip")
+            .animation(Theme.stateMotion, value: isRevealed)
         }
-    }
 
-    private func gradeLabel(_ rating: DesignKit.Rating) -> some View {
-        VStack(spacing: 1) {
-            Text(rating.label).foregroundStyle(Theme.foreground)
-            Text(intervals[rating] ?? " ")
-                .textStyle(.micro)
-                .foregroundStyle(Theme.mutedForeground)
+        private func quietButton(_ label: String, identifier: String, action: @escaping () -> Void) -> some View {
+            Button(action: action) { Text(label).frame(minWidth: 56) }
+                .buttonStyle(.kit(.ghost, .sm))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .accessibilityIdentifier(identifier)
         }
-        .frame(maxWidth: .infinity)
     }
-}
+#endif

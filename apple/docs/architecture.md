@@ -63,7 +63,7 @@ own card rows; Realtime tells the other devices, which pull.
   the library 300 ms after typing stops and on disappear, backlinks),
   `ItemMenu`/`ItemMenuContent`, the iPhone in-app browser sheet.
 - `Review/`: `ReviewModel` (one run: fixed queue, skip, single-step Undo),
-  `ReviewStage` (flip, drag to rate, flying cards, keys), `ReviewScreen`
+  `ReviewStage` (the iPhone's: reveal, drag to rate, flying cards, keys), `ReviewScreen`
   (notes in a sheet on iPhone), `MacReviewPage` (the Mac's card and the
   passage into its notes and back), `DeckView`.
 - `Palette/`: `PaletteView` (the Mac command palette over `DesignKit.PalettePanel`) and `PaletteResults`, the pure functions that turn items, commands and search hits into rows (fuzzy matching is `Fuzzy` in `ReadingCore`).

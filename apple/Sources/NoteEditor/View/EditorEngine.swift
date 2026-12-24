@@ -284,6 +284,14 @@ final class EditorEngine {
         guard let host else { return nil }
         return document.cardBlock(id: id, in: host.storage.string as NSString)?.range
     }
+
+    /// The end of a card's question, where the caret goes to change it.
+    func questionEnd(ofCard id: String) -> Int? {
+        guard let host, let range = cardRange(id: id) else { return nil }
+        let separator = (host.storage.string as NSString).range(of: "\n---", range: range)
+        return separator.location == NSNotFound ? range.location : separator.location
+    }
+
     func deleteCard() { run { CardCommands.delete(in: $0) } }
     func unwrapCard() { run { CardCommands.unwrap(in: $0) } }
 

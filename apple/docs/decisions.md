@@ -537,6 +537,22 @@ picture, fade out.
 - Judge changes here from a 60 fps recording of `-screen review:return`, not
   from stills: every frame of the motion should differ a little from the last.
 
+## iPhone review: the Mac's flat card, still swiped
+
+The iPhone had a deck of tall white cards that flipped, unlike anything on the
+Mac. It now shows the same `Flashcard` as the Mac, set the same way.
+
+- Swipes stay, all four of them. Up and down clash with scrolling, so a card
+  taller than its page rates sideways only. SwiftUI's `DragGesture` can't
+  choose by direction, so the drag is a UIKit pan (`CardPan`) that declines a
+  mostly vertical one, and the scroll view waits for that answer.
+- The rating's label sits in the space the card leaves, not on the card, where
+  it covered the text or hung over its edge.
+- A thrown card is a copy (`FlyingCard`) laid where the card was, so the next
+  card is in place at once.
+- The notes are still a sheet. Turning the card into its block, as on the Mac,
+  needs `NoteCardAnchor` for the iPhone's editor.
+
 ## The same item open in two windows
 
 `ItemView` saves its notes only when they differ from the text it last took

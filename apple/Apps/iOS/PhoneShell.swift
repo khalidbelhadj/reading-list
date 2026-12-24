@@ -54,7 +54,7 @@ struct PhoneShell: View {
                     .safeAreaPadding(.bottom, Self.windowInsets.bottom)
                     .frame(width: width)
                     .frame(maxHeight: .infinity)
-                    .background(pageColor)
+                    .background(Theme.background)
                     .overlay(alignment: .top) { topButtons.padding(.top, Self.windowInsets.top + 4) }
                     // The page keeps the screen's shape, so it reads as the screen sliding aside.
                     // Raised as the panel opens: a touch lighter than the panel, with a soft shadow on it.
@@ -94,9 +94,6 @@ struct PhoneShell: View {
             if !active { dismissKeyboard() }
         }
     }
-
-    /// The review sits on the card colour so its white cards stand off the page.
-    private var pageColor: Color { model.destination == .review ? Theme.reviewPage : Theme.background }
 
     private func main(progress: CGFloat) -> some View {
         DetailView(model: model)

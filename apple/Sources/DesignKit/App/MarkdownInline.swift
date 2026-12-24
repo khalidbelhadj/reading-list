@@ -32,7 +32,7 @@ public struct MarkdownInline: View {
         if let formula = MathFormula(latex: latex, isEquation: false, textSize: size).text() { return formula }
         var code = AttributedString(latex)
         code.font = Typography.mono(size * 0.92)
-        code.backgroundColor = Theme.muted
+        code.backgroundColor = Theme.fg(0.06)
         return Text(code)
     }
 
@@ -119,7 +119,7 @@ public struct MarkdownInline: View {
         for (range, intent, link) in runs {
             if let intent, intent.contains(.code) {
                 attributed[range].font = Typography.mono(size * 0.92)
-                attributed[range].backgroundColor = Theme.muted
+                attributed[range].backgroundColor = Theme.fg(0.06)
             } else if let intent, intent.contains(.stronglyEmphasized) {
                 attributed[range].font = Typography.sans(size, .semibold, italic: intent.contains(.emphasized))
             } else if let intent, intent.contains(.emphasized) {

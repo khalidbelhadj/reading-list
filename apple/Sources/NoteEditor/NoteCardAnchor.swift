@@ -83,12 +83,9 @@ public final class NoteCardAnchor {
 
         /// Puts the caret at the end of the card's question.
         public func edit(_ cardId: String) {
-            guard let textView, let range = textView.engine.cardRange(id: cardId) else { return }
-            let block = (textView.string as NSString).substring(with: range) as NSString
-            let separator = block.range(of: "\n---")
-            let end = separator.location == NSNotFound ? 0 : separator.location
+            guard let textView, let end = textView.engine.questionEnd(ofCard: cardId) else { return }
             textView.window?.makeFirstResponder(textView)
-            textView.setSelectedRange(NSRange(location: range.location + end, length: 0))
+            textView.setSelectedRange(NSRange(location: end, length: 0))
         }
     #endif
 }

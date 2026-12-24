@@ -3,13 +3,14 @@
     import ReadingCore
     import SwiftUI
 
-    /// A card in flight after it was rated: it keeps the finger's offset and
-    /// carries on off screen while the next card is already in place.
-    struct FlyingCard: Identifiable {
+    /// A card on its way off the screen after it was rated: it carries on from
+    /// where the finger left it while the next card is already in place.
+    private struct FlyingCard: Identifiable {
         let id = UUID()
         let front: String
         let back: String
-        let itemTitle: String
+        /// Where the card lay, before any drag.
+        let frame: CGRect
         let start: CGSize
         let end: CGSize
         let preview: RatingPreview
@@ -28,12 +29,14 @@
         }
 
         var body: some View {
-            ReviewDeckCard(
-                front: card.front, back: card.back, itemTitle: card.itemTitle, isRevealed: true, flipProgress: 1,
-                dragOffset: offset, ratingPreview: card.preview
+            SwipeCard(
+                front: card.front, back: card.back, isRevealed: true, dragOffset: offset, preview: card.preview
             )
+            .frame(width: card.frame.width, height: card.frame.height, alignment: .top)
+            .offset(x: card.frame.minX, y: card.frame.minY)
             .opacity(fade)
             .allowsHitTesting(false)
+            .accessibilityHidden(true)
             .onAppear {
                 withAnimation(.easeIn(duration: 0.28)) {
                     offset = card.end
@@ -47,45 +50,43 @@
         }
     }
 
-    /// The review itself: header, the deck with its top card, the grading
-    /// buttons. Tap flips; on iPhone a drag after the flip rates (right Good,
-    /// left Again, up Easy, down Hard).
+    /// The iPhone review, the Mac's (`MacReviewStage`) for a thumb: one flat
+    /// card with its source above it, in the middle of the page or, when it is
+    /// long, scrolling between the bar and the controls. The answer unfolds
+    /// under the question; after that a drag rates (right Good, left Again, up
+    /// Easy, down Hard).
     struct ReviewStage: View {
         let model: AppModel
         let review: ReviewModel
-        @State private var flip = 0.0
         @State private var drag = CGSize.zero
         @State private var tickedRating: DesignKit.Rating?
         @State private var flying: [FlyingCard] = []
-        /// Where the last card was thrown, so Undo can fly it back from there.
+        /// Where the last card was thrown, so Undo can bring it back from there.
         @State private var lastThrow: CGSize?
+        /// The card's place in the card area, wherever it has been dragged.
+        @State private var cardFrame = CGRect.zero
+        @State private var contentHeight: CGFloat = 0
         @FocusState private var keysFocused: Bool
 
+        private static let area = "review-card-area"
+        private static let maxWidth: CGFloat = 560
+
         var body: some View {
-            VStack(spacing: Theme.isPhone ? 0 : 16) {
-                topBar
-                ZStack {
-                    ReviewDeck(
-                        behind: review.remaining.count - 1,
-                        next: {
-                            if let next = review.upcoming {
-                                ReviewDeckCard(front: next.front, back: next.back, itemTitle: next.itemTitle)
-                            }
-                        }
-                    ) { topCard }
-                    ForEach(flying) { card in
-                        FlyingCardView(card: card) { flying.removeAll { $0.id == card.id } }
-                            .padding(.bottom, review.remaining.count > 1 ? 24 : 0)
-                    }
-                }
-                .frame(maxWidth: Theme.isPhone ? 560 : 640, maxHeight: .infinity)
-                .padding(.top, Theme.isPhone ? 8 : 0)
+            VStack(spacing: 0) {
+                PhoneReviewTopBar(
+                    title: review.title, detail: review.countLine, canUndo: review.canUndo,
+                    onClose: { model.endReview() }, onUndo: undo
+                )
+                .frame(maxWidth: Self.maxWidth)
+                .padding(.horizontal, Theme.pageMargin)
+                cardArea
+                    // A card dragged down passes over the controls.
+                    .zIndex(1)
                 controls
-                    .padding(.top, Theme.isPhone ? 12 : 0)
+                    .frame(maxWidth: Self.maxWidth)
+                    .padding(.horizontal, Theme.pageMargin)
+                    .padding(.bottom, 8)
             }
-            .padding(.horizontal, Theme.pageMargin)
-            .padding(.top, Theme.isPhone ? 0 : 8)
-            .padding(.bottom, Theme.isPhone ? 8 : 20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .focusable()
             .focusEffectDisabled()
@@ -93,64 +94,120 @@
             .onKeyPress(phases: .down) { press in handleKey(press) }
             .onAppear {
                 keysFocused = true
-                flip = review.isRevealed ? 1 : 0
                 Haptics.prepare()
                 applyDebugDrag()
-                #if DEBUG && os(iOS)
+                #if DEBUG
                     if model.route.argument == "autoplay" { Task { await runAutoplay() } }
                 #endif
             }
-            .onChange(of: review.isRevealed) { _, revealed in
-                if revealed {
-                    withAnimation(.spring(duration: 0.3, bounce: 0)) { flip = 1 }
-                } else {
-                    var transaction = Transaction()
-                    transaction.disablesAnimations = true
-                    withTransaction(transaction) { flip = 0 }
+        }
+
+        private var cardArea: some View {
+            GeometryReader { viewport in
+                let size = viewport.size
+                ZStack(alignment: .topLeading) {
+                    swipeLabel(in: size)
+                    // Clips and fades only a long card; a short one is dragged past the edges.
+                    FadingScroll(clips: false) {
+                        ZStack {
+                            if let card = review.current, let text = review.currentText {
+                                column(card, text, scrolls: contentHeight > size.height + 1)
+                                    .id(card.id)
+                                    // The last card is gone at once: it flies off on its own.
+                                    .transition(
+                                        .asymmetric(
+                                            insertion: .opacity.combined(with: .offset(y: 12)), removal: .identity))
+                            }
+                        }
+                        // At least the page's height, centred in it, as on the Mac.
+                        .frame(maxWidth: .infinity, minHeight: size.height)
+                    }
+                    ForEach(flying) { card in
+                        FlyingCardView(card: card) { flying.removeAll { $0.id == card.id } }
+                            .frame(width: size.width, height: size.height, alignment: .topLeading)
+                            // A long card stays between the bar and the controls, as it was.
+                            .mask { Rectangle().padding(card.frame.height > size.height ? 0 : -4000) }
+                    }
                 }
+                .coordinateSpace(.named(Self.area))
             }
         }
 
-        @ViewBuilder
-        private var topBar: some View {
-            if Theme.isPhone {
-                PhoneReviewTopBar(
-                    position: review.position, total: review.totalCount, canUndo: review.canUndo,
-                    onClose: { model.endReview() }, onUndo: undo
+        private func column(_ card: Card, _ text: (front: String, back: String), scrolls: Bool) -> some View {
+            VStack(alignment: .leading, spacing: 0) {
+                sourceButton(for: card)
+                SwipeCard(
+                    front: text.front, back: text.back, isRevealed: review.isRevealed, dragOffset: drag,
+                    preview: preview
                 )
-                .frame(maxWidth: 560)
-            }
-        }
-
-        @ViewBuilder
-        private var topCard: some View {
-            if let card = review.current, let text = review.currentText {
-                ReviewDeckCard(
-                    front: text.front, back: text.back, itemTitle: review.itemTitle(for: card),
-                    isRevealed: review.isRevealed, flipProgress: flip, dragOffset: drag, ratingPreview: preview,
-                    onTapTitle: { review.showsNotesSheet = true }
-                )
-                .id(card.id)
-                .transition(.scale(scale: 0.95, anchor: .bottom).combined(with: .offset(y: 12)))
-                .contentShape(Rectangle())
+                .onGeometryChange(for: CGRect.self) {
+                    $0.frame(in: .named(Self.area))
+                } action: {
+                    cardFrame = $0
+                }
                 .onTapGesture { review.reveal() }
+                .gesture(
+                    CardPan(scrolls: scrolls) {
+                        dragChanged($0)
+                    } ended: { translation, velocity in
+                        dragEnded(translation: translation, velocity: velocity)
+                    } cancelled: {
+                        settle()
+                    }
+                )
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("review-card")
-                #if os(iOS)
-                    .gesture(dragGesture)
-                #endif
             }
+            .frame(maxWidth: Self.maxWidth)
+            .padding(.horizontal, Theme.pageMargin)
+            .padding(.top, 4)
+            .padding(.bottom, 16)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                contentHeight = $0
+            }
+            // The answer appears under the question wherever that is on its way up, not where it will be.
+            .geometryGroup()
+            .animation(Theme.layoutMotion, value: review.isRevealed)
         }
 
-        @ViewBuilder
-        private var controls: some View {
-            if Theme.isPhone {
-                PhoneReviewControls(
-                    isRevealed: review.isRevealed, intervals: intervals, canSkip: review.canSkip,
-                    onReveal: review.reveal, onRate: { throwCard($0, toward: nil) }, onSkip: review.skip
-                )
-                .animation(Theme.stateMotion, value: review.isRevealed)
-                .frame(maxWidth: 560)
+        /// In the part of the card's place that is on screen: a long card's middle may not be.
+        private func swipeLabel(in size: CGSize) -> some View {
+            let place = cardFrame.intersection(CGRect(origin: .zero, size: size))
+            return CardSwipeLabel(preview: preview, dragOffset: drag)
+                .frame(width: max(place.width, 0), height: place.isNull ? 0 : place.height)
+                .offset(x: place.isNull ? 0 : place.minX, y: place.isNull ? 0 : place.minY)
+        }
+
+        /// The item the card is from; a tap opens its notes at the card.
+        private func sourceButton(for card: Card) -> some View {
+            Button {
+                review.openNotesSheet()
+            } label: {
+                HStack(spacing: 8) {
+                    if let source = review.source(of: card) { ItemIcon(item: source, size: 16) }
+                    Text(review.itemTitle(for: card)).lineLimit(1)
+                }
+                .textStyle(.small)
+                .foregroundStyle(Theme.mutedForeground)
+                .padding(.horizontal, 4)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .disabled(card.itemId == nil)
+            .accessibilityLabel("Open notes for \(review.itemTitle(for: card))")
+            .accessibilityIdentifier("review-open-notes")
+        }
+
+        private var controls: some View {
+            PhoneReviewControls(
+                isRevealed: review.isRevealed, intervals: intervals, highlighted: preview?.rating,
+                canSkip: review.canSkip, hasNotes: review.current?.itemId != nil,
+                onReveal: review.reveal, onRate: { throwCard($0, toward: nil) }, onSkip: skip,
+                onEdit: { review.openNotesSheet(editing: true) }, onShowNotes: { review.openNotesSheet() }
+            )
         }
 
         private var intervals: [DesignKit.Rating: String] {
@@ -160,98 +217,90 @@
         }
 
         private var preview: RatingPreview? {
-            guard review.isRevealed, let rating = ReviewDeckCard.rating(for: drag) else { return nil }
+            guard review.isRevealed, let rating = SwipeCard.rating(for: drag) else { return nil }
             return RatingPreview(rating: rating, interval: review.interval(rating.grade))
         }
 
         // MARK: Gestures
 
-        #if os(iOS)
-            private var dragGesture: some Gesture {
-                DragGesture(minimumDistance: 6)
-                    .onChanged { value in dragChanged(value.translation) }
-                    .onEnded { value in
-                        dragEnded(
-                            translation: value.translation, velocity: value.velocity,
-                            predicted: value.predictedEndTranslation)
-                    }
+        /// The finger moved. Also the entry point the debug autoplay drives.
+        func dragChanged(_ translation: CGSize) {
+            drag = review.isRevealed ? translation : SwipeCard.rubberBand(translation)
+            let crossed = review.isRevealed ? SwipeCard.rating(for: drag) : nil
+            if crossed != tickedRating {
+                if crossed != nil { Haptics.thresholdTick() }
+                tickedRating = crossed
             }
+        }
 
-            /// The finger moved. Also the entry point the debug autoplay drives.
-            func dragChanged(_ translation: CGSize) {
-                drag = review.isRevealed ? translation : ReviewDeckCard.rubberBand(translation)
-                let crossed = review.isRevealed ? ReviewDeckCard.rating(for: drag) : nil
-                if crossed != tickedRating {
-                    if crossed != nil { Haptics.thresholdTick() }
-                    tickedRating = crossed
-                }
+        /// The finger lifted. Also the entry point the debug autoplay drives.
+        func dragEnded(translation: CGSize, velocity: CGSize) {
+            tickedRating = nil
+            // Where the card would come to rest on its own.
+            let predicted = CGSize(
+                width: translation.width + velocity.width * 0.25, height: translation.height + velocity.height * 0.25)
+            // A quick flick counts even when it travelled less than the threshold.
+            let flick = max(abs(velocity.width), abs(velocity.height)) > 900
+            let rating =
+                SwipeCard.rating(for: translation) ?? (flick ? SwipeCard.rating(for: predicted) : nil)
+            if review.isRevealed, let rating {
+                throwCard(rating, toward: predicted)
+            } else {
+                settle()
             }
+        }
 
-            /// The finger lifted. Also the entry point the debug autoplay drives.
-            func dragEnded(translation: CGSize, velocity: CGSize, predicted: CGSize) {
-                tickedRating = nil
-                // A quick flick counts even when it travelled less than the threshold.
-                let flick = max(abs(velocity.width), abs(velocity.height)) > 900
-                let rating =
-                    ReviewDeckCard.rating(for: translation)
-                    ?? (flick ? ReviewDeckCard.rating(for: predicted) : nil)
-                if review.isRevealed, let rating {
-                    throwCard(rating, toward: predicted)
-                } else {
-                    withAnimation(.spring(duration: 0.35, bounce: 0.3)) { drag = .zero }
-                }
-            }
-        #endif
+        private func settle() {
+            tickedRating = nil
+            withAnimation(.spring(duration: 0.35, bounce: 0.3)) { drag = .zero }
+        }
+
+        func skip() {
+            // Undoing a skip has no throw to come back from.
+            lastThrow = nil
+            withAnimation(Theme.layoutMotion) { review.skip() }
+        }
 
         func undo() {
             let origin = lastThrow.map { CGSize(width: $0.width * 0.3, height: $0.height * 0.3) }
+            lastThrow = nil
             review.undo()
             guard let origin else { return }
             // The card re-enters from where it left, then settles.
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { drag = origin }
+            drag = origin
             Task { @MainActor in withAnimation(.spring(duration: 0.4, bounce: 0.15)) { drag = .zero } }
         }
 
-        /// `-screen review:drag` freezes the card mid-drag so the tint and its label can be shot.
+        /// `-screen review:drag` (or `drag-again`, `drag-easy`, `drag-hard`) freezes the card
+        /// mid-drag so its colour and label can be shot.
         private func applyDebugDrag() {
             #if DEBUG
-                guard model.route.argument == "drag" else { return }
+                guard let argument = model.route.argument, argument.hasPrefix("drag") else { return }
+                let rating = DesignKit.Rating(rawValue: String(argument.dropFirst("drag-".count))) ?? .good
+                let direction = SwipeCard.direction(of: rating)
                 review.reveal()
-                flip = 1
-                drag = CGSize(width: 120, height: 14)
+                drag = CGSize(width: direction.width * 120, height: direction.height * 120)
             #endif
         }
 
-        /// Sends the top card off in the rating's direction (or along the
-        /// release velocity) and rates it; the next card is already in place.
-        private func throwCard(_ rating: DesignKit.Rating, toward velocityTarget: CGSize?) {
-            guard review.isRevealed, let card = review.current, let text = review.currentText else { return }
-            let direction = Self.direction(of: rating)
-            var end = CGSize(width: direction.width * 700, height: direction.height * 700)
-            if let target = velocityTarget, max(abs(target.width), abs(target.height)) > 1 {
-                let scale = max(1, 700 / max(abs(target.width), abs(target.height)))
+        /// Sends the card off in the rating's direction (or along the finger's
+        /// way) and rates it; the next card is already in place.
+        private func throwCard(_ rating: DesignKit.Rating, toward target: CGSize?) {
+            guard review.isRevealed, let text = review.currentText else { return }
+            let distance: CGFloat = 700
+            let direction = SwipeCard.direction(of: rating)
+            var end = CGSize(width: direction.width * distance, height: direction.height * distance)
+            if let target, SwipeCard.rating(for: target) == rating {
+                let scale = max(1, distance / max(abs(target.width), abs(target.height)))
                 end = CGSize(width: target.width * scale, height: target.height * scale)
             }
-            let flyer = FlyingCard(
-                front: text.front, back: text.back, itemTitle: review.itemTitle(for: card), start: drag, end: end,
-                preview: RatingPreview(rating: rating, interval: review.interval(rating.grade)))
-            flying.append(flyer)
+            flying.append(
+                FlyingCard(
+                    front: text.front, back: text.back, frame: cardFrame, start: drag, end: end,
+                    preview: RatingPreview(rating: rating, interval: review.interval(rating.grade))))
             lastThrow = end
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { drag = .zero }
+            drag = .zero
             withAnimation(Theme.layoutMotion) { review.rate(rating.grade) }
-        }
-
-        private static func direction(of rating: DesignKit.Rating) -> CGSize {
-            switch rating {
-            case .good: CGSize(width: 1, height: 0)
-            case .again: CGSize(width: -1, height: 0)
-            case .easy: CGSize(width: 0, height: -1)
-            case .hard: CGSize(width: 0, height: 1)
-            }
         }
 
         private func handleKey(_ press: KeyPress) -> KeyPress.Result {
@@ -268,7 +317,8 @@
                     let rating = DesignKit.Rating.allCases[safe: index - 1]
                 else { return .handled }
                 throwCard(rating, toward: nil)
-            case "s": review.skip()
+            case "s": skip()
+            case "e": review.openNotesSheet(editing: true)
             default: return .ignored
             }
             return .handled

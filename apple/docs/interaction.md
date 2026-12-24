@@ -128,29 +128,28 @@ control.
   "Open in notes" link; tap again to close. Long press: Open in notes, Review
   this item's cards, Delete. Swipe left deletes the card (removes its block
   from the notes, with Undo).
-- **Review** is a card stack: the current card on top, the next two
-  peeking out beneath it, slightly smaller and offset, so it reads as a deck.
-  Cards are clean surfaces with generous padding and the content font; the
-  item's title sits small and quiet at the bottom of the card.
-  - **Flip:** tap the card (or the Show answer button) and it turns over in
-    a quick 3D flip (about 300 ms, a spring without bounce) to show the back
-    under the front.
+- **Review** is the Mac's, for a thumb: one flat card as tall as its text, in
+  the middle of the page, its item's icon and title above it. A long card
+  scrolls between the bar and the controls. The bar has what is being reviewed
+  and how many are left, Undo and close.
+  - **Reveal:** tap the card (or the Show answer button) and the answer unfolds
+    under the question, behind a hairline.
   - **Rate by swiping:** after the reveal, drag the card. Right is Good,
-    left is Again, up is Easy, down is Hard. The card follows the finger and
-    tilts a few degrees with it; past a threshold, a soft tint of the
-    rating's colour and its label ("Good, 4d") fade in on the card, with one
-    selection tick as the threshold is crossed. Releasing past it throws the
-    card off screen in that direction with the release velocity and the next
-    card rises into place; releasing short springs it back.
+    left is Again, up is Easy, down is Hard. The card follows the finger; past
+    a threshold it takes on a tint of the rating's colour, the rating and its
+    interval ("Good", "4d") fade in where the card was, and its button below
+    lights up, with one selection tick as the threshold is crossed. Releasing
+    past it throws the card off screen in that direction with the release
+    velocity and the next card rises into place; releasing short springs it
+    back. A card that scrolls rates sideways only: up and down scroll it.
   - Before the reveal, a drag does nothing but a small rubber band, so a
     card can't be rated unseen.
-  - The rating buttons stay along the bottom for taps, each with its next
-    interval ("10m", "1d", "4d"); tapping one throws the card the same way.
+  - Show answer gives its place at the bottom to the ratings, one capsule in
+    four parts, each with its next interval ("10m", "1d", "4d"); tapping one
+    throws the card the same way. Skip, Edit and Notes sit above it.
   - **Undo:** a small button brings the last card back (it flies back in)
     and restores its schedule.
-  - Skip is a small button. The header shows progress ("8 of 20") as a thin
-    line, not a number wall.
-  - The end: the deck empties, a short summary (reviewed, again) and Done.
+  - The end: the last card leaves, then a short summary (reviewed, again) and Done.
 
 ### Feel
 
@@ -159,7 +158,7 @@ something. These are all of them:
 
 | Moment | Haptic |
 | --- | --- |
-| Card flips to the back | soft impact |
+| The answer is revealed | soft impact |
 | A swipe crosses a rating threshold | selection tick (once per crossing) |
 | A card is rated (swipe or button) | Again: rigid impact; Hard, Good, Easy: light impact, Easy slightly stronger |
 | Review finished | success notification |
@@ -178,10 +177,10 @@ last is still flying away.
 While reviewing, the card's item is one step away and the review waits for
 you:
 
-- **iPhone:** tap the item title on the card (or swipe the card's back
-  face up into a sheet) and the item's notes open in a sheet over the
-  review, scrolled to that card's block, which is briefly highlighted. Edit
-  freely; swipe the sheet down and you are back on the same card, same side,
+- **iPhone:** tap the item title above the card, or Notes under it, and the
+  item's notes open in a sheet over the review, scrolled to that card's block,
+  which is briefly highlighted. Edit opens the same sheet with the caret in the
+  card's question. Edit freely; swipe the sheet down and you are back on the same card, same side,
   with any edit to it already applied.
 - **Mac:** the card is its block in the notes. Its text stays where it is
   while its surface becomes the block's and the notes fade in around it. ⌘O,

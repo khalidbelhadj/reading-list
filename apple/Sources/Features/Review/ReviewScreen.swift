@@ -30,7 +30,7 @@ private struct ReviewContent: View {
                 stage
             }
         }
-        .pageBackground(Theme.isPhone ? Theme.reviewPage : Theme.background)
+        .pageBackground()
         #if os(macOS)
             // A page like the others: its title and a faint count in the window's bar.
             // While there are cards, `MacReviewBar` draws them.
@@ -47,7 +47,8 @@ private struct ReviewContent: View {
             ReviewStage(model: model, review: review)
                 .sheet(isPresented: $review.showsNotesSheet) {
                     if let card = review.current, let itemId = card.itemId {
-                        CardNotesSheet(model: model, itemId: itemId, cardId: card.id)
+                        CardNotesSheet(
+                            model: model, itemId: itemId, cardId: card.id, isEditing: review.editsInNotesSheet)
                     }
                 }
         #endif

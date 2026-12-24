@@ -5,21 +5,23 @@
     import SwiftUI
 
     /// The item's notes in a sheet over the review, scrolled to the card's
-    /// block (which flashes). Edits save to the library as they are made, so
+    /// block (which flashes, or takes the caret when the card is to be edited). Edits save to the library as they are made, so
     /// the card on the stage already shows them when the sheet goes away.
     struct CardNotesSheet: View {
         let model: AppModel
         let itemId: String
         let cardId: String
+        let isEditing: Bool
         @State private var notes: String
         @State private var saveTask: Task<Void, Never>?
         @Environment(\.scenePhase) private var scenePhase
         @Environment(\.dismiss) private var dismiss
 
-        init(model: AppModel, itemId: String, cardId: String) {
+        init(model: AppModel, itemId: String, cardId: String, isEditing: Bool) {
             self.model = model
             self.itemId = itemId
             self.cardId = cardId
+            self.isEditing = isEditing
             _notes = State(initialValue: model.item(itemId)?.notes ?? "")
         }
 
@@ -42,7 +44,7 @@
                 .padding(.top, 28)
                 .padding(.bottom, 14)
                 Rectangle().fill(Theme.hairline).frame(height: 1)
-                NoteEditorView(text: $notes, placeholder: "Write notes", focusCardId: cardId)
+                NoteEditorView(text: $notes, placeholder: "Write notes", focusCardId: cardId, editsFocusCard: isEditing)
                     .padding(.top, 4)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -53,6 +55,7 @@
             .onChange(of: notes) { scheduleSave() }
             .onChange(of: scenePhase) { if scenePhase != .active { flush() } }
             .onDisappear { flush() }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("card-notes-sheet")
         }
 

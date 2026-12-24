@@ -40,8 +40,9 @@ public struct Flashcard: View {
                 MarkdownView(text: back, showsCards: false, style: scale == .review ? .note : .body)
                     .foregroundStyle(scale == .review ? Theme.foreground : Theme.mutedForeground)
                     .padding(.top, scale == .review ? TextStyle.note.leading : 0)
-            } else {
-                Text(Theme.isPhone ? "Tap to show answer" : "Show answer")
+            } else if scale == .list || !Theme.isPhone {
+                // On iPhone a review has a Show answer button, right under the thumb.
+                Text("Show answer")
                     .textStyle(.small)
                     .foregroundStyle(Theme.mutedForeground.opacity(0.7))
                     .opacity(hintOpacity)

@@ -7,6 +7,7 @@
         let onUploadImage: ((Data, String) async throws -> String)?
         let script: EditorScript?
         var focusCardId: String?
+        var editsFocusCard = false
         var focusToken = 0
         var header: AnyView?
         var onScroll: ((CGFloat) -> Void)?
@@ -37,8 +38,11 @@
             context.coordinator.focusToken = focusToken
             if focusToken > 0 { focusAtEnd(textView) }
             if let focusCardId {
-                // Layout settles (restyling changes line heights) before the card's position is known.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { textView.showCard(id: focusCardId) }
+                // Layout settles (restyling changes line heights) before the card's position is known;
+                // the sheet is still on its way up.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    textView.showCard(id: focusCardId, editing: editsFocusCard)
+                }
             }
             return textView
         }

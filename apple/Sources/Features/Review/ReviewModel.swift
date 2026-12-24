@@ -29,6 +29,8 @@ public final class ReviewModel {
     public let totalCount: Int
     /// The iPhone's sheet over the card.
     public var showsNotesSheet = false
+    /// The sheet was opened to change the card: the caret goes to its question.
+    private(set) var editsInNotesSheet = false
     /// The Mac's "End this review?" is showing.
     var isConfirmingEnd = false
     /// The Mac: the notes the card comes from, open around it.
@@ -60,7 +62,6 @@ public final class ReviewModel {
     public var isFinished: Bool { remaining.isEmpty }
     public var canUndo: Bool { lastStep != nil }
     public var canSkip: Bool { remaining.count > 1 }
-    public var position: Int { min(reviewedCount + 1, max(totalCount, 1)) }
 
     /// The page's title: what this run is going through.
     public var title: String {
@@ -99,14 +100,6 @@ public final class ReviewModel {
 
     /// The item or list the card was written in.
     func source(of card: Card) -> Item? { card.itemId.flatMap { library.item($0) } }
-
-    /// The card after the current one, as the deck shows it beneath.
-    var upcoming: (front: String, back: String, itemTitle: String)? {
-        guard remaining.count > 1 else { return nil }
-        let card = remaining[1]
-        let live = library.cards.first { $0.id == card.id } ?? card
-        return (live.front, live.back, itemTitle(for: card))
-    }
 
     /// "10m", "1d", "4d": when the card would come back for each grade.
     func interval(_ grade: Grade) -> String? {
@@ -208,6 +201,13 @@ public final class ReviewModel {
     }
 
     // MARK: Notes
+
+    /// The iPhone's way to the notes.
+    func openNotesSheet(editing: Bool = false) {
+        guard current?.itemId != nil else { return }
+        editsInNotesSheet = editing
+        showsNotesSheet = true
+    }
 
     func openNotes(editing: Bool = false) {
         guard notes == nil, let card = current, let itemId = card.itemId else { return }
