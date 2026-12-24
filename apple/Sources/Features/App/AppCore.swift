@@ -22,6 +22,8 @@ public final class AppCore {
     #if os(macOS)
         /// The browsers' open tabs, for the sidebar's Open tabs and Open link.
         let browserTabs = BrowserTabs()
+        /// How see-through the glass is: one setting for every window.
+        let transparency = Transparency()
         /// The open windows, and the one the menu bar acts on.
         public let windows = AppWindows()
     #endif

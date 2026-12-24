@@ -1,8 +1,8 @@
 # Reading List — Chrome extension
 
 Save the current page in one click — and when a page is already saved, the same
-click takes you straight to its notes. A right-click menu covers links and pages
-outside the popup.
+click takes you straight to its notes. Or listen to the page read aloud. A
+right-click menu covers links and pages outside the popup.
 
 ## How it works
 
@@ -12,6 +12,21 @@ outside the popup.
   the server allows the `chrome-extension://` origin with credentials.)
 - **Open notes** opens the item in the Mac app through
   `readinglist-app://item/<id>`.
+
+## Set up
+
+```
+extension/setup.sh
+```
+
+It fetches the speech runtime into `vendor/` (not committed), lets the extension
+use the Claude Code on this Mac to read math if you have it, and prints the three
+steps left in Chrome. Pull a new version? Run it again and reload the extension.
+
+By default the extension talks to **production**
+(`https://reading-list.khalidbelhadj.com`). To point it at a local server,
+open the extension's settings (right-click the icon, **Options**), turn on
+**Developer mode**, and enter the **App URL** (e.g. `http://localhost:3000`).
 
 ## Build a distributable zip
 
@@ -23,27 +38,24 @@ Produces `reading-list-extension.zip` in the repo root (manifest at the archive
 root), ready to drag into `chrome://extensions` or upload to the Chrome Web
 Store. The zip is gitignored — rebuild it from source any time.
 
-## Install (unpacked, for development)
-
-1. Open `chrome://extensions`, enable **Developer mode**.
-2. **Load unpacked** → select this `extension/` folder (or drag in the zip).
-3. Sign in at `https://reading-list.khalidbelhadj.com/login` in the same browser.
-
-By default the extension talks to **production**
-(`https://reading-list.khalidbelhadj.com`). To point it at a local server,
-open the extension's settings (popup gear), turn on
-**Developer mode**, and enter the **App URL** (e.g. `http://localhost:3000`).
-
 ## Using it
 
 - **Toolbar badge**: a ✓ on the icon means the page is already in your list, so
   the usual question is answered without opening anything.
 - **Keyboard shortcut** (⌘⇧S / Ctrl+Shift+S): saves the current page with no
   popup at all — the fastest path. Rebind it at `chrome://extensions/shortcuts`.
-- **Popup** (toolbar icon): one contextual button.
-  - Page not saved yet: **Save to reading list** (or press Enter).
-  - Page saved or just saved: **Open notes**, which jumps to the item.
-  - Signed out: **Sign in** opens the server's sign-in page.
+- **Popup** (toolbar icon): two buttons, save and listen.
+  - The save button is also the saved state. **Save** (or press Enter) becomes
+    **Saved**, then **Open notes**, which jumps to the item. Signed out it reads
+    **Sign in**, and after a failure **Retry save**.
+  - Once saved, **Mark read** and **Favorite** appear to its left. Each is a
+    toggle that writes straight away.
+  - **Listen** closes the popup and opens the player on the page. While the
+    player is open the button reads **Pause** or **Resume**.
+- **Player**: play, previous and next sentence, a timeline to drag, speed and
+  voice (both remembered). Click any sentence on the page to start there. Space
+  and the arrow keys work while the player has focus.
+- **Settings**: right-click the toolbar icon, then **Options**.
 - **Right-click** a link or page → "Save … to reading list". A notification
   confirms the save and offers an **Open** button.
 
@@ -57,6 +69,44 @@ Clicking **Save** flips to the saved state immediately and hands the write to
 the service worker, which outlives the popup — so the request finishes whether
 or not the popup is still open. The tradeoff: a save that fails server-side
 reports via a notification *after* the popup already showed a tick.
+
+## How listening works
+
+- The popup injects `player/` into the tab on demand (`scripting` with
+  `activeTab`), so no page is touched until you press **Listen**.
+- `player/text.js` finds the article and splits it into sentences tied to their
+  text nodes. `player/view.js` draws the capsule in a shadow root.
+  `player/player.js` owns the position and the highlights, which use the CSS
+  Custom Highlight API and leave the page's DOM alone.
+- English is spoken by [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an
+  open speech model that runs on the Mac's GPU, so page text never leaves the
+  machine. `voice/voice.js` is an offscreen document that plays the audio and
+  prepares the next sentences; `voice/worker.js` runs the model.
+- The model is about 330 MB. It downloads from Hugging Face the first time you
+  listen, then stays in the browser. It is unloaded after five idle minutes.
+- It uses full precision on purpose. The half-precision file came out at about
+  half the volume and distorted, and the 8-bit one on the CPU is too slow for
+  2x speed.
+- The model reports how long it spends on each sound, which gives exact word
+  timings. A sentence's length is an estimate until it has been spoken.
+- Other languages, and machines without WebGPU, use the Mac's own voices through
+  `chrome.tts`. A page's own `speechSynthesis` needs a click on that page first,
+  and the click was in the popup.
+- Formulas are said in words by `player/math.js`, from their MathML or MathJax
+  structure, on English pages. Some names are spelled by sound ("mew", "eigh")
+  because of how the voice pronounces them.
+- A Claude model can word them better. `player/explain.js` sends formulas a minute
+  or so ahead, with the paragraphs around them, to `helper/host.js`, which asks the
+  Claude Code on this Mac (so the text goes to Anthropic). Answers are kept in the
+  extension's storage. The rules in `math.js` speak until an answer arrives, or
+  when there is none. The model is picked in the player, and is Sonnet at first.
+- `setup.sh` installs the helper with `helper/install.sh`, which
+  `helper/install.sh --remove` undoes.
+- `eval/` compares models at saying formulas aloud.
+  `bun extension/eval/run.js <model>` tests one through the local Claude Code; with
+  no model it prints the last results. The test paragraphs come from other people's
+  articles, so they aren't committed; `bun extension/eval/collect.js` gathers them.
+- It reads ordinary web pages, not PDFs or canvas apps such as Google Docs.
 
 ## Notes
 

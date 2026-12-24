@@ -22,6 +22,7 @@ struct MacShell: View {
     var body: some View {
         NavigationSplitView(columnVisibility: columns) {
             SidebarView(model: model)
+                .background { Theme.sidebarSolid.opacity(model.transparency.sidebarSolidity).ignoresSafeArea() }
                 .toolbar(removing: .sidebarToggle)
                 // Real toolbar items, not views drawn over the title bar: there the
                 // title bar takes the click as the start of a window drag.

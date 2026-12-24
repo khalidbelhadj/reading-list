@@ -76,7 +76,7 @@ export const openItem = async (itemId) => {
 };
 
 // Look up whether the given url is already saved. Returns { item, appUrl }
-// where item is { id, title, url, faviconUrl } or null.
+// where item is { id, title, url, faviconUrl, read, starred } or null.
 // Throws { code } on auth/network/server failures, like saveItem.
 export const lookupItem = async (url) => {
   const appUrl = await getAppUrl();
@@ -93,6 +93,25 @@ export const lookupItem = async (url) => {
   if (!res.ok) throw { code: "server", appUrl, status: res.status };
   const data = await res.json();
   return { item: data.item ?? null, appUrl };
+};
+
+// Change a saved item's fields ({ read } or { starred }), through the same route
+// the apps use. Throws { code } on failure, like saveItem.
+export const updateItem = async (itemId, fields) => {
+  const appUrl = await getAppUrl();
+  let res;
+  try {
+    res = await fetch(`${appUrl}/api/items/${encodeURIComponent(itemId)}`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(fields),
+    });
+  } catch {
+    throw { code: "network", appUrl };
+  }
+  if (res.status === 401) throw { code: "auth", appUrl };
+  if (!res.ok) throw { code: "server", appUrl, status: res.status };
 };
 
 // POST to the app's extension endpoint. Returns the parsed CreateItemResult

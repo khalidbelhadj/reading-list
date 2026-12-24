@@ -28,6 +28,7 @@ public final class AppModel {
     var pageSnapshots: PageSnapshots { core.pageSnapshots }
     #if os(macOS)
         var browserTabs: BrowserTabs { core.browserTabs }
+        public var transparency: Transparency { core.transparency }
     #endif
     var isLinkPreviewOpen: Bool {
         get { core.isLinkPreviewOpen }

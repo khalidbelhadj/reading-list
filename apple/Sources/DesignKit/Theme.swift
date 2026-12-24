@@ -82,6 +82,10 @@ public enum Theme {
     /// The page behind review cards: a step off the white cards in light, the page colour in dark.
     public static let reviewPage = dynamic(oklch(0.97, 0.0025, 80), oklch(0.18, 0.0035, 70))
 
+    /// The Mac sidebar with no desktop showing through: the colour the system's
+    /// sidebar glass has over nothing but the page.
+    public static let sidebarSolid = dynamic(oklch(0.942, 0.0025, 70), oklch(0.248, 0.0035, 70))
+
     /// The four review ratings, from red through orange and lime to green.
     /// Calm, and dark enough in light mode to read as text.
     public static let ratingAgain = destructive
