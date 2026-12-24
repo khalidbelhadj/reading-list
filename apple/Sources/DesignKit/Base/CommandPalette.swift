@@ -35,8 +35,8 @@ public struct PaletteRow: Identifiable, Sendable {
     public var title: String
     public var matches: [Range<Int>]
     public var icon: TablerIcon?
-    /// A site icon to show instead of `icon`.
-    public var faviconURL: URL?
+    /// Where to find a site icon to show instead of `icon`, best first.
+    public var faviconURLs: [URL]
     /// A list's colour, shown as its dot instead of either.
     public var dot: Color?
     /// Ends the row with a check: the choice is on.
@@ -47,7 +47,7 @@ public struct PaletteRow: Identifiable, Sendable {
     public var snippetMatches: [Range<Int>]
 
     public init(
-        id: String, title: String, matches: [Range<Int>] = [], icon: TablerIcon? = nil, faviconURL: URL? = nil,
+        id: String, title: String, matches: [Range<Int>] = [], icon: TablerIcon? = nil, faviconURLs: [URL] = [],
         dot: Color? = nil, isChecked: Bool = false, detail: String? = nil, shortcut: String? = nil,
         snippet: String? = nil, snippetMatches: [Range<Int>] = []
     ) {
@@ -55,7 +55,7 @@ public struct PaletteRow: Identifiable, Sendable {
         self.title = title
         self.matches = matches
         self.icon = icon
-        self.faviconURL = faviconURL
+        self.faviconURLs = faviconURLs
         self.dot = dot
         self.isChecked = isChecked
         self.detail = detail
@@ -300,8 +300,8 @@ struct PaletteRowView: View {
     private var leading: some View {
         if let dot = row.dot {
             ListDot(dot, size: 14)
-        } else if let url = row.faviconURL {
-            CachedImage(url: url) { phase in
+        } else if !row.faviconURLs.isEmpty {
+            CachedImage(row.faviconURLs) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit()
                 } else if case .failure = phase {

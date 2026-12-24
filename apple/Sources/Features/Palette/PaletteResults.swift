@@ -49,7 +49,7 @@ enum PaletteResults {
     private static func itemRow(_ item: Item, matches: [Range<Int>]) -> PaletteRow {
         PaletteRow(
             id: item.id, title: item.displayTitle, matches: matches, icon: .world,
-            faviconURL: faviconURL(stored: item.faviconUrl, url: item.url), dot: item.dot,
+            faviconURLs: faviconURLs(stored: item.faviconUrl, url: item.url), dot: item.dot,
             detail: item.isList ? "List" : item.domain)
     }
 

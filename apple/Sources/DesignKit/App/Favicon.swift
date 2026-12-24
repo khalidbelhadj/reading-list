@@ -1,11 +1,17 @@
 import SwiftUI
 
-/// Where an item's favicon comes from: the stored one when the extractor
-/// found it, otherwise Google's favicon service for the item's host.
-public func faviconURL(stored: String? = nil, url: String) -> URL? {
-    if let stored, let storedURL = URL(string: stored) { return storedURL }
-    guard let host = URL(string: url)?.host, !host.isEmpty else { return nil }
-    return URL(string: "https://www.google.com/s2/favicons?domain=\(host)&sz=64")
+/// Where an item's favicon can come from, best first: the stored one, then
+/// Google's favicon service for the item's host. The second also stands in for
+/// a stored icon that can't be drawn: the iPhone reads no SVG, and icons move.
+public func faviconURLs(stored: String? = nil, url: String) -> [URL] {
+    var sources: [URL] = []
+    if let stored, let storedURL = URL(string: stored) { sources.append(storedURL) }
+    if let host = URL(string: url)?.host, !host.isEmpty,
+        let served = URL(string: "https://www.google.com/s2/favicons?domain=\(host)&sz=64")
+    {
+        sources.append(served)
+    }
+    return sources
 }
 
 /// An item's favicon, shown bare: the icon as the site serves it, nothing
@@ -22,8 +28,9 @@ public struct Favicon: View {
     }
 
     public var body: some View {
-        if let source = faviconURL(stored: storedFaviconURL, url: url) {
-            CachedImage(url: source) { phase in
+        let sources = faviconURLs(stored: storedFaviconURL, url: url)
+        if !sources.isEmpty {
+            CachedImage(sources) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFit()
                 } else if case .failure = phase {
@@ -108,7 +115,7 @@ public struct ItemThumbnail: View {
         ZStack {
             Theme.fg(0.05)
             if let imageURL {
-                CachedImage(url: imageURL) { phase in
+                CachedImage([imageURL]) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() } else { favicon }
                 }
             } else {
