@@ -10,17 +10,17 @@ import SwiftUI
 /// through every card, due or not.
 struct DeckView: View {
     let model: AppModel
-    @State private var filter: Filter
-    @State private var query = ""
-    /// Mac: the card the keyboard is on, and asks for the search field's focus.
-    @State private var cursor: String?
+    @State private var filter: DeckFilter
+    /// Its search, cursor and scroll, which outlive the page.
+    @Bindable private var place: PagePlace
+    /// Mac: asks for the search field's focus.
     @State private var searchFocus = 0
-
-    enum Filter: Hashable { case due, all }
 
     init(model: AppModel) {
         self.model = model
-        _filter = State(initialValue: model.dueCount > 0 ? .due : .all)
+        place = model.deckPlace
+        // With nothing due, a filter left on Due would open on an empty page.
+        _filter = State(initialValue: model.dueCount > 0 ? model.deckPlace.deckFilter ?? .due : .all)
     }
 
     private struct ItemCards: Identifiable {
@@ -36,7 +36,7 @@ struct DeckView: View {
         let dueIds = Set(
             ReviewQueue(scope: .due, cards: library.cards, items: library.itemsAndLists, now: Date()).cards.map(\.id))
         let items = Dictionary(library.itemsAndLists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let words = CardSearch.words(query)
+        let words = CardSearch.words(place.searchQuery)
         let shown =
             !words.isEmpty
             ? library.cards.filter {
@@ -68,11 +68,11 @@ struct DeckView: View {
                     )
                     .frame(maxWidth: .infinity)
                     .padding(.top, 40)
-                } else if !query.trimmingCharacters(in: .whitespaces).isEmpty, groups.isEmpty {
+                } else if !place.searchQuery.trimmingCharacters(in: .whitespaces).isEmpty, groups.isEmpty {
                     EmptyState(title: "No cards match", description: "Questions, answers and item titles are searched.")
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
-                } else if filter == .due, due == 0, query.isEmpty {
+                } else if filter == .due, due == 0, place.searchQuery.isEmpty {
                     EmptyState(title: "Nothing due", description: "Switch to All to browse every card.")
                         .frame(maxWidth: .infinity)
                         .padding(.top, 40)
@@ -92,6 +92,8 @@ struct DeckView: View {
         }
         // A page that fits stays put.
         .scrollBounceBehavior(.basedOnSize)
+        .restoresPlace(place)
+        .onChange(of: filter) { place.deckFilter = filter }
         #if os(macOS)
             .pageListKeys(keys)
         #endif
@@ -105,7 +107,7 @@ struct DeckView: View {
             .toolbar {
                 if total > 0 {
                     ToolbarItem(placement: .primaryAction) {
-                        SearchField(text: $query, placeholder: "Search cards", focusToken: searchFocus)
+                        SearchField(text: $place.searchQuery, placeholder: "Search cards", focusToken: searchFocus)
                         .listKeys { keys.handle($0, fromSearch: true) }
                         .frame(width: 200)
                     }
@@ -138,7 +140,7 @@ struct DeckView: View {
         private var keys: PageKeys {
             let cards = groups.flatMap(\.cards)
             return PageKeys(
-                model: model, ids: cards.map(\.id), cursor: $cursor, query: $query,
+                model: model, ids: cards.map(\.id), cursor: $place.cursor, query: $place.searchQuery,
                 focusSearch: { searchFocus += 1 },
                 open: { id in
                     if let itemId = cards.first(where: { $0.id == id })?.itemId { model.openItem(itemId) }
@@ -218,10 +220,10 @@ struct DeckView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         // A stronger fill marks the card the keyboard is on.
-        .background(Theme.fg(cursor == card.id ? 0.09 : 0.04), in: Theme.controlShape)
+        .background(Theme.fg(place.cursor == card.id ? 0.09 : 0.04), in: Theme.controlShape)
         .contentShape(Theme.controlShape)
         .padding(.vertical, 3)
-        .id(card.id)
+        .placeRow(card.id, in: place)
         .contextMenu {
             if let id = card.itemId {
                 Button {

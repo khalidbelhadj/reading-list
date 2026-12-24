@@ -10,14 +10,19 @@ import SwiftUI
 /// the short lists.
 struct ItemsPage: View {
     @Bindable var model: AppModel
-    @State private var query = ""
-    /// Mac: the row the keyboard is on, and asks for the search field's focus.
-    @State private var cursor: String?
+    /// Its search, cursor and scroll, which outlive the page.
+    @Bindable private var place: PagePlace
+    /// Mac: asks for the search field's focus.
     @State private var searchFocus = 0
     @State private var listDrag = ListDrag(spacing: Theme.isPhone ? Self.listGap : Self.rowGap)
 
+    init(model: AppModel) {
+        self.model = model
+        place = model.itemsPlace
+    }
+
     var body: some View {
-        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        let trimmed = place.searchQuery.trimmingCharacters(in: .whitespaces)
         list(trimmed)
             #if os(macOS)
                 .pageListKeys(keys(trimmed))
@@ -38,7 +43,7 @@ struct ItemsPage: View {
                     BottomBar {
                         EmptyView()
                     } center: {
-                        SearchField(text: $query, placeholder: "Search items")
+                        SearchField(text: $place.searchQuery, placeholder: "Search items")
                     } trailing: {
                         ListOptionsMenu(model: model, place: .page)
                     }
@@ -51,7 +56,7 @@ struct ItemsPage: View {
                     ToolbarItem(placement: .primaryAction) { ListOptionsMenu(model: model, place: .page) }
                     .sharedBackgroundVisibility(.hidden)
                     ToolbarItem(placement: .primaryAction) {
-                        SearchField(text: $query, placeholder: "Search items", focusToken: searchFocus)
+                        SearchField(text: $place.searchQuery, placeholder: "Search items", focusToken: searchFocus)
                         .listKeys { keys(trimmed).handle($0, fromSearch: true) }
                         .frame(width: 240)
                         // Off the window's edge, as the system's own toolbar items sit.
@@ -84,6 +89,7 @@ struct ItemsPage: View {
                 rows(trimmed)
             }
             .listStyle(.plain)
+            .restoresPlace(place)
             .scrollContentBackground(.hidden)
             // The list's own 44pt floor would space the headers out.
             .environment(\.defaultMinListRowHeight, 0)
@@ -117,6 +123,7 @@ struct ItemsPage: View {
             // A page that fits stays put.
             .scrollBounceBehavior(.basedOnSize)
             .listDragScroll(listDrag)
+            .restoresPlace(place)
         #endif
     }
 
@@ -124,7 +131,7 @@ struct ItemsPage: View {
         private func keys(_ trimmed: String) -> PageKeys {
             let rows = visibleRows(trimmed)
             return PageKeys(
-                model: model, ids: rows.map(\.id), cursor: $cursor, query: $query,
+                model: model, ids: rows.map(\.id), cursor: $place.cursor, query: $place.searchQuery,
                 focusSearch: { searchFocus += 1 },
                 open: { id in if let row = rows.first(where: { $0.id == id }) { model.openItem(row.itemId) } },
                 fold: { id, isFolded in
@@ -134,7 +141,7 @@ struct ItemsPage: View {
                     withAnimation(Theme.layoutMotion) {
                         model.expanded(group.id, in: .page).wrappedValue = !isFolded
                     }
-                    cursor = group.id
+                    place.cursor = group.id
                     return true
                 },
                 cancelDrag: {
@@ -261,7 +268,7 @@ struct ItemsPage: View {
         case .list(let list):
             ListGroupHeader(
                 model: model, list: list, count: group.items.count, expanded: expanded(group.id, trimmed),
-                selected: cursor == group.id
+                selected: place.cursor == group.id
             ) { model.follow(.item(list.id)) }
             #if os(macOS)
                 .listDragHandle(model: model, drag: listDrag, listId: list.id, order: order(list, trimmed))
@@ -273,7 +280,7 @@ struct ItemsPage: View {
                 )
                 .itemSwipeActions(model: model, item: list)
             #endif
-            .id(group.id)
+            .placeRow(group.id, in: place)
             .pageRow(isInList: true)
         // With nothing above it, one list of everything needs no heading.
         case .everything where !afterStarred: EmptyView()
@@ -308,7 +315,7 @@ struct ItemsPage: View {
                 title: item.displayTitle, domain: item.domain ?? "", url: item.url,
                 storedFaviconURL: item.faviconUrl, starred: item.starred, read: item.read,
                 cardCount: model.cardCount(shownFor: item), meta: age(of: item), density: .preview,
-                selected: cursor == entry, dot: item.dot, sticky: model.sticky(of: item))
+                selected: place.cursor == entry, dot: item.dot, sticky: model.sticky(of: item))
         }
         .buttonStyle(.plain)
         #if os(iOS)
@@ -321,7 +328,7 @@ struct ItemsPage: View {
         #endif
         .dragsToWindow(.item(item.id), title: item.displayTitle, model: model)
         .itemContextMenu(model: model, item: item, inList: list)
-        .id(entry)
+        .placeRow(entry, in: place)
         .pageRow(isInList: list != nil)
     }
 
