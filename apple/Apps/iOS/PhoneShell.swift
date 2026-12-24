@@ -89,6 +89,10 @@ struct PhoneShell: View {
                 model.endSearch()
             }
         }
+        // Close search clears the model; the field would otherwise keep the keyboard up.
+        .onChange(of: model.isSearchActive) { _, active in
+            if !active { dismissKeyboard() }
+        }
     }
 
     /// The review sits on the card colour so its white cards stand off the page.
