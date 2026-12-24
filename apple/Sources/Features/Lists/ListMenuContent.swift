@@ -30,6 +30,11 @@ struct ListMenuContent: View {
             }
         #endif
         Divider()
+        Button {
+            model.toggleStar(list.id)
+        } label: {
+            MenuLabel(list.starred ? "Unstar" : "Star", list.starred ? .starOff : .star, iconTint: Theme.starred)
+        }
         Picker(
             selection: Binding(
                 get: { list.listColor ?? .gray }, set: { model.library?.setColor($0, ofList: list.id) })

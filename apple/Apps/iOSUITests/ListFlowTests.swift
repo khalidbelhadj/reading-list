@@ -101,10 +101,10 @@ final class ListFlowTests: XCTestCase {
 
         // Its page has the item; deleting the list leaves the item.
         header(listName).tap()
-        XCTAssertTrue(app.buttons["list-color-chip"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["list-color"].waitForExistence(timeout: 5))
         sleep(1)
         shot("07 the list's page")
-        app.buttons["list-color-chip"].tap()
+        app.buttons["list-color"].tap()
         sleep(1)
         shot("08 colours")
         app.buttons["Pink"].tap()

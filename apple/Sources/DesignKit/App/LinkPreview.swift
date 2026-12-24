@@ -26,6 +26,8 @@ public struct LinkPreview: View {
     /// The width the window takes when open: the column it sits in.
     let width: CGFloat
     @State private var hovering = false
+    /// The pill's or the window's own size.
+    @State private var size = CGSize.zero
 
     public init(
         url: String, domain: String, storedFaviconURL: String? = nil, phase: LinkPreviewPhase,
@@ -71,6 +73,7 @@ public struct LinkPreview: View {
                 )
                 .clipShape(Theme.shape(8))
                 .opacity(expanded ? 1 : 0)
+                .allowsHitTesting(expanded)
                 .padding(.horizontal, Self.inset)
                 .padding(.bottom, expanded ? Self.inset : 0)
         }
@@ -81,7 +84,16 @@ public struct LinkPreview: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .onHover { inside in
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
+        } action: {
+            size = $0
+        }
+        // The folded picture still reaches past the pill, unseen, and a plain onHover counts it.
+        .onContinuousHover { phase in
+            var inside = false
+            if case .active(let point) = phase { inside = CGRect(origin: .zero, size: size).contains(point) }
+            guard inside != hovering else { return }
             hovering = inside
             if inside { onIntent() }
         }

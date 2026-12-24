@@ -125,6 +125,21 @@ struct ListsOnScreenTests {
         #expect(Set(groups.flatMap { group in group.items.map(group.rowId) }).count == 3)
     }
 
+    @Test func aListCountsItsOwnCardsAndItsItems() throws {
+        library.setNotes(ids[0], "```card id=aaaaaaaa\nQ\n---\nA\n```\n")
+        library.setNotes(item, "```card id=bbbbbbbb\nQ\n---\nA\n```\n")
+        library.setItem(item, inList: ids[0], true)
+        let shown = try [ids[0], item, ids[1]].map { model.cardCount(shownFor: try #require(library.item($0))) }
+        #expect(shown == [2, 1, 0])
+    }
+
+    @Test func starredListsComeBeforeStarredItems() {
+        model.toggleStar(item)
+        model.toggleStar(ids[2])
+        #expect(model.starredItems.map(\.id) == [ids[2], item])
+        #expect(model.recentItems.map(\.id) == [item])
+    }
+
     #if os(macOS)
         @Test func hoveringSaysWhatADropWouldDo() {
             model.rowDragged(.item(item), .initial)

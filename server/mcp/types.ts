@@ -125,6 +125,7 @@ export type GetListsResponse = {
   id: string;
   title: string;
   color: string | null;
+  starred: boolean;
   itemCount: number;
   updatedAt: string;
 }[];

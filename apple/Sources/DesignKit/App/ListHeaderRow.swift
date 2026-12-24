@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// The header of a list's group: its dot and name, which open the list, how
-/// many items it shows, and a chevron of its own that folds the group.
+/// The header of a list's group: its dot and name, which open the list, its
+/// flashcards, how many items it shows, and a chevron of its own that folds the group.
 public struct ListHeaderRow: View {
     let title: String
     let color: Color
     let count: Int
+    let cardCount: Int
+    let starred: Bool
     @Binding var expanded: Bool
     var selected = false
     /// Something is held over the group, about to go in.
@@ -14,12 +16,14 @@ public struct ListHeaderRow: View {
     @State private var hovering = false
 
     public init(
-        title: String, color: Color, count: Int, expanded: Binding<Bool>, selected: Bool = false,
-        isTargeted: Bool = false, action: @escaping () -> Void
+        title: String, color: Color, count: Int, cardCount: Int = 0, starred: Bool = false, expanded: Binding<Bool>,
+        selected: Bool = false, isTargeted: Bool = false, action: @escaping () -> Void
     ) {
         self.title = title
         self.color = color
         self.count = count
+        self.cardCount = cardCount
+        self.starred = starred
         _expanded = expanded
         self.selected = selected
         self.isTargeted = isTargeted
@@ -38,6 +42,7 @@ public struct ListHeaderRow: View {
                         .foregroundStyle(Theme.foreground)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    ItemMarks(cardCount: cardCount, starred: starred)
                     Text(String(count))
                         .textStyle(.small)
                         .monospacedDigit()

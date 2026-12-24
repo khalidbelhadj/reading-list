@@ -13,8 +13,8 @@ tools all work on items; a separate table would need a second copy of each.
   so the shades can change without touching data.
 - `position` is a number to sort by. Moving a list takes one between its
   neighbours, so a move writes one row.
-- `url`, `read` and `starred` mean nothing for a list and are left at their
-  defaults.
+- `starred` works as it does for an item. `url` and `read` mean nothing for a
+  list and are left at their defaults.
 - `list_items` says which items are in which lists. Deleting either side
   deletes the row; the items in a deleted list stay.
 

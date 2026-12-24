@@ -20,8 +20,9 @@ struct ListGroupHeader: View {
 
     var body: some View {
         ListHeaderRow(
-            title: list.displayTitle, color: list.dot ?? Theme.mutedForeground, count: count, expanded: expanded,
-            selected: selected, isTargeted: isTargeted, action: open
+            title: list.displayTitle, color: list.dot ?? Theme.mutedForeground, count: count,
+            cardCount: model.cardCount(shownFor: list), starred: list.starred, expanded: expanded, selected: selected,
+            isTargeted: isTargeted, action: open
         )
         .contextMenu {
             ListMenuContent(model: model, list: list) {

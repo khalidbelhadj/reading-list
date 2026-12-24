@@ -33,6 +33,12 @@ extension AppModel {
         Haptics.created()
     }
 
+    /// The flashcards a row counts: an item's own, or for a list its note's and its items' together.
+    func cardCount(shownFor item: Item) -> Int {
+        guard item.isList else { return cardCount(for: item.id) }
+        return (library?.listMembers[item.id] ?? []).reduce(cardCount(for: item.id)) { $0 + cardCount(for: $1) }
+    }
+
     // MARK: Order
 
     /// Whether the list can go one place up (-1) or down (1).

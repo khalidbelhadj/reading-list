@@ -45,9 +45,9 @@ flashcards use the tools above and below with the list's id.
 
 | Tool | What it does |
 | --- | --- |
-| `get_lists` | Every list in order: title, colour, item count. |
+| `get_lists` | Every list in order: title, colour, star, item count. |
 | `create_list` | Make a list, last in the order, optionally with `item_ids` in it. |
-| `update_list` | Change its `title`, `color` or `place` (1 is first). |
+| `update_list` | Change its `title`, `color`, `starred` or `place` (1 is first). |
 | `delete_list` | Delete a list with its own notes and cards; its items stay. |
 | `add_to_list`, `remove_from_list` | Put items in a list or take them out. |
 

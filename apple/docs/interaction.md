@@ -51,7 +51,7 @@ Modelled on the Claude iPhone app.
   with its dot, count and chevron, its items indented under it. The name opens the
   list's page, the chevron folds it, a long press has colour, order and delete.
 - The picker is a sheet: tap to tick, or type a new name and tap "New list". It
-  also opens from the chip under an item's title.
+  also opens from the chip under the title of an item that is in one.
 - **Reorder lists** (a list's menu, or Group and sort) is a sheet of drag handles.
 - Deleting a list asks first, and says its items stay.
 
@@ -217,7 +217,12 @@ you:
   or a row onto a list to add it; it stays in the lists it was in. Let go outside
   the window, either opens in a window of its own, like any row. ⌘⇧A opens the
   picker: type to filter, Return ticks, an unknown name offers to make the list.
-- A list's page: title, colour, its items, then its own note and cards.
+- A list's page: title, its items, then its own note and cards. The dot before the
+  title is its colour; clicking it shows the presets.
+- A list's header counts its flashcards (its note's and its items') and its items. A
+  starred list also sits at the top of Starred, whatever the grouping.
+- An item in no list says nothing about lists under its title; the item menu, a drag
+  or ⌘⇧A adds it.
 - Items without a preview image show their favicon on a plain tile.
 - The link pill under an item's title: clicking it opens the page in the
   browser; hovering it shows a chevron that unfolds the pill into a small

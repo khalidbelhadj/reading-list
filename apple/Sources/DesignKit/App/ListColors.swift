@@ -38,6 +38,17 @@ public struct ListDot: View {
     }
 }
 
+/// A list among items with thumbnails: its dot on the same quiet tile.
+struct ListThumbnail: View {
+    let color: Color
+
+    var body: some View {
+        ListDot(color, size: 28)
+            .frame(width: 96, height: 54)
+            .background(Theme.fg(0.05), in: Theme.shape(4))
+    }
+}
+
 /// A menu item's label with a colour's dot. Menus take an image, so the dot is drawn into one.
 public struct MenuDotLabel: View {
     let title: String

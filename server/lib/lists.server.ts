@@ -21,6 +21,7 @@ export const getLists = (tx: Connection, userId: string) =>
       id: items.id,
       title: items.title,
       color: items.color,
+      starred: items.starred,
       position: items.position,
       updatedAt: items.updatedAt,
       itemCount: sql<number>`count(${listItems.itemId})::int`,
@@ -66,12 +67,12 @@ export const createList = async (
   return id;
 };
 
-/** Changes a list's name, colour or place (0 is first). */
+/** Changes a list's name, colour, star or place (0 is first). */
 export const updateList = async (
   tx: Connection,
   userId: string,
   listId: string,
-  change: { title?: string; color?: string; index?: number },
+  change: { title?: string; color?: string; starred?: boolean; index?: number },
 ): Promise<void> => {
   const lists = await getLists(tx, userId);
   if (!lists.some((list) => list.id === listId)) {

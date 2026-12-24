@@ -43,10 +43,11 @@ export const LIST_TOOLS: Record<string, McpTool> = {
     handle: async (_parsed, userId) => {
       const lists = await withUser(userId, (tx) => getLists(tx, userId));
       return jsonText<GetListsResponse>(
-        lists.map(({ id, title, color, itemCount, updatedAt }) => ({
+        lists.map(({ id, title, color, starred, itemCount, updatedAt }) => ({
           id,
           title,
           color,
+          starred,
           itemCount,
           updatedAt,
         })),
@@ -80,13 +81,14 @@ export const LIST_TOOLS: Record<string, McpTool> = {
 
   update_list: defineTool({
     description:
-      "Change a list's title, colour or place in the order (1 is first).",
+      "Change a list's title, colour, star or place in the order (1 is first).",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "string" },
         title: { type: "string" },
         color,
+        starred: { type: "boolean" },
         place: { type: "number", description: "1 is first." },
       },
       required: ["id"],

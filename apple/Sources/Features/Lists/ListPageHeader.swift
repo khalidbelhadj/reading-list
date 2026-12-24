@@ -2,8 +2,7 @@ import DesignKit
 import ReadingCore
 import SwiftUI
 
-/// Under a list's title on its page: its colour, its cards, and the items in
-/// it as a section that folds, above its note.
+/// Under a list's title on its page: its cards, and the items in it as a section that folds, above its note.
 struct ListPageHeader: View {
     let model: AppModel
     let list: Item
@@ -13,26 +12,22 @@ struct ListPageHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                ListColorChip(
-                    presets: ListColor.allCases.map {
-                        ListColorChip.Preset(id: $0.rawValue, color: Theme.listColor($0.rawValue))
-                    },
-                    selection: Binding(
-                        get: { list.listColor?.rawValue ?? "" },
-                        set: { name in
-                            if let color = ListColor(rawValue: name) { model.library?.setColor(color, ofList: list.id) }
-                        }))
-                // A review of just these would end the one this was opened from.
-                if !model.isInReviewNotes, model.cardCount(for: list.id) > 0 {
-                    CardsChip(count: model.cardCount(for: list.id)) {
-                        model.startReview(scope: .item(list.id), cram: true)
+            if list.starred || showsCards {
+                HStack(spacing: 8) {
+                    if showsCards {
+                        CardsChip(count: model.cardCount(for: list.id)) {
+                            model.startReview(scope: .item(list.id), cram: true)
+                        }
                     }
+                    if list.starred { StatusChip(icon: .starFilled, label: "Starred", tint: Theme.starred) }
                 }
             }
             items
         }
     }
+
+    /// A review of just these would end the one this was opened from.
+    private var showsCards: Bool { !model.isInReviewNotes && model.cardCount(for: list.id) > 0 }
 
     private var items: some View {
         let shown = model.itemsShown(inList: list.id)
@@ -79,5 +74,18 @@ extension AppModel {
     func itemsShown(inList listId: String) -> [Item] {
         let members = library?.listMembers[listId] ?? []
         return recentItems.filter { members.contains($0.id) }
+    }
+}
+
+extension ListColorButton {
+    /// The dot before a list's title, which changes its colour.
+    init(model: AppModel, list: Item) {
+        self.init(
+            presets: ListColor.allCases.map { Preset(id: $0.rawValue, color: Theme.listColor($0.rawValue)) },
+            selection: Binding(
+                get: { list.listColor?.rawValue ?? "" },
+                set: { name in
+                    if let color = ListColor(rawValue: name) { model.library?.setColor(color, ofList: list.id) }
+                }))
     }
 }

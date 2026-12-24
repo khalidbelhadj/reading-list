@@ -80,12 +80,13 @@ export const updateListSchema = z
     id: idSchema,
     title: listTitleSchema.optional(),
     color: listColorSchema.optional(),
+    starred: z.boolean().optional(),
     place: z.number().int().min(1, "Places start at 1").optional(),
   })
   .refine(
-    ({ title, color, place }) =>
-      title !== undefined || color !== undefined || place !== undefined,
-    { message: "Give 'title', 'color' or 'place'." },
+    ({ id: _id, ...change }) =>
+      Object.values(change).some((value) => value !== undefined),
+    { message: "Give 'title', 'color', 'starred' or 'place'." },
   );
 
 export const deleteListSchema = z.object({ id: idSchema });

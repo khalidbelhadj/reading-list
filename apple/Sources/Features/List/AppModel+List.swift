@@ -35,7 +35,10 @@ extension AppModel {
         return sortedItems.filter { showRead || !$0.read }
     }
 
-    var starredItems: [Item] { visibleItems.filter(\.starred) }
+    /// What is starred: lists first, in their order, then items.
+    var starredItems: [Item] {
+        (library?.lists.filter(\.starred) ?? []) + visibleItems.filter(\.starred)
+    }
 
     var recentItems: [Item] { visibleItems }
 

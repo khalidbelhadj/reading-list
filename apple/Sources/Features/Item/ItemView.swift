@@ -207,20 +207,23 @@ struct ItemView: View {
 
     private func header(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            EditableText(
-                text: $title, placeholder: item.isList ? "List name" : item.domain ?? "Untitled", multiline: true,
-                autofocus: focusesTitle,
-                onReturn: { notesFocusToken += 1 },
-                onCommit: { model.rename(itemId, to: $0) }
-            )
-            .textStyle(Theme.isPhone ? .heading : .display, .semibold)
-            .tracking(-0.3)
-            .foregroundStyle(Theme.foreground)
-            .lineLimit(1...4)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.height
-            } action: {
-                titleHeight = $0
+            HStack(alignment: .firstTextBaseline, spacing: Theme.isPhone ? 10 : 12) {
+                if item.isList { ListColorButton(model: model, list: item) }
+                EditableText(
+                    text: $title, placeholder: item.isList ? "List name" : item.domain ?? "Untitled", multiline: true,
+                    autofocus: focusesTitle,
+                    onReturn: { notesFocusToken += 1 },
+                    onCommit: { model.rename(itemId, to: $0) }
+                )
+                .textStyle(Theme.isPhone ? .heading : .display, .semibold)
+                .tracking(-0.3)
+                .foregroundStyle(Theme.foreground)
+                .lineLimit(1...4)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    titleHeight = $0
+                }
             }
             if item.isList { ListPageHeader(model: model, list: item) } else { chips(item) }
         }
@@ -249,7 +252,7 @@ struct ItemView: View {
                     if item.read {
                         StatusChip(icon: .check, label: "Read")
                     }
-                    if !Theme.isPhone { listsChip }
+                    if !Theme.isPhone, !lists.isEmpty { listsChip }
                 }
             }
             // Exactly the column's width, however wide the chips: a wider row measured halfway
@@ -262,13 +265,15 @@ struct ItemView: View {
             }
             .animation(.smooth(duration: 0.42, extraBounce: 0.02), value: model.isLinkPreviewOpen)
             // A phone's row has no room left for names.
-            if Theme.isPhone { listsChip }
+            if Theme.isPhone, !lists.isEmpty { listsChip }
         }
     }
 
+    private var lists: [Item] { model.library?.lists(of: itemId) ?? [] }
+
     private var listsChip: some View {
         ListsChip(
-            lists: (model.library?.lists(of: itemId) ?? []).map {
+            lists: lists.map {
                 ListsChip.Entry(id: $0.id, title: $0.displayTitle, color: $0.dot ?? Theme.mutedForeground)
             }
         ) { model.chooseLists(for: itemId) }

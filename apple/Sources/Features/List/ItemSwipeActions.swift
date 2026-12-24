@@ -8,17 +8,25 @@
         /// read from the trailing one. Shared by the panel and the All items page.
         @ViewBuilder
         func itemSwipeActions(model: AppModel, item: Item) -> some View {
-            if item.isList { self } else { swipesForItem(model: model, item: item) }
+            if item.isList {
+                swipeActions(edge: .leading, allowsFullSwipe: true) { starSwipe(model: model, item: item) }
+            } else {
+                swipesForItem(model: model, item: item)
+            }
+        }
+
+        private func starSwipe(model: AppModel, item: Item) -> some View {
+            Button {
+                model.toggleStar(item.id)
+            } label: {
+                SwipeLabel(.star(isStarred: item.starred))
+            }
+            .tint(SwipeKind.star(isStarred: item.starred).tint)
         }
 
         private func swipesForItem(model: AppModel, item: Item) -> some View {
             swipeActions(edge: .leading, allowsFullSwipe: true) {
-                Button {
-                    model.toggleStar(item.id)
-                } label: {
-                    SwipeLabel(.star(isStarred: item.starred))
-                }
-                .tint(SwipeKind.star(isStarred: item.starred).tint)
+                starSwipe(model: model, item: item)
                 Button {
                     model.chooseLists(for: item.id)
                 } label: {
