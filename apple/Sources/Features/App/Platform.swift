@@ -14,6 +14,13 @@ enum Platform {
         /// The main window's undo stack, which Edit, Undo (⌘Z) works on.
         static var undoManager: UndoManager? { NSApp.mainWindow?.undoManager }
 
+        /// ⌘ held for a click. Not for a key press: every shortcut holds it.
+        static var isCommandClick: Bool {
+            guard let event = NSApp.currentEvent, event.type == .leftMouseUp || event.type == .leftMouseDown
+            else { return false }
+            return event.modifierFlags.contains(.command)
+        }
+
         /// A key press while typing in text belongs to the text: ⌘⌫ there
         /// deletes to the start of the line, not the item.
         static func handOverDeleteToText() -> Bool {

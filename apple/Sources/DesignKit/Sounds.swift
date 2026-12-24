@@ -11,6 +11,12 @@ public final class Sounds {
     /// The on/off switch (Settings). Off means silence everywhere.
     public var enabled = true
 
+    /// Tests and scripted launches make no sound, whatever the setting: `-muted` as a launch
+    /// argument, or `RL_MUTED=1` in the environment (`scripts/test.sh` and `scripts/shot.sh` do).
+    private let isMuted =
+        ProcessInfo.processInfo.arguments.contains("-muted")
+        || ProcessInfo.processInfo.environment["RL_MUTED"] == "1"
+
     private let engine = AVAudioEngine()
     private let sampleRate = 44_100.0
     private var players: [AVAudioPlayerNode] = []
@@ -25,7 +31,7 @@ public final class Sounds {
     }
 
     private func play(_ tones: [Tone]) {
-        guard enabled, let buffer = render(tones) else { return }
+        guard enabled, !isMuted, let buffer = render(tones) else { return }
         let player = AVAudioPlayerNode()
         engine.attach(player)
         // Touching the mixer wires it to the output; the graph must exist

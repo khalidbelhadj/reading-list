@@ -10,30 +10,41 @@ public struct Flashcard: View {
     let back: String
     var scale: Scale = .list
     var revealed: Binding<Bool>?
+    /// How much of "Show answer" shows: review fades it before the card gives way to its notes.
+    var hintOpacity: Double
+    /// False when the review draws the surface itself, to turn it into the block's.
+    var drawsSurface: Bool
     @State private var internalRevealed = false
 
-    public init(front: String, back: String, scale: Scale = .list, revealed: Binding<Bool>? = nil) {
+    public init(
+        front: String, back: String, scale: Scale = .list, revealed: Binding<Bool>? = nil, hintOpacity: Double = 1,
+        drawsSurface: Bool = true
+    ) {
         self.front = front
         self.back = back
         self.scale = scale
         self.revealed = revealed
+        self.hintOpacity = hintOpacity
+        self.drawsSurface = drawsSurface
     }
 
     private var isRevealed: Bool { revealed?.wrappedValue ?? internalRevealed }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: scale == .review ? 12 : 8) {
-            MarkdownView(text: front, showsCards: false)
-                .textStyle(scale == .review ? .title : .body, .medium)
+        VStack(alignment: .leading, spacing: scale == .review ? Self.ruleGap : 8) {
+            // In review, set line for line as the notes set the card's block: going into them,
+            // the text stays as it is.
+            MarkdownView(text: front, showsCards: false, style: scale == .review ? .note : .body)
             if isRevealed {
                 Rectangle().fill(Theme.fg(0.1)).frame(height: 1)
-                MarkdownView(text: back, showsCards: false)
-                    .textStyle(scale == .review ? .body : .small)
-                    .foregroundStyle(Theme.mutedForeground)
+                MarkdownView(text: back, showsCards: false, style: scale == .review ? .note : .body)
+                    .foregroundStyle(scale == .review ? Theme.foreground : Theme.mutedForeground)
+                    .padding(.top, scale == .review ? TextStyle.note.leading : 0)
             } else {
                 Text(Theme.isPhone ? "Tap to show answer" : "Show answer")
                     .textStyle(.small)
                     .foregroundStyle(Theme.mutedForeground.opacity(0.7))
+                    .opacity(hintOpacity)
                     .contentShape(Rectangle())
                     .onTapGesture {
                         internalRevealed = true
@@ -43,8 +54,11 @@ public struct Flashcard: View {
         }
         .padding(scale == .review ? 24 : 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.fg(0.03), in: Theme.surfaceShape)
+        .background(Theme.fg(drawsSurface ? 0.03 : 0), in: Theme.surfaceShape)
     }
+
+    /// Either side of the hairline: with it, as tall as the "Back" row in the notes (30).
+    private static let ruleGap: CGFloat = 14.5
 }
 
 /// A ```card block inside notes, drawn as a card: a quiet "Card" label, the

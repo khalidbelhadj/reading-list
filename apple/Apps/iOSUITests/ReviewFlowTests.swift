@@ -10,7 +10,7 @@ final class ReviewFlowTests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        app.launchArguments = ["-signin-dev", "-appearance", "light"]
+        app.launchArguments = ["-signin-dev", "-appearance", "light", "-muted"]
         app.launch()
     }
 

@@ -109,7 +109,6 @@
                     withTransaction(transaction) { flip = 0 }
                 }
             }
-            .onChange(of: review.showsNotes) { _, showing in if !showing { keysFocused = true } }
         }
 
         @ViewBuilder
@@ -129,7 +128,7 @@
                 ReviewDeckCard(
                     front: text.front, back: text.back, itemTitle: review.itemTitle(for: card),
                     isRevealed: review.isRevealed, flipProgress: flip, dragOffset: drag, ratingPreview: preview,
-                    onTapTitle: openNotes
+                    onTapTitle: { review.showsNotesSheet = true }
                 )
                 .id(card.id)
                 .transition(.scale(scale: 0.95, anchor: .bottom).combined(with: .offset(y: 12)))
@@ -163,14 +162,6 @@
         private var preview: RatingPreview? {
             guard review.isRevealed, let rating = ReviewDeckCard.rating(for: drag) else { return nil }
             return RatingPreview(rating: rating, interval: review.interval(rating.grade))
-        }
-
-        private func openNotes() {
-            #if os(macOS)
-                review.showsNotes.toggle()
-            #else
-                review.showsNotesSheet = true
-            #endif
         }
 
         // MARK: Gestures

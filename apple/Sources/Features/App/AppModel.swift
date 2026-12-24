@@ -6,10 +6,9 @@ import Observation
 import ReadingCore
 import SwiftUI
 
-/// The app's one singleton: the session, and once signed in the library for
-/// that account. It decides which screen the root shows, owns where the
-/// person is (an item, the deck, a review) with a back and forward history,
-/// and turns the library's notices into notifications.
+/// One window of the app (the whole app on iPhone): where the person is (an
+/// item, the deck, a review) with a back and forward history, over the
+/// `AppCore` every window shares.
 @MainActor
 @Observable
 public final class AppModel {
@@ -18,15 +17,32 @@ public final class AppModel {
     /// What the main area shows. The review itself lives in `review`.
     public enum Destination: Hashable, Sendable { case none, item(String), items, deck, review }
 
-    public let route: DebugRoute
-    public let config: AppConfig?
-    public let session: Session?
-    public private(set) var library: Library?
+    let core: AppCore
+    /// The page this window was opened on; nil for the app's main window.
+    let startPage: WindowPage.Content?
+    public var route: DebugRoute { core.route }
+    public var config: AppConfig? { core.config }
+    public var session: Session? { core.session }
+    public var library: Library? { core.library }
+    public var shortcuts: ShortcutStore { core.shortcuts }
+    var pageSnapshots: PageSnapshots { core.pageSnapshots }
+    #if os(macOS)
+        var browserTabs: BrowserTabs { core.browserTabs }
+        public var transparency: Transparency { core.transparency }
+    #endif
+    var isLinkPreviewOpen: Bool {
+        get { core.isLinkPreviewOpen }
+        set { core.isLinkPreviewOpen = newValue }
+    }
+    public var settingsTab: SettingsTab {
+        get { core.settingsTab }
+        set { core.settingsTab = newValue }
+    }
     public internal(set) var destination: Destination = .none {
         didSet {
             guard oldValue != destination else { return }
             discardUntouchedNote(leaving: oldValue)
-            if appliedRoute { LastDestination.save(destination) }
+            if appliedRoute, startPage == nil { LastDestination.save(destination) }
         }
     }
     var backStack: [Destination] = []
@@ -39,27 +55,12 @@ public final class AppModel {
     /// The item made by "New note", until something is written in it or it is left.
     @ObservationIgnored var freshNoteId: String?
     public var isShowingSettings = false
-    /// The Settings tab to show when settings open (Mac Settings window).
-    public var settingsTab: SettingsTab = .general
     /// Mac: the command palette while it is open.
     public var palette: PaletteRequest?
-    /// The keys each command answers to, with this Mac's own changes.
-    public let shortcuts = ShortcutStore()
-    /// Pictures of item pages for the link preview.
-    let pageSnapshots = PageSnapshots()
-    #if os(macOS)
-        /// The browsers' open tabs, for the sidebar's Open tabs and Open link.
-        let browserTabs = BrowserTabs()
-        public let transparency = Transparency()
-    #endif
-    /// The link preview under an item's title is open: one choice for every item, kept across launches.
-    var isLinkPreviewOpen = UserDefaults.standard.bool(forKey: "linkPreviewOpen") {
-        didSet { UserDefaults.standard.set(isLinkPreviewOpen, forKey: "linkPreviewOpen") }
-    }
     /// The item whose link is being added or edited in place, under its title.
     var editingLinkId: String?
     /// Mac: the sidebar column is showing.
-    public var isSidebarVisible = true
+    public var isSidebarVisible: Bool
     /// Asks the open item's editor to scroll to a search match.
     public var reveal: EditorReveal?
     /// iPhone: the side panel is open.
@@ -75,20 +76,17 @@ public final class AppModel {
     /// An item waiting for the delete confirmation.
     public var deleteRequest: String?
 
-    @ObservationIgnored private var openedUserId: String?
-    @ObservationIgnored private var noticeTask: Task<Void, Never>?
-    @ObservationIgnored private var attemptedDevSignIn = false
     @ObservationIgnored private var appliedRoute = false
+    /// The library this window last showed. The main window's model outlives its window, so it can
+    /// miss the account changing.
+    @ObservationIgnored private weak var enteredLibrary: Library?
     static let logger = Logger(subsystem: "com.khalidbelhadj.readinglist", category: "app")
 
-    public init(route: DebugRoute = .current) {
-        self.route = route
-        let config = AppConfig.load()
-        self.config = config
-        session = config.map { Session(config: $0) }
-        guard let session else { return }
-        session.start()
-        track()
+    public init(core: AppCore, startPage: WindowPage.Content? = nil) {
+        self.core = core
+        self.startPage = startPage
+        // A window opened for one page is about that page.
+        isSidebarVisible = startPage == nil
     }
 
     // MARK: Phase
@@ -110,64 +108,13 @@ public final class AppModel {
         return nil
     }
 
-    /// Follows the session: opens the library for an account, closes it on
-    /// sign out. Observation fires once per change, so it re-arms itself.
-    private func track() {
-        guard let session else { return }
-        withObservationTracking {
-            _ = session.state
-        } onChange: { [weak self] in
-            Task { @MainActor in
-                self?.sessionChanged()
-                self?.track()
-            }
-        }
-    }
-
-    private func sessionChanged() {
-        guard let session, let config else { return }
-        switch session.state {
-        case .unknown:
-            break
-        case .signedOut:
-            closeLibrary()
-            if route.signInDev, config.isLocal, !attemptedDevSignIn {
-                attemptedDevSignIn = true
-                Task { try? await session.signIn(email: DevUser.email, password: DevUser.password) }
-            }
-        case .signedIn(let account):
-            guard openedUserId != account.userId else { return }
-            closeLibrary()
-            do {
-                let opened = try Library.open(account: account, config: config)
-                library = opened
-                openedUserId = account.userId
-                forwardNotices(from: opened)
-            } catch {
-                Self.logger.error("could not open library: \(String(describing: error), privacy: .public)")
-                Notifier.shared.notify(NotifyOptions(title: "Could not open your reading list", tone: .error))
-            }
-        }
-    }
-
-    private func closeLibrary() {
-        noticeTask?.cancel()
-        library?.stop()
-        library = nil
-        openedUserId = nil
+    /// The account changed or signed out: nothing this window showed is left.
+    func leaveLibrary() {
         review = nil
+        appliedRoute = false
         destination = .none
         backStack = []
         forwardStack = []
-        appliedRoute = false
-    }
-
-    private func forwardNotices(from library: Library) {
-        noticeTask = Task { @MainActor in
-            for await notice in library.notices {
-                Notifier.shared.notify(NotifyOptions(title: notice.message, tone: notice.isError ? .error : .standard))
-            }
-        }
     }
 
     // MARK: Opening urls and signing in
@@ -227,16 +174,35 @@ public final class AppModel {
         sidebarFocusToken += 1
     }
 
+    /// The review page has a title bar of its own.
+    public var isReviewing: Bool { destination == .review && review?.isFinished == false }
+
+    /// Mac: Escape in the notes. Back to the review they were opened from, else to the sidebar.
+    func leaveNotes() {
+        if isInReviewNotes { review?.closeNotes() } else { focusSidebar() }
+    }
+
     /// Mac: the keyboard goes to the open page's list (Return on All items or Flashcards).
     public func focusPage() { pageFocusToken += 1 }
 
     // MARK: Navigation
 
-    public var canGoBack: Bool { !backStack.isEmpty }
+    public var canGoBack: Bool { !backStack.isEmpty || isInReviewNotes }
     public var canGoForward: Bool { !forwardStack.isEmpty }
 
+    /// The review has opened the notes its card comes from.
+    var isInReviewNotes: Bool { destination == .review && review?.notes != nil }
+
+    /// The item on screen, on its own page or opened from a review.
     public var currentItem: Item? {
-        guard case .item(let id) = destination else { return nil }
+        let id: String
+        switch destination {
+        case .item(let open): id = open
+        case .review:
+            guard let notes = review?.notes else { return nil }
+            id = notes.itemId
+        default: return nil
+        }
         return library?.items.first { $0.id == id }
     }
 
@@ -281,6 +247,10 @@ public final class AppModel {
     }
 
     public func goBack() {
+        if isInReviewNotes {
+            review?.closeNotes()
+            return
+        }
         guard let previous = backStack.popLast() else { return }
         reveal = nil
         forwardStack.append(destination)
@@ -311,6 +281,11 @@ public final class AppModel {
         if !isValid(destination) { destination = backStack.popLast() ?? mostRecentDestination }
     }
 
+    /// The open item was deleted on another device.
+    func itemVanished(_ itemId: String) {
+        if isInReviewNotes { review?.drop(itemId: itemId) } else { settleDestination() }
+    }
+
     /// Where the app was when it last ran, if that still exists.
     private var restoredDestination: Destination {
         switch LastDestination.load() {
@@ -328,11 +303,19 @@ public final class AppModel {
     /// The first screen once the library is usable: the route a screenshot
     /// asked for, else the most recent item.
     public func enterReady() {
-        guard !appliedRoute, library != nil else { return }
+        guard let library else { return }
+        if enteredLibrary !== library { leaveLibrary() }
+        enteredLibrary = library
+        guard !appliedRoute else { return }
+        if let startPage {
+            appliedRoute = true
+            show(startPage)
+            return
+        }
         destination = route.name == nil ? restoredDestination : mostRecentDestination
         appliedRoute = true
         #if DEBUG && os(macOS)
-            if route.fakeTabs { browserTabs.showFake(library?.items.prefix(4).map(\.url) ?? []) }
+            if route.fakeTabs { browserTabs.showFake(library.items.prefix(4).map(\.url)) }
         #endif
         switch route.name {
         case "item":
@@ -363,10 +346,13 @@ public final class AppModel {
             isShowingSettings = true
         case "reveal":
             // What picking the first result of a notes search does.
-            if let query = route.argument, let itemId = library?.search(query).first?.itemId {
+            if let query = route.argument, let itemId = library.search(query).first?.itemId {
                 openItem(itemId, revealing: query)
             }
         case "palette": palette = PaletteRequest(route: route.argument)
+        #if DEBUG && os(macOS)
+            case "window": openDebugWindow()
+        #endif
         #if DEBUG
             case "flow": runDebugFlow()
         #endif
@@ -388,8 +374,3 @@ public final class AppModel {
         }
     }
 #endif
-
-enum DevUser {
-    static let email = "dev@reading.local"
-    static let password = "devpassword123"
-}

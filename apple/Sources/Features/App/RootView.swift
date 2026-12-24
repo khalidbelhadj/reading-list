@@ -20,8 +20,15 @@ public struct RootView<Shell: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.background)
             // No toasts on iPhone: failures are logged and the screen speaks for itself.
-            .overlay { if !Theme.isPhone { NotificationHost() } }
+            .overlay { if showsNotifications { NotificationHost() } }
+            #if os(macOS)
+                .tracksWindow(of: model)
+            #endif
             .onOpenURL { model.open($0) }
+            .onChange(of: model.core.openedUserId) {
+                model.leaveLibrary()
+                if model.phase == .ready { model.enterReady() }
+            }
             .onChange(of: model.phase, initial: true) { if model.phase == .ready { model.enterReady() } }
             .onChange(of: model.library?.settings.sounds, initial: true) {
                 Sounds.shared.enabled = model.library?.settings.sounds ?? true
@@ -45,6 +52,15 @@ public struct RootView<Shell: View>: View {
             ) {
                 if let id = model.deleteRequest { model.delete(id) }
             }
+    }
+
+    /// In one window, the one in use.
+    private var showsNotifications: Bool {
+        #if os(macOS)
+            model.core.windows.front == nil || model.core.windows.front === model
+        #else
+            false
+        #endif
     }
 
     @ViewBuilder

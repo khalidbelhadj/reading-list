@@ -9,9 +9,15 @@ import SwiftUI
 struct ItemView: View {
     let model: AppModel
     let itemId: String
-    var isEmbedded = false
+    /// Opened from a review, around one of its cards: finds the card's block.
+    let cardAnchor: NoteCardAnchor?
+    /// On the way back to the review: what was typed is saved now, for the card to show.
+    let isLeaving: Bool
     @State private var title: String
     @State private var notes: String
+    /// The notes as the library had them last. Only what was typed here since is saved: the same
+    /// item can be open in another window, and its text must not be written over with an older copy.
+    @State private var savedNotes: String
     @State private var saveTask: Task<Void, Never>?
     /// A new item opens with the caret in its title or its notes.
     @State private var focusesTitle: Bool
@@ -29,13 +35,15 @@ struct ItemView: View {
     @State private var isBarShown = false
     @Environment(\.scenePhase) private var scenePhase
 
-    init(model: AppModel, itemId: String, isEmbedded: Bool = false) {
+    init(model: AppModel, itemId: String, cardAnchor: NoteCardAnchor? = nil, isLeaving: Bool = false) {
         self.model = model
         self.itemId = itemId
-        self.isEmbedded = isEmbedded
+        self.cardAnchor = cardAnchor
+        self.isLeaving = isLeaving
         let item = model.library?.items.first { $0.id == itemId }
         _title = State(initialValue: item?.title ?? "")
         _notes = State(initialValue: item?.notes ?? "")
+        _savedNotes = State(initialValue: item?.notes ?? "")
         let pending = model.pendingFocus?.itemId == itemId ? model.pendingFocus?.field : nil
         _focusesTitle = State(initialValue: pending == .title)
         _notesFocusToken = State(initialValue: pending == .notes ? 1 : 0)
@@ -50,29 +58,23 @@ struct ItemView: View {
             // Deleted elsewhere: move on (back where you were, else the latest
             // item) rather than show a dead end.
             Theme.background
-                .onAppear { model.settleDestination() }
+                .onAppear { model.itemVanished(itemId) }
         }
     }
 
     private func content(_ item: Item) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if !scrollsHeader {
-                header(item)
-                    .readingColumn()
-                    .padding(.top, topInset)
-            }
             NoteEditorView(
                 text: $notes, placeholder: "Write notes", onUploadImage: nil,
-                reveal: isEmbedded ? nil : model.reveal, contentInset: ReadingColumn.gutter,
+                reveal: model.reveal, contentInset: ReadingColumn.gutter,
                 focusToken: notesFocusToken,
-                header: scrollsHeader ? AnyView(scrollingHeader(item)) : nil,
-                onScroll: scrollsHeader ? { scrolled(to: $0) } : nil
+                header: AnyView(scrollingHeader(item)),
+                onScroll: { scrolled(to: $0) }, cardAnchor: cardAnchor, onEscape: { model.leaveNotes() }
             )
-            .padding(.top, scrollsHeader ? 0 : 8)
             #if os(macOS)
                 // Under the title bar, so the notes blur away beneath its glass as they scroll.
                 // The scroll view insets its content by the bar's height, so at rest nothing is under it.
-                .ignoresSafeArea(.container, edges: scrollsHeader ? .top : [])
+                .ignoresSafeArea(.container, edges: .top)
             #endif
             #if os(iOS)
                 // The notes run to the screen's bottom edge; the editor keeps the last line clear.
@@ -86,22 +88,37 @@ struct ItemView: View {
         #endif
         .frame(maxWidth: .infinity)
         // The iPhone floats its own bar; the Mac's title bar draws its own glass edge.
-        .overlay(alignment: .top) { if scrollsHeader, Theme.isPhone { topBar(item) } }
+        // In a review's notes it would come and go in one step, so there the edge is ours.
+        .overlay(alignment: .top) {
+            if Theme.isPhone {
+                topBar(item)
+            } else if cardAnchor != nil {
+                ScrollEdgeFade(height: Self.macTitleBarHeight + 20)
+                    .ignoresSafeArea(.container, edges: .top)
+                    .allowsHitTesting(false)
+            }
+        }
         #if os(macOS)
             // The small title is the window's own, as on every page: it shortens to fit. A toolbar
             // item never does, and a wide one sent the buttons beside it into the system's "»" menu.
-            .navigationTitle(isBarShown ? (title.isEmpty ? item.displayTitle : title) : "")
+            // In a review's notes the review's own bar has it.
+            .navigationTitle(
+                isBarShown && cardAnchor == nil ? (title.isEmpty ? item.displayTitle : title) : ""
+            )
             // Clear until the large title reaches the window's top: the title scrolls up
             // through the bar as text, then the glass and the small title take over together.
             .toolbarBackgroundVisibility(isBarShown ? .visible : .hidden, for: .windowToolbar)
         #endif
         .background(Theme.background)
         .onAppear { if model.pendingFocus?.itemId == itemId { model.pendingFocus = nil } }
-        .onChange(of: notes) { scheduleSave() }
+        .onChange(of: notes) { if notes != savedNotes { scheduleSave() } }
         .onChange(of: item.notes) { _, stored in
-            if saveTask == nil, let stored, stored != notes { notes = stored }
+            guard saveTask == nil, let stored, stored != notes else { return }
+            savedNotes = stored
+            notes = stored
         }
         .onChange(of: item.title) { _, stored in if stored != title { title = stored } }
+        .onChange(of: isLeaving) { if isLeaving { flush() } }
         .onChange(of: scenePhase) { if scenePhase != .active { flush() } }
         .onDisappear {
             flush()
@@ -110,13 +127,11 @@ struct ItemView: View {
     }
 
     /// Room for the glass buttons the iPhone shell floats over the top corners.
-    private var topInset: CGFloat { Theme.isPhone && !isEmbedded ? 72 : (isEmbedded ? 20 : 32) }
+    private var topInset: CGFloat { Theme.isPhone ? 72 : 32 }
 
     /// The title and link scroll away with the notes, making room for them,
     /// and the title settles into the bar: between the top buttons on iPhone,
     /// in the title bar on the Mac.
-    private var scrollsHeader: Bool { !isEmbedded }
-
     private func scrollingHeader(_ item: Item) -> some View {
         header(item)
             .readingColumn()
@@ -214,10 +229,11 @@ struct ItemView: View {
                 model.isLinkPreviewOpen
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
             chips {
-                ItemLinkChip(model: model, item: item, isEmbedded: isEmbedded, width: headerWidth)
+                ItemLinkChip(model: model, item: item, width: headerWidth)
                 // One row even when the open preview stacks the chips into a column.
                 HStack(spacing: 8) {
-                    if !isEmbedded, model.cardCount(for: itemId) > 0 {
+                    // A review of just these would end the one this was opened from.
+                    if cardAnchor == nil, model.cardCount(for: itemId) > 0 {
                         CardsChip(count: model.cardCount(for: itemId)) {
                             model.startReview(scope: .item(itemId), cram: true)
                         }
@@ -254,7 +270,8 @@ struct ItemView: View {
     private func flush() {
         saveTask?.cancel()
         saveTask = nil
-        guard let stored = item, notes != (stored.notes ?? "") else { return }
+        guard item != nil, notes != savedNotes else { return }
+        savedNotes = notes
         model.library?.setNotes(itemId, notes)
     }
 }
