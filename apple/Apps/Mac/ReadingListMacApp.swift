@@ -30,6 +30,10 @@ struct ReadingListMacApp: App {
             .onChange(of: model.preferredColorScheme, initial: true) { _, scheme in
                 NSApp.appearance = scheme.map { NSAppearance(named: $0 == .dark ? .darkAqua : .aqua) } ?? nil
             }
+            // Coming back from System Settings, where the glass may have changed.
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                model.transparency.refresh()
+            }
         }
         .defaultSize(width: 1120, height: 760)
         .commands {

@@ -50,6 +50,7 @@ public final class AppModel {
     #if os(macOS)
         /// The browsers' open tabs, for the sidebar's Open tabs and Open link.
         let browserTabs = BrowserTabs()
+        public let transparency = Transparency()
     #endif
     /// The link preview under an item's title is open: one choice for every item, kept across launches.
     var isLinkPreviewOpen = UserDefaults.standard.bool(forKey: "linkPreviewOpen") {

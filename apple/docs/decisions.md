@@ -235,6 +235,26 @@ been seen draws its image in its first frame. The shared cache is the one
 exception to "no singletons besides AppModel": it holds no app state, and
 NSCache empties itself under memory pressure.
 
+## Transparency overrides the system's own setting, per app
+
+macOS keeps its glass setting (System Settings, Appearance) as
+`NSGlassTintAmount`, 0 clear to 1 tinted, in the global defaults. AppKit reads it
+through the app's defaults, so writing the same key in our own domain overrides
+it for this app only, and removing it matches the system again. Every glass
+control follows without an environment value threaded through DesignKit.
+`Transparency` (Features) owns it. Kept on this Mac, not synced: it answers to
+this Mac's setting and desktop. The iPhone app has no such setting.
+
+- **The key is not documented** (seen on macOS 27.3). If an update drops it, the
+  slider stops moving the buttons and fields; nothing else breaks.
+- **A changed default alone shows only at the next launch.** Posting
+  `accessibilityDisplayOptionsDidChangeNotification` inside the app makes glass
+  on screen read it again.
+- **The sidebar ignores the tint.** The system draws sidebar glass the same at
+  any setting, so an override below the system's lays `Theme.sidebarSolid` over
+  it, solid at 0. It never goes clearer than the system draws it: the clear
+  glass style let no desktop through there at all.
+
 ## Glass containers do not wrap the iPhone bottom bar
 
 `GlassEffectContainer` around the bottom bar's round buttons stopped their
