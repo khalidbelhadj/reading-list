@@ -399,9 +399,9 @@ The centre of the Mac app, modelled on VS Code's.
 
 | Opens with | Mode | Finds |
 | --- | --- | --- |
-| ⌘K or ⌘P | Go to item | Items by fuzzy title and domain, recent first when empty |
+| ⌘K or ⌘P | Go to item | Items by fuzzy title and domain, typos forgiven when nothing matches, recent first when empty |
 | `>` prefix, or ⌘⇧P | Commands | Every available command, with its shortcut |
-| `/` prefix, or ⌘⇧F | Search notes and cards | Full-text matches in notes and cards, with a snippet; opens the item at the match |
+| `/` prefix, or ⌘⇧F | Search notes and cards | Full-text matches in notes and cards, with a snippet, typos forgiven when nothing matches; opens the item at the match |
 
 Typing switches mode by prefix, which becomes a blue chip in the field;
 Backspace in an empty field removes the chip. Arrow keys or ⌃N and ⌃P move (the

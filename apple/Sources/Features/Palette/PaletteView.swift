@@ -36,7 +36,7 @@ public struct PaletteView: View {
                 available, query: query, shortcut: { model.shortcuts.shortcut(for: $0)?.display })
         case .search:
             guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-            return PaletteResults.searchSections(library.search(query), query: query)
+            return PaletteResults.searchSections(library.search(query))
         }
     }
 
@@ -128,10 +128,10 @@ public struct PaletteView: View {
             close()
             command.run(model)
         case .search:
-            guard let itemId = model.library?.search(term).first(where: { $0.id == id })?.itemId else { return }
-            let searched = term
+            guard let result = model.library?.search(term).first(where: { $0.id == id }), let itemId = result.itemId
+            else { return }
             close()
-            model.openItem(itemId, revealing: searched)
+            model.openItem(itemId, revealing: result.matchedQuery)
         }
     }
 

@@ -48,14 +48,26 @@ struct PaletteResultsTests {
         #expect(PaletteResults.itemSections(library, query: "zzzz").first?.rows.isEmpty == true)
     }
 
+    @Test func aMistypedTitleOrDomainIsStillFound() {
+        let swapped = PaletteResults.itemSections(library, query: "dipsatch").first?.rows ?? []
+        #expect(swapped.map(\.id) == ["1"])
+        #expect(swapped.first?.matches == [23..<31])
+        #expect(PaletteResults.itemSections(library, query: "arxvi").first?.rows.map(\.id) == ["3"])
+    }
+
     @Test func searchRowsGroupUnderTheirItemAndHighlightTheWords() {
         let results = [
             SearchResult(
-                itemId: "1", cardId: nil, itemTitle: "Dynamic Dispatch", snippet: "a **vtable** pointer, the C++ way"),
-            SearchResult(itemId: "2", cardId: "c", itemTitle: "Firecracker", snippet: "The vtable of the device model"),
-            SearchResult(itemId: "1", cardId: "d", itemTitle: "Dynamic Dispatch", snippet: "What is a `vtable`?"),
+                itemId: "1", cardId: nil, itemTitle: "Dynamic Dispatch", snippet: "a **vtable** pointer, the C++ way",
+                matchedQuery: "vtable"),
+            SearchResult(
+                itemId: "2", cardId: "c", itemTitle: "Firecracker", snippet: "The vtable of the device model",
+                matchedQuery: "vtable"),
+            SearchResult(
+                itemId: "1", cardId: "d", itemTitle: "Dynamic Dispatch", snippet: "What is a `vtable`?",
+                matchedQuery: "vtable"),
         ]
-        let sections = PaletteResults.searchSections(results, query: "vtable")
+        let sections = PaletteResults.searchSections(results)
         #expect(sections.map(\.title) == ["Dynamic Dispatch", "Firecracker"])
         #expect(sections.first?.rows.count == 2)
         #expect(sections.first?.rows.first?.title == "a vtable pointer, the C++ way")

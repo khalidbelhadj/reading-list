@@ -19,7 +19,7 @@ struct StoreTests {
         let tables = try store.writer.read {
             try String.fetchAll($0, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
         }
-        for name in ["item", "card", "settings", "outbox", "meta", "searchIndex"] {
+        for name in ["item", "card", "settings", "outbox", "meta", "searchIndex", "searchTerm"] {
             #expect(tables.contains(name), "\(name)")
         }
     }
@@ -63,6 +63,20 @@ struct StoreTests {
         #expect(hit.snippet.contains("ranking"))
     }
 
+    @Test func searchForgivesTyposWhenNothingMatches() throws {
+        let store = try store([
+            Item(id: "a", title: "Database internals", url: "", notes: "Café notes", createdAt: .now, updatedAt: .now),
+            Item(id: "b", title: "Cooking", url: "", notes: "pasta", createdAt: .now, updatedAt: .now),
+        ])
+        let hit = try #require(try store.search("databsae intenrals").first)
+        #expect(hit.itemId == "a")
+        #expect(hit.matchedQuery == "database internals")
+        #expect(try store.search("Data").first?.matchedQuery == "Data")
+        #expect(try store.search("caffe").map(\.itemId) == ["a"])
+        #expect(try store.search("databsae pasta").isEmpty)
+        #expect(try store.search("zebra").isEmpty)
+    }
+
     @Test func titleMatchesRankAboveNoteMatches() throws {
         let store = try store([
             Item(id: "notes", title: "Other", url: "", notes: "all about swift", createdAt: .now, updatedAt: .now),
@@ -90,5 +104,28 @@ struct StoreTests {
         let start = Date()
         for query in ["lor", "item num", "ipsum dol", "exam"] { _ = try store.search(query) }
         #expect(Date().timeIntervalSince(start) < 0.5)
+    }
+
+    @Test func correctingTyposStaysFastWithManyWords() throws {
+        // 30,000 different words of letters: a large vocabulary for one person's notes.
+        let digits = Array("0123456789abcdefghijklmnop")
+        let letters = Array("abcdefghijklmnopqrstuvwxyz")
+        let words = (0..<30_000).map { number in
+            // Multiplying by a number that shares no factor with 26 scatters them without repeats.
+            let scattered = (number * 7_654_321) % 308_915_776
+            return String(String(scattered, radix: 26).map { letters[digits.firstIndex(of: $0) ?? 0] })
+        }
+        let items = (0..<300).map { index in
+            Item(
+                id: "i\(index)", title: "Item", url: "",
+                notes: (words[(index * 100)..<(index * 100 + 100)] + ["database"]).joined(separator: " "),
+                createdAt: .now, updatedAt: .now)
+        }
+        let store = try store(items)
+        let start = Date()
+        #expect(try store.search("databsae").count == 50)
+        // Generous: tests are not optimised, which makes this some fifteen times slower than
+        // in the app, and GitHub's machines are slower again.
+        #expect(Date().timeIntervalSince(start) < 3)
     }
 }

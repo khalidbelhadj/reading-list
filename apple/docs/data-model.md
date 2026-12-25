@@ -33,6 +33,7 @@ widgets and the share extension read the same data as the app.
 | `outbox` | `seq` autoincrement, `kind`, `entityId`, `payload` JSON, `createdAt`, `attempts`, `lastError` | Local writes waiting to be sent. See `sync.md`. |
 | `meta` | `key`, `value` | `lastPullAt`, `userId`, schema version. |
 | `searchIndex` | FTS5: `kind` (item or card), `entityId`, `itemId`, `title`, `body` | Kept in step with `item` and `card` by triggers. |
+| `searchTerm` | FTS5 vocabulary: `term`, `doc`, `cnt` | Every word in `searchIndex`, to correct typos against. A view of the index: stores nothing. |
 
 Migrations use GRDB's `DatabaseMigrator`. The local database is a cache of
 the server plus the outbox, so a migration that is hard to write can drop the

@@ -8,6 +8,8 @@ struct SearchHit: Identifiable {
     let item: Item
     let snippet: String?
     let isCard: Bool
+    /// The words to highlight: the query, with its typos corrected if it had any.
+    let matchedQuery: String
     /// Set when another hit has the same title, to tell them apart.
     var domain: String?
 
@@ -81,7 +83,9 @@ extension AppModel {
             let isCard = result.cardId != nil
             let bare = snippet.trimmingCharacters(in: CharacterSet(charactersIn: "…. "))
             let useSnippet = !bare.isEmpty && (isCard || !item.title.localizedCaseInsensitiveContains(bare))
-            return SearchHit(id: result.id, item: item, snippet: useSnippet ? snippet : nil, isCard: isCard)
+            return SearchHit(
+                id: result.id, item: item, snippet: useSnippet ? snippet : nil, isCard: isCard,
+                matchedQuery: result.matchedQuery)
         }
         let titleCounts = Dictionary(
             hits.map { ($0.item.displayTitle.lowercased(), 1) }, uniquingKeysWith: +)

@@ -20,7 +20,8 @@ enum PaletteResults {
     // MARK: Go to item
 
     /// Recently updated items when nothing is typed, else fuzzy matches on
-    /// the title (highlighted) and the domain, best first.
+    /// the title (highlighted) and the domain, best first. Only when there
+    /// are none is the query taken for a mistyped one.
     static func itemSections(_ items: [Item], query: String) -> [PaletteSection] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty {
@@ -41,9 +42,19 @@ enum PaletteResults {
             case (nil, nil): return nil
             }
         }
+        if scored.isEmpty { return [PaletteSection(id: "items", rows: correctedRows(items, query: trimmed))] }
         let best = scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.offset < $1.offset }
             .prefix(itemLimit)
         return [PaletteSection(id: "items", rows: best.map { itemRow($0.item, matches: $0.ranges) })]
+    }
+
+    /// Items with every word of the query, give or take a typo, in their own order.
+    private static func correctedRows(_ items: [Item], query: String) -> [PaletteRow] {
+        let found = TypoCorrection.filter(items, query: query) { "\($0.displayTitle) \($0.domain ?? "")" }
+        guard let found else { return [] }
+        return found.elements.prefix(itemLimit).map {
+            itemRow($0, matches: Fuzzy.wordRanges(found.matchedQuery, in: $0.displayTitle))
+        }
     }
 
     private static func itemRow(_ item: Item, matches: [Range<Int>]) -> PaletteRow {
@@ -89,7 +100,7 @@ enum PaletteResults {
     /// Full-text matches grouped under their item, like a search in files:
     /// the item's title is the heading and each match is a row with the
     /// matching words highlighted. Items keep the order of their best match.
-    static func searchSections(_ results: [SearchResult], query: String) -> [PaletteSection] {
+    static func searchSections(_ results: [SearchResult]) -> [PaletteSection] {
         var order: [String] = []
         var titles: [String: String] = [:]
         var rows: [String: [PaletteRow]] = [:]
@@ -108,7 +119,7 @@ enum PaletteResults {
             }
             rows[itemId, default: []].append(
                 PaletteRow(
-                    id: result.id, title: text, matches: Fuzzy.wordRanges(query, in: text),
+                    id: result.id, title: text, matches: Fuzzy.wordRanges(result.matchedQuery, in: text),
                     icon: result.cardId == nil ? .fileText : .cards, detail: result.cardId == nil ? "Notes" : "Card"))
         }
         return order.map { PaletteSection(id: $0, title: titles[$0], rows: rows[$0] ?? []) }

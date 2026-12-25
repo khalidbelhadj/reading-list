@@ -757,3 +757,19 @@ one attachment stands in for the source, with the same length, and the caret pas
   and Forward already lead between linked items.
 - **Cards in review show these links as blue words**, not pills. They open the item.
 - **Watch:** VoiceOver reads a pill's source, address and all, as it does a formula's.
+
+## Search forgives typos (December 2026)
+
+A search that finds nothing is tried again with each word swapped for the nearest ones there
+are (`TypoCorrection`): one mistake in 4 to 7 letters, two in longer words, none in shorter
+ones or numbers. Full-text search takes its words from the index (`searchTerm`), Go to item
+from titles and domains, Flashcards from the cards.
+
+- **Only when nothing matches**, so a search that works keeps its results, order and speed.
+  **Cost:** a typo that is also in a note finds that note and nothing else.
+- **Compared with the start of words too**, as a search runs on every keystroke and the last
+  word is usually half typed. A whole word as near wins, or "cats" would find "category".
+- **Results carry the words that found them** (`matchedQuery`). Highlighting or scrolling to
+  what was typed would find nothing.
+- **Not SQLite's trigram index.** One wrong letter in a short word breaks most of its
+  trigrams, and the index would be much bigger.
