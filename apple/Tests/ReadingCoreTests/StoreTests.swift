@@ -124,6 +124,8 @@ struct StoreTests {
         let store = try store(items)
         let start = Date()
         #expect(try store.search("databsae").count == 50)
-        #expect(Date().timeIntervalSince(start) < 0.5)
+        // Generous: tests are not optimised, which makes this some fifteen times slower than
+        // in the app, and GitHub's machines are slower again.
+        #expect(Date().timeIntervalSince(start) < 3)
     }
 }
