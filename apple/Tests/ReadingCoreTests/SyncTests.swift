@@ -17,8 +17,10 @@ struct SyncTests {
     init() throws {
         let store = try LocalStore.inMemory()
         library = Library(store: store, now: clock.now)
+        // The first retry never comes during a test, however slow the machine.
         engine = SyncEngine(
-            store: store, transport: server.transport, reporter: recorder.reporter, now: clock.now)
+            store: store, transport: server.transport, reporter: recorder.reporter, firstBackoff: .seconds(100),
+            now: clock.now)
     }
 
     private func sync() async { await engine.syncNow() }
@@ -55,7 +57,7 @@ struct SyncTests {
         #expect(outboxKinds == [.createItem])
         #expect(try library.store.outbox().first?.attempts == 1)
         #expect(recorder.states.last == .error("boom"))
-        #expect(await engine.backoff == .seconds(4))
+        #expect(await engine.backoff == .seconds(200))
         await sync()
         #expect(outboxKinds.isEmpty)
         #expect(server.items[id] != nil)
