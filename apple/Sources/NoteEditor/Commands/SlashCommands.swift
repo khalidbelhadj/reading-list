@@ -79,7 +79,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .inlineCode: ["monospace"]
         case .strikethrough: ["del", "cross"]
         case .link: ["url", "href"]
-        case .itemLink: ["mention", "page", "reference", "backlink"]
+        case .itemLink: ["mention", "page", "reference"]
         case .equation: ["math", "latex", "tex", "display"]
         case .formula: ["math", "latex", "tex", "inline"]
         }

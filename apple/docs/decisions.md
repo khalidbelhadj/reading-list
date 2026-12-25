@@ -753,5 +753,7 @@ one attachment stands in for the source, with the same length, and the caret pas
   build can still write to the same database.
 - **The iPhone's toolbar keeps seven tools:** bullet list and task list share one button, which
   made the room for the link.
+- **Nothing lists the items that link here.** "Linked from", under the notes, was removed: Back
+  and Forward already lead between linked items.
 - **Cards in review show these links as blue words**, not pills. They open the item.
 - **Watch:** VoiceOver reads a pill's source, address and all, as it does a formula's.

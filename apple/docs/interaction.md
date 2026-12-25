@@ -347,7 +347,6 @@ title. Web links stay blue words.
 - **A deleted item** leaves its pill grey with a broken link. Opening it says it is not in the list.
 - **The way back:** ⌘[ on the Mac. On the iPhone a back button shows beside the panel's
   after following a link, until something is opened another way.
-- "Linked from", under the notes, lists the items that link here.
 
 ### Stickies in the notes (both)
 

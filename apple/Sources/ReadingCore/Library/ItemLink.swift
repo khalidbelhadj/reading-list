@@ -55,25 +55,3 @@ public enum ItemLink {
         return id?.isEmpty == false ? id : nil
     }
 }
-
-extension Library {
-    /// Items and lists whose notes link to this one, newest first.
-    public func backlinks(to itemID: String) -> [Item] {
-        let needle = "://item/\(itemID)"
-        return itemsAndLists.filter { item in
-            guard item.id != itemID, let notes = item.notes else { return false }
-            return Self.containsLink(notes, needle)
-        }
-    }
-
-    /// The id must end at the link's end: `item/abc` is not a link to `abcd`.
-    private static func containsLink(_ notes: String, _ needle: String) -> Bool {
-        var searchRange = notes.startIndex..<notes.endIndex
-        while let found = notes.range(of: needle, range: searchRange) {
-            let next = notes[found.upperBound...].first
-            if next.map({ !($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }) ?? true { return true }
-            searchRange = found.upperBound..<notes.endIndex
-        }
-        return false
-    }
-}

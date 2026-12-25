@@ -126,22 +126,6 @@ struct ItemLinkTests {
         #expect(try count("item") == 0)
         #expect(try count("who") == 1)
     }
-
-    @MainActor @Test func backlinksFindItemsLinkingHere() throws {
-        let store = try LocalStore.inMemory()
-        try store.writer.write { db in
-            try Item(id: "target", title: "T", createdAt: .now, updatedAt: .now).insert(db)
-            try Item(id: "a", notes: "See [T](readinglist://item/target).", createdAt: .now, updatedAt: .now).insert(db)
-            try Item(id: "b", notes: "[Other](readinglist://item/target-2)", createdAt: .now, updatedAt: .now).insert(
-                db)
-            try Item(id: "c", notes: "[Self](readinglist://item/target) end", createdAt: .now, updatedAt: .now).insert(
-                db)
-        }
-        let library = Library(store: store)
-        #expect(Set(library.backlinks(to: "target").map(\.id)) == ["a", "c"])
-        #expect(library.backlinks(to: "target-2").map(\.id) == ["b"])
-        #expect(library.backlinks(to: "none").isEmpty)
-    }
 }
 
 struct AppConfigTests {

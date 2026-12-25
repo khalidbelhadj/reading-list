@@ -63,6 +63,8 @@ struct ItemView: View {
     }
 
     private func content(_ item: Item) -> some View {
+        // The stack keeps to the safe area while the notes in it run past, so what is laid over it
+        // starts below the title bar.
         VStack(alignment: .leading, spacing: 0) {
             NoteEditorView(
                 text: $notes, placeholder: "Write notes", onUploadImage: nil,
@@ -81,8 +83,6 @@ struct ItemView: View {
                 // The notes run to the screen's bottom edge; the editor keeps the last line clear.
                 .ignoresSafeArea(.container, edges: .bottom)
             #endif
-            BacklinksFooter(model: model, itemId: item.id)
-                .readingColumn()
         }
         #if os(iOS)
             .frame(maxWidth: 760)
@@ -305,9 +305,9 @@ struct ItemView: View {
     }
 }
 
-/// The column the title, the notes and the backlinks share, so their left
-/// edges line up: the editor centres its text at a comfortable measure and
-/// the header and footer follow the same arithmetic.
+/// The column the title and the notes share, so their left edges line up:
+/// the editor centres its text at a comfortable measure and the header
+/// follows the same arithmetic.
 private struct ReadingColumn: ViewModifier {
     /// Room beside the column, which the editor keeps as its own inset.
     static let gutter: CGFloat = Theme.isPhone ? Theme.pageMargin : 32
