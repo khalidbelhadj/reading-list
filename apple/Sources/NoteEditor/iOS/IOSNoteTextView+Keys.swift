@@ -1,7 +1,7 @@
 #if os(iOS)
     import UIKit
 
-    /// Shortcuts from a hardware keyboard, and the slash menu's arrows and
+    /// Shortcuts from a hardware keyboard, and the caret menu's arrows and
     /// Escape while it is open.
     extension NoteTextView {
         override var keyCommands: [UIKeyCommand]? {
@@ -14,11 +14,11 @@
                 UIKeyCommand(action: #selector(cardCommand), input: "k", modifierFlags: [.command, .shift]),
                 UIKeyCommand(action: #selector(outdentCommand), input: "\t", modifierFlags: .shift),
             ]
-            if engine.slashMenu != nil {
+            if engine.caretMenu != nil {
                 commands += [
-                    UIKeyCommand(action: #selector(slashUp), input: UIKeyCommand.inputUpArrow, modifierFlags: []),
-                    UIKeyCommand(action: #selector(slashDown), input: UIKeyCommand.inputDownArrow, modifierFlags: []),
-                    UIKeyCommand(action: #selector(slashDismiss), input: UIKeyCommand.inputEscape, modifierFlags: []),
+                    UIKeyCommand(action: #selector(menuUp), input: UIKeyCommand.inputUpArrow, modifierFlags: []),
+                    UIKeyCommand(action: #selector(menuDown), input: UIKeyCommand.inputDownArrow, modifierFlags: []),
+                    UIKeyCommand(action: #selector(menuDismiss), input: UIKeyCommand.inputEscape, modifierFlags: []),
                 ]
             }
             if engine.math.open != nil {
@@ -38,8 +38,8 @@
         @objc func linkCommand() { engine.insertLink() }
         @objc func cardCommand() { engine.makeFlashcard() }
         @objc func outdentCommand() { _ = engine.handleTab(backward: true) }
-        @objc func slashUp() { _ = engine.handleSlashKey(.up) }
-        @objc func slashDown() { _ = engine.handleSlashKey(.down) }
-        @objc func slashDismiss() { _ = engine.handleSlashKey(.dismiss) }
+        @objc func menuUp() { _ = engine.handleMenuKey(.up) }
+        @objc func menuDown() { _ = engine.handleMenuKey(.down) }
+        @objc func menuDismiss() { _ = engine.handleMenuKey(.dismiss) }
     }
 #endif

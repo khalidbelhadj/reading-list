@@ -1,15 +1,9 @@
 import DesignKit
 import Foundation
 
-/// The keys the slash menu takes while it is open.
-enum SlashKey {
-    case up, down, pick, dismiss
-}
-
 /// The `/` menu: typing a slash at the start of a line or after a space
 /// opens it, the letters after the slash filter it, and picking runs the
-/// command in place of the `/query`. The text view only draws it and
-/// forwards its keys.
+/// command in place of the `/query`.
 extension EditorEngine {
     /// A `/` the user just typed (not one a command wrote) opens the menu.
     func noteTypedSlash(_ edit: (range: NSRange, replacementLength: Int)) {
@@ -34,7 +28,7 @@ extension EditorEngine {
             return
         }
         let line = context.document.lines[context.document.lineIndex(at: anchor)]
-        let items = SlashCommands.matches(found.query, inCard: line.inCard)
+        let items = SlashCommands.matches(found.query, inCard: line.inCard, linksItems: itemLinks != nil)
         guard !items.isEmpty else {
             setSlashMenu(nil)
             return
@@ -51,34 +45,19 @@ extension EditorEngine {
     private func setSlashMenu(_ menu: SlashMenu?) {
         guard menu != slashMenu else { return }
         slashMenu = menu
-        onSlashMenuChange(menu)
-    }
-
-    /// True when the menu took the key.
-    func handleSlashKey(_ key: SlashKey) -> Bool {
-        guard let menu = slashMenu else { return false }
-        switch key {
-        case .up, .down:
-            let count = menu.items.count
-            selectSlashItem((menu.selected + (key == .down ? 1 : -1) + count) % count)
-        case .pick: pickSlashItem(menu.selected)
-        case .dismiss: closeSlashMenu()
-        }
-        return true
-    }
-
-    /// The row under the pointer.
-    func selectSlashItem(_ index: Int) {
-        guard var menu = slashMenu, menu.items.indices.contains(index) else { return }
-        menu.selected = index
-        setSlashMenu(menu)
+        updateCaretMenu()
     }
 
     func pickSlashItem(_ index: Int) {
         guard let menu = slashMenu, menu.items.indices.contains(index) else { return }
         let command = menu.items[index].command
         closeSlashMenu()
-        run { SlashCommands.apply(command, replacing: menu.range, in: $0) }
+        let edit = { SlashCommands.apply(command, replacing: menu.range, in: $0) }
+        if command == .itemLink {
+            openItemPicker(at: menu.range.location, words: nil, writing: edit)
+        } else {
+            run(edit)
+        }
         if command == .flashcard { Haptics.cardMade() }
     }
 

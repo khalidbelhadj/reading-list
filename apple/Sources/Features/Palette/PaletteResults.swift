@@ -48,7 +48,7 @@ enum PaletteResults {
 
     private static func itemRow(_ item: Item, matches: [Range<Int>]) -> PaletteRow {
         PaletteRow(
-            id: item.id, title: item.displayTitle, matches: matches, icon: .world,
+            id: item.id, title: item.displayTitle, matches: matches, icon: item.url.isEmpty ? .fileFilled : .world,
             faviconURLs: faviconURLs(stored: item.faviconUrl, url: item.url), dot: item.dot,
             detail: item.isList ? "List" : item.domain)
     }
@@ -116,8 +116,12 @@ enum PaletteResults {
 
     /// A snippet without the markdown markers around the words.
     private static func readable(_ snippet: String) -> String {
-        let plain = snippet.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        // The id of a link to an item, whole or cut off by either end of the snippet.
+        let plain = snippet.replacingOccurrences(
+            of: #"\]\([0-9a-f]{8}-[0-9a-f-]*\)?"#, with: "]", options: .regularExpression
+        )
+        .replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
         // A list marker (or task box) the snippet happens to start at, after an optional ellipsis.
         return plain.replacingOccurrences(
             of: #"^(…\s*)?([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?"#, with: "$1", options: .regularExpression)

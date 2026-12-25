@@ -37,6 +37,7 @@ enum EditorColors {
     static var codeSurface: PlatformColor { PlatformColor(Theme.muted) }
     static var stickySurface: PlatformColor { PlatformColor(Theme.secondary) }
     static var inlineCode: PlatformColor { PlatformColor(Theme.muted) }
+    static var pill: PlatformColor { PlatformColor(Theme.fg(0.08)) }
     static var selection: PlatformColor { PlatformColor(Theme.selection) }
     static func syntax(_ kind: CodeTokenKind) -> PlatformColor { PlatformColor(Theme.syntax(kind)) }
 

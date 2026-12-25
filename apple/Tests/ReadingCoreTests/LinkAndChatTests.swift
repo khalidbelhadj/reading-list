@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 
 @testable import ReadingCore
@@ -74,6 +75,56 @@ struct ItemLinkTests {
         #expect(id("readinglist://item/") == nil)
         #expect(id("https://example.com/?other=1") == nil)
         #expect(id("other://item/abc") == nil)
+    }
+
+    @Test func onlyTheAppsOwnSchemesAreLinksInNotes() throws {
+        func id(_ text: String) -> String? { URL(string: text).flatMap(ItemLink.appItemID(from:)) }
+        #expect(id("readinglist://item/abc") == "abc")
+        #expect(id("https://shop.example/?item=3") == nil)
+    }
+
+    @Test func aTitleBecomesOneWholeLink() {
+        #expect(ItemLink.markdown(title: "Plain", id: "a") == "[Plain](readinglist://item/a)")
+        #expect(ItemLink.markdown(title: "a [b]\nc_d", id: "a") == #"[a \[b\] c\_d](readinglist://item/a)"#)
+    }
+
+    @Test func searchDoesNotFindALinksAddress() throws {
+        let store = try LocalStore.inMemory()
+        try store.writer.write { db in
+            try Item(id: "a", notes: "See [Bayes](readinglist://item/b).", createdAt: .now, updatedAt: .now).insert(db)
+            try Item(id: "b", title: "An item of news", createdAt: .now, updatedAt: .now).insert(db)
+        }
+        #expect(try store.search("item").map(\.itemId) == ["b"])
+        #expect(try store.search("readinglist").isEmpty)
+        #expect(try store.search("bayes").map(\.itemId) == ["a"])
+    }
+
+    @Test func upgradingLeavesTheAddressesOfOldLinksOutOfSearch() throws {
+        let database = try DatabaseQueue()
+        try Schema.migrator().migrate(database, upTo: "v2-lists")
+        try database.write { db in
+            try db.execute(
+                sql: """
+                    INSERT INTO item(id, title, notes, createdAt, updatedAt)
+                    VALUES ('a', 'One', 'See [Bayes](readinglist://item/b)', '2026-01-01', '2026-01-01');
+                    INSERT INTO card(id, itemId, front, back, due, createdAt, updatedAt)
+                    VALUES ('c', 'a', 'Who?', '[Thomas](readinglist://item/b)', '2026-01-01', '2026-01-01', '2026-01-01');
+                    """)
+        }
+        func count(_ word: String) throws -> Int? {
+            try database.read {
+                try Int.fetchOne(
+                    $0, sql: "SELECT count(*) FROM searchIndex WHERE searchIndex MATCH ?", arguments: [word])
+            }
+        }
+        #expect(try count("item") == 2)
+        try Schema.migrator().migrate(database)
+        #expect(try count("item") == 0)
+        #expect(try count("bayes") == 1)
+        #expect(try count("thomas") == 1)
+        try database.write { try $0.execute(sql: "UPDATE card SET front = '[Who](readinglist://item/b)?'") }
+        #expect(try count("item") == 0)
+        #expect(try count("who") == 1)
     }
 
     @MainActor @Test func backlinksFindItemsLinkingHere() throws {

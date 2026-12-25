@@ -11,7 +11,7 @@ import SwiftUI
 /// sticky or code block, a card's labels and divider, a checkbox, a bullet, a quote bar
 /// or a horizontal rule. The text of those lines is hidden or faded by the
 /// styler; this is what the reader sees instead.
-private struct SendableContext: @unchecked Sendable {
+struct SendableContext: @unchecked Sendable {
     let context: CGContext
 }
 
@@ -53,7 +53,10 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
     }
 
     override func draw(at point: CGPoint, in context: CGContext) {
-        defer { drawFormulas(at: point, in: context) }
+        defer {
+            drawFormulas(at: point, in: context)
+            drawPills(at: point, in: context)
+        }
         guard let decoration else {
             super.draw(at: point, in: context)
             return
@@ -91,21 +94,29 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
     /// The typeset formulas in the paragraph: where each one's source starts in the
     /// paragraph, and its box in the fragment's coordinates.
     var formulas: [(offset: Int, frame: CGRect, formula: MathFormula)] {
-        guard let text = (textElement as? NSTextParagraph)?.attributedString,
-            let content = textLayoutManager?.textContentManager
-        else { return [] }
-        var found: [(offset: Int, frame: CGRect, formula: MathFormula)] = []
-        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { value, range, _ in
-            guard let attachment = value as? MathAttachment,
-                let location = content.location(rangeInElement.location, offsetBy: range.location)
-            else { return }
-            var frame = frameForTextAttachment(at: location)
+        attachments(MathAttachment.self).map { offset, frame, attachment in
+            var frame = frame
             if attachment.formula.isEquation, let metrics = attachment.formula.metrics {
                 frame = frame.insetBy(dx: 0, dy: MathAttachment.equationPadding)
                 let width = min(frame.width, metrics.width)
                 frame = CGRect(x: frame.midX - width / 2, y: frame.minY, width: width, height: frame.height)
             }
-            found.append((range.location, frame, attachment.formula))
+            return (offset, frame, attachment.formula)
+        }
+    }
+
+    /// The attachments of one kind in the paragraph: where each one's source starts in it, and
+    /// its box in the fragment's coordinates.
+    func attachments<Kind: BlankAttachment>(_ kind: Kind.Type) -> [(offset: Int, frame: CGRect, attachment: Kind)] {
+        guard let text = (textElement as? NSTextParagraph)?.attributedString,
+            let content = textLayoutManager?.textContentManager
+        else { return [] }
+        var found: [(offset: Int, frame: CGRect, attachment: Kind)] = []
+        text.enumerateAttribute(.attachment, in: NSRange(location: 0, length: text.length)) { value, range, _ in
+            guard let attachment = value as? Kind,
+                let location = content.location(rangeInElement.location, offsetBy: range.location)
+            else { return }
+            found.append((range.location, frameForTextAttachment(at: location), attachment))
         }
         return found
     }
@@ -199,12 +210,12 @@ final class BlockLayoutFragment: NSTextLayoutFragment {
 }
 
 /// Supplies `BlockLayoutFragment`s to the layout manager, and to the content
-/// storage the paragraphs whose formulas show typeset.
+/// storage the paragraphs with formulas or links to items in them.
 final class EditorLayoutDelegate: NSObject, NSTextLayoutManagerDelegate, NSTextContentStorageDelegate {
     func textContentStorage(
         _ textContentStorage: NSTextContentStorage, textParagraphWith range: NSRange
     ) -> NSTextParagraph? {
-        textContentStorage.textStorage.flatMap { MathSubstitution.paragraph(range, of: $0) }
+        textContentStorage.textStorage.flatMap { AtomSubstitution.paragraph(range, of: $0) }
     }
 
     /// iPhone: the text view's selection, for card and code rows to paint.

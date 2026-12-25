@@ -76,6 +76,8 @@ struct MathScannerTests {
         let storage = NSTextStorage()
         var engine: EditorEngine!
         var hasFocus = true
+        let isComposing = false
+        func endComposing() {}
         private var current = NSRange(location: 0, length: 0)
         var selection: NSRange {
             get { current }
@@ -306,7 +308,7 @@ struct MathScannerTests {
         @Test func theLaidOutParagraphKeepsItsLength() throws {
             let host = FakeHost("|a $x^2$, b")
             let range = NSRange(location: 0, length: host.storage.length)
-            let paragraph = try #require(MathSubstitution.paragraph(range, of: host.storage))
+            let paragraph = try #require(AtomSubstitution.paragraph(range, of: host.storage))
             #expect(paragraph.attributedString.length == range.length)
             #expect(paragraph.attributedString.string.hasSuffix(", b"))
         }

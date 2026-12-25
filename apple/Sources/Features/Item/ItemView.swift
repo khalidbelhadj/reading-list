@@ -69,7 +69,8 @@ struct ItemView: View {
                 reveal: model.reveal, contentInset: ReadingColumn.gutter,
                 focusToken: notesFocusToken,
                 header: AnyView(scrollingHeader(item)),
-                onScroll: { scrolled(to: $0) }, cardAnchor: cardAnchor, onEscape: { model.leaveNotes() }
+                onScroll: { scrolled(to: $0) }, cardAnchor: cardAnchor, onEscape: { model.leaveNotes() },
+                itemLinks: model.noteLinks(from: itemId)
             )
             #if os(macOS)
                 // Under the title bar, so the notes blur away beneath its glass as they scroll.
@@ -176,6 +177,7 @@ struct ItemView: View {
             if isTitleInBar, Theme.isPhone {
                 compactTitle(item)
                     .padding(.horizontal, 16 + Theme.roundButtonSize + 12)
+                    .padding(.horizontal, model.showsLinkBack ? Theme.roundButtonSize + 8 : 0)
                     .frame(height: Theme.roundButtonSize)
                     .padding(.top, 4)
                     .transition(.opacity.combined(with: .offset(y: 10)))

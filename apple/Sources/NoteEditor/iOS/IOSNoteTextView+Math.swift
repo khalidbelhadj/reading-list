@@ -4,12 +4,16 @@
     /// What the iPhone's text view does for math besides hosting it.
     extension NoteTextView {
         /// LaTeX is not prose: no correction or capitals while a formula is open, and the
-        /// toolbar has the keys an iPhone keyboard hides.
-        func setWritesMath(_ isOn: Bool) {
-            autocorrectionType = isOn ? .no : .default
-            autocapitalizationType = isOn ? .none : .sentences
-            spellCheckingType = isOn ? .no : .yes
-            toolbar.showsMathKeys = isOn
+        /// toolbar has the keys an iPhone keyboard hides. Nor is the search for an item to link
+        /// to: a correction on Return would change it just before the pick.
+        func updateTypingAids() {
+            let isPlain = engine.isWritingMath || engine.itemOpening != nil
+            guard isPlain != (autocorrectionType == .no) || toolbar.showsMathKeys != engine.isWritingMath
+            else { return }
+            autocorrectionType = isPlain ? .no : .default
+            autocapitalizationType = isPlain ? .none : .sentences
+            spellCheckingType = isPlain ? .no : .yes
+            toolbar.showsMathKeys = engine.isWritingMath
             if isFirstResponder { reloadInputViews() }
         }
 

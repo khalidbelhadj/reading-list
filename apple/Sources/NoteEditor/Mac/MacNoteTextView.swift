@@ -7,11 +7,13 @@
     final class NoteTextView: NSTextView, EditorHost {
         let layoutDelegate = EditorLayoutDelegate()
         private(set) var engine: EditorEngine!
-        private lazy var slashMenu = SlashMenuPresenter(textView: self)
+        private lazy var caretMenu = CaretMenuPresenter(textView: self)
         private lazy var mathPreview = MathPreviewPresenter(textView: self)
         var placeholder = ""
         /// Escape, once nothing in the notes has a use for it: the app moves the keyboard elsewhere.
         var onEscape: (() -> Void)?
+        /// The link to an item the mouse went down on, until it comes up or moves away.
+        var pressedLink: PressedLink?
         /// The least room beside the text column; the column is centred above this.
         var minimumSideInset: CGFloat = 24
 
@@ -70,7 +72,7 @@
 
         private func configure(layoutManager: NSTextLayoutManager) {
             engine = EditorEngine(host: self)
-            engine.onSlashMenuChange = { [weak self] menu in self?.slashMenu.show(menu) }
+            engine.onCaretMenuChange = { [weak self] menu in self?.caretMenu.show(menu) }
             engine.onMathPreviewChange = { [weak self] preview in
                 self?.mathPreview.show(preview)
                 // Marks from before it looked like math.
@@ -119,6 +121,13 @@
         }
 
         var hasFocus: Bool { window?.firstResponder === self }
+        var isComposing: Bool { hasMarkedText() }
+
+        func endComposing() {
+            guard hasMarkedText() else { return }
+            unmarkText()
+            inputContext?.discardMarkedText()
+        }
 
         func invalidateLayout(_ range: NSRange) {
             guard let manager = textLayoutManager, let content = manager.textContentManager,
@@ -165,7 +174,7 @@
             if textContainerInset.width != side {
                 textContainerInset = NSSize(width: side, height: textContainerInset.height)
             }
-            if engine?.slashMenu != nil { slashMenu.show(engine.slashMenu) }
+            if engine?.caretMenu != nil { caretMenu.show(engine.caretMenu) }
             if engine?.mathPreview != nil { mathPreview.show(engine.mathPreview) }
         }
 
@@ -266,7 +275,7 @@
         }
 
         override func doCommand(by selector: Selector) {
-            if let key = slashKey(for: selector), engine.handleSlashKey(key) { return }
+            if let key = menuKey(for: selector), engine.handleMenuKey(key) { return }
             let handled: Bool
             switch selector {
             case #selector(insertNewline(_:)): handled = engine.handleReturn()
@@ -291,7 +300,7 @@
         }
 
         /// Return and Tab pick, the arrows (and ⌃N, ⌃P) move, Escape closes.
-        private func slashKey(for selector: Selector) -> SlashKey? {
+        private func menuKey(for selector: Selector) -> MenuKey? {
             switch selector {
             case #selector(insertNewline(_:)), #selector(insertTab(_:)): .pick
             case #selector(moveUp(_:)): .up
@@ -340,7 +349,7 @@
 
         // MARK: Mouse
 
-        private func hit(for event: NSEvent) -> TextHit? {
+        func hit(for event: NSEvent) -> TextHit? {
             guard let manager = textLayoutManager else { return nil }
             let point = convert(event.locationInWindow, from: nil)
             let origin = textContainerOrigin
@@ -350,7 +359,7 @@
         override func mouseDown(with event: NSEvent) {
             if let hit = hit(for: event) {
                 if hit.isOnCheckbox, engine.toggleTask(atOffset: hit.offset) { return }
-                if openFormula(at: hit, with: event) { return }
+                if openFormula(at: hit, with: event) || pressLink(at: hit, with: event) { return }
                 if event.modifierFlags.contains(.command), let url = hit.linkURL(in: storage) {
                     NSWorkspace.shared.open(url)
                     return

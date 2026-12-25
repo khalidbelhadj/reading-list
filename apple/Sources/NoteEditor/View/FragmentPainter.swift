@@ -199,6 +199,10 @@ struct FragmentPainter {
     }
 
     private func draw(_ string: NSAttributedString, in rect: CGRect) {
+        Self.draw(string, in: rect, context: context)
+    }
+
+    static func draw(_ string: NSAttributedString, in rect: CGRect, context: CGContext) {
         #if os(macOS)
             let previous = NSGraphicsContext.current
             NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
