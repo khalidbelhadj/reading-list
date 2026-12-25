@@ -35,8 +35,8 @@ extension AppModel {
             isShowingSettings = true
         case "reveal":
             // What picking the first result of a notes search does.
-            if let query = route.argument, let itemId = library?.search(query).first?.itemId {
-                openItem(itemId, revealing: query)
+            if let query = route.argument, let result = library?.search(query).first, let itemId = result.itemId {
+                openItem(itemId, revealing: result.matchedQuery)
             }
         case "palette": palette = PaletteRequest(route: route.argument)
         case "list": if let id = routeList?.id { openItem(id) }

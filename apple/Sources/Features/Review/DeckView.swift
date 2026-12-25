@@ -39,9 +39,7 @@ struct DeckView: View {
         let words = CardSearch.words(place.searchQuery)
         let shown =
             !words.isEmpty
-            ? library.cards.filter {
-                CardSearch.matches($0, words: words, itemTitle: items[$0.itemId ?? ""]?.displayTitle)
-            }
+            ? CardSearch.results(library.cards, words: words) { items[$0.itemId ?? ""]?.displayTitle }
             : filter == .all ? library.cards : library.cards.filter { dueIds.contains($0.id) }
         return Dictionary(grouping: shown) { $0.itemId ?? "" }
             .map { id, cards in

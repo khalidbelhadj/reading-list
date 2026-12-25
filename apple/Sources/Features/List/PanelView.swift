@@ -193,7 +193,7 @@
                     // Every result shows a second line (the match, else the domain), so rows share a height.
                     itemRow(
                         hit.item, snippet: hit.detail ?? hit.item.domain ?? hit.item.url,
-                        source: hit.detail == nil ? nil : hit.isCard ? "Card" : "Notes", highlight: model.searchQuery)
+                        source: hit.detail == nil ? nil : hit.isCard ? "Card" : "Notes", highlight: hit.matchedQuery)
                 }
             }
         }

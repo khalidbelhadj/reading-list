@@ -11,6 +11,11 @@ enum Schema {
             try createSearchIndex(db)
         }
         migrator.registerMigration("v2-lists") { db in try addLists(db) }
+        // Every word in the search index, to correct typos against. A view of
+        // the index: it stores nothing and needs no upkeep.
+        migrator.registerMigration("v3-search-terms") { db in
+            try db.execute(sql: "CREATE VIRTUAL TABLE searchTerm USING fts5vocab('searchIndex', 'row')")
+        }
         return migrator
     }
 
