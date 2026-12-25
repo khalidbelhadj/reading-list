@@ -285,7 +285,7 @@ you:
   while writing: marks appear after the first edit and go when the editor
   loses focus, so a note being read stays clean.
 - Keyboard: ⌘N new item, ⌘F search, ⌘[ and ⌘] back and forward, ⌘⇧K make a
-  card from the selection, ⌘⌥K link, ⌘⌫ delete item. In review: Space flips, 1 to 4
+  card from the selection, ⌘⌥K web link, ⌘⌫ delete item. In review: Space flips, 1 to 4
   rate, S skips, E edits, ⌘O shows the notes, Escape leaves.
 
 ### Lists from the keyboard
@@ -318,7 +318,7 @@ does).
 ### Slash menu in the notes
 
 Typing `/` at the start of a line or after a space opens a menu of what the
-notes can hold under the slash: headings, lists, quote, code block, equation,
+notes can hold under the slash: headings, a link to an item, lists, quote, code block, equation,
 divider, flashcard (with a fresh id, caret in the front), sticky, and the inline
 styles with their shortcuts. Letters after the slash filter it (titles,
 then other names such as `todo`, `hr`, `card`); ↑ ↓ (or ⌃P ⌃N) move,
@@ -326,6 +326,27 @@ Return or Tab picks, Escape or a space closes it and leaves the text as
 typed. Picking replaces the `/query` with the command as one undo step.
 Inside a card the block commands that would break it (card, sticky, code, divider)
 are left out; inside code the menu never opens.
+
+### Links to other items (both)
+
+A link to an item or a list shows as a pill with its icon (a list's dot, a note's page) and
+title. Web links stay blue words.
+
+- **To make one:** type `[[`, pick "Link to item" in the slash menu, or press the link button
+  over the iPhone's keyboard. A menu at the caret finds items by title, the recent ones
+  first while nothing is typed. ↑ ↓ move, Return or Tab picks. Nothing is offered in code.
+- **From words already written:** select them first. They become the search, and the pill
+  keeps them as its words.
+- **An item that isn't there yet:** the last row, "New note", makes it and links it, and the
+  caret stays where it was.
+- **Escape** closes the menu. Brackets the command wrote go; brackets typed by hand stay.
+- **To open one:** click or tap it. On the Mac ⌘-click opens a new window, and right-click
+  has "Open item". Return opens a selected one.
+- **The caret passes a pill as one character.** Backspace beside it selects it, a second press
+  deletes it. A pill never breaks over two lines; a long title is cut short.
+- **A deleted item** leaves its pill grey with a broken link. Opening it says it is not in the list.
+- **The way back:** ⌘[ on the Mac. On the iPhone a back button shows beside the panel's
+  after following a link, until something is opened another way.
 
 ### Stickies in the notes (both)
 

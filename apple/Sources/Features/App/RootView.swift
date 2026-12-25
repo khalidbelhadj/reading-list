@@ -26,6 +26,15 @@ public struct RootView<Shell: View>: View {
                 .tracksWindow(of: model)
             #endif
             .onOpenURL { model.open($0) }
+            // Links to items on flashcards, which would otherwise go to the system.
+            .environment(
+                \.openURL,
+                OpenURLAction { url in
+                    guard let id = ItemLink.appItemID(from: url) else { return .systemAction }
+                    model.followLink(to: id)
+                    return .handled
+                }
+            )
             .onChange(of: model.core.openedUserId) {
                 model.leaveLibrary()
                 if model.phase == .ready { model.enterReady() }

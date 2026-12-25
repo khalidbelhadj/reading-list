@@ -6,7 +6,7 @@ import ReadingCore
 /// prefix), run as if the `/query` that opened the menu had never been typed.
 enum SlashCommand: CaseIterable, Equatable {
     // The menu's order: the app's own blocks first, then the markdown blocks, then inline styles.
-    case flashcard, sticky
+    case flashcard, sticky, itemLink
     case heading1, heading2, heading3
     case bulletList, numberedList, taskList, quote
     case codeBlock, equation, divider
@@ -29,7 +29,8 @@ enum SlashCommand: CaseIterable, Equatable {
         case .italic: "Italic"
         case .inlineCode: "Inline code"
         case .strikethrough: "Strikethrough"
-        case .link: "Link"
+        case .link: "Web link"
+        case .itemLink: "Link to item"
         case .equation: "Equation"
         case .formula: "Formula"
         }
@@ -52,7 +53,8 @@ enum SlashCommand: CaseIterable, Equatable {
         case .italic: .italic
         case .inlineCode: .code
         case .strikethrough: .strikethrough
-        case .link: .link
+        case .link: .world
+        case .itemLink: .link
         case .equation: .sum
         case .formula: .mathFunction
         }
@@ -77,6 +79,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .inlineCode: ["monospace"]
         case .strikethrough: ["del", "cross"]
         case .link: ["url", "href"]
+        case .itemLink: ["mention", "page", "reference"]
         case .equation: ["math", "latex", "tex", "display"]
         case .formula: ["math", "latex", "tex", "inline"]
         }
@@ -89,6 +92,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .italic: "⌘I"
         case .inlineCode: "⌘E"
         case .link: "⌘⌥K"
+        case .itemLink: "[["
         case .flashcard: "⌘⇧K"
         case .formula: "⌘⇧E"
         default: nil
@@ -104,11 +108,11 @@ enum SlashCommand: CaseIterable, Equatable {
         }
     }
 
-    /// Bold, italic, code, strikethrough, link and formula work where the caret is;
+    /// Bold, italic, code, strikethrough, links and formula work where the caret is;
     /// the rest change the whole line.
     var isInline: Bool {
         switch self {
-        case .bold, .italic, .inlineCode, .strikethrough, .link, .formula: true
+        case .bold, .italic, .inlineCode, .strikethrough, .link, .itemLink, .formula: true
         default: false
         }
     }
@@ -132,6 +136,7 @@ enum SlashCommand: CaseIterable, Equatable {
         case .inlineCode: InlineCommands.toggle("`", in: context)
         case .strikethrough: InlineCommands.toggle("~~", in: context)
         case .link: InlineCommands.link(in: context)
+        case .itemLink: ItemLinkCommands.begin(in: context)?.edit
         case .equation: MathCommands.equation(in: context)
         case .formula: MathCommands.formula(in: context)
         }
@@ -188,9 +193,12 @@ enum SlashCommands {
     /// The commands for a query: titles that start with it first, then titles
     /// with a word that does, then other names that do, then (from two
     /// letters) titles that hold its letters in order.
-    static func matches(_ query: String, inCard: Bool) -> [SlashMatch] {
+    /// `linksItems`: whether the editor was given items to link to.
+    static func matches(_ query: String, inCard: Bool, linksItems: Bool = true) -> [SlashMatch] {
         let needle = query.lowercased()
-        let available = SlashCommand.allCases.filter { !inCard || $0.worksInCard }
+        let available = SlashCommand.allCases.filter {
+            (!inCard || $0.worksInCard) && (linksItems || $0 != .itemLink)
+        }
         guard !needle.isEmpty else { return available.map { SlashMatch(command: $0, matches: []) } }
         var ranked: [(tier: Int, score: Int, order: Int, match: SlashMatch)] = []
         for (order, command) in available.enumerated() {

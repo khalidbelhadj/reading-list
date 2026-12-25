@@ -66,12 +66,6 @@ public final class NoteCardAnchor {
         /// Room under the last line, so it can be scrolled clear of what floats over the notes.
         private static let floatingRoom: CGFloat = 72
 
-        /// How far above the window's bottom the notes end.
-        public var spaceBelowNotes: CGFloat {
-            guard let scroll = textView?.enclosingScrollView else { return 0 }
-            return max(0, scroll.convert(scroll.bounds, to: nil).minY)
-        }
-
         /// The page was laid out again: a held card goes back to its place.
         func documentDidLayout() {
             guard let held else { return }

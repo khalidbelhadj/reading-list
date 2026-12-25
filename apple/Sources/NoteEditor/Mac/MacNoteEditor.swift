@@ -13,6 +13,7 @@
         var onScroll: ((CGFloat) -> Void)?
         var cardAnchor: NoteCardAnchor?
         var onEscape: (() -> Void)?
+        var itemLinks: NoteItemLinks?
 
         func makeNSView(context: Context) -> NSScrollView {
             let textView = NoteTextView.make()
@@ -40,6 +41,7 @@
                 if newText != context.coordinator.text.wrappedValue { context.coordinator.text.wrappedValue = newText }
             }
             textView.engine.onUploadImage = onUploadImage
+            textView.engine.itemLinks = itemLinks
             textView.engine.load(text)
             if let script {
                 // The window does not exist yet; focus and run once it does.
@@ -63,7 +65,8 @@
             context.coordinator.text = $text
             textView.onEscape = onEscape
             textView.engine.onUploadImage = onUploadImage
-            if textView.string != text { textView.engine.load(text) }
+            textView.engine.itemLinks = itemLinks
+            if textView.engine.savedText != text { textView.engine.load(text) }
             if let reveal, reveal.id != context.coordinator.revealed {
                 context.coordinator.revealed = reveal.id
                 textView.reveal(reveal.query)

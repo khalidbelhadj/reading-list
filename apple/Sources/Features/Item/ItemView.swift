@@ -63,13 +63,16 @@ struct ItemView: View {
     }
 
     private func content(_ item: Item) -> some View {
+        // The stack keeps to the safe area while the notes in it run past, so what is laid over it
+        // starts below the title bar.
         VStack(alignment: .leading, spacing: 0) {
             NoteEditorView(
                 text: $notes, placeholder: "Write notes", onUploadImage: nil,
                 reveal: model.reveal, contentInset: ReadingColumn.gutter,
                 focusToken: notesFocusToken,
                 header: AnyView(scrollingHeader(item)),
-                onScroll: { scrolled(to: $0) }, cardAnchor: cardAnchor, onEscape: { model.leaveNotes() }
+                onScroll: { scrolled(to: $0) }, cardAnchor: cardAnchor, onEscape: { model.leaveNotes() },
+                itemLinks: model.noteLinks(from: itemId)
             )
             #if os(macOS)
                 // Under the title bar, so the notes blur away beneath its glass as they scroll.
@@ -80,8 +83,6 @@ struct ItemView: View {
                 // The notes run to the screen's bottom edge; the editor keeps the last line clear.
                 .ignoresSafeArea(.container, edges: .bottom)
             #endif
-            BacklinksFooter(model: model, itemId: item.id)
-                .readingColumn()
         }
         #if os(iOS)
             .frame(maxWidth: 760)
@@ -176,6 +177,7 @@ struct ItemView: View {
             if isTitleInBar, Theme.isPhone {
                 compactTitle(item)
                     .padding(.horizontal, 16 + Theme.roundButtonSize + 12)
+                    .padding(.horizontal, model.showsLinkBack ? Theme.roundButtonSize + 8 : 0)
                     .frame(height: Theme.roundButtonSize)
                     .padding(.top, 4)
                     .transition(.opacity.combined(with: .offset(y: 10)))
@@ -303,9 +305,9 @@ struct ItemView: View {
     }
 }
 
-/// The column the title, the notes and the backlinks share, so their left
-/// edges line up: the editor centres its text at a comfortable measure and
-/// the header and footer follow the same arithmetic.
+/// The column the title and the notes share, so their left edges line up:
+/// the editor centres its text at a comfortable measure and the header
+/// follows the same arithmetic.
 private struct ReadingColumn: ViewModifier {
     /// Room beside the column, which the editor keeps as its own inset.
     static let gutter: CGFloat = Theme.isPhone ? Theme.pageMargin : 32

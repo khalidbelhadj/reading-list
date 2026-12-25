@@ -23,7 +23,7 @@ extension EditorEngine {
         return true
     }
 
-    /// A typeset formula is selected first and deleted by the next press, so it is never lost
+    /// A typeset formula or a link to an item is selected first and deleted by the next press, so it is never lost
     /// (or broken into its source) by one key too many.
     func handleMathBackspace() -> Bool {
         guard let host, host.selection.length == 0 else { return false }
@@ -36,8 +36,8 @@ extension EditorEngine {
             if isEmpty { run { _ in .replacing(open.range, with: "") } }
             return true
         }
-        if let formula = closedInline(beside: caret, before: true) {
-            host.selection = formula.range
+        if let atom = closedAtom(beside: caret, before: true) {
+            host.selection = atom.range
             return true
         }
         let line = document.lines[document.lineIndex(at: caret)]
@@ -47,7 +47,7 @@ extension EditorEngine {
         return true
     }
 
-    /// Forward delete selects a typeset formula first too.
+    /// Forward delete selects it first too.
     func handleMathForwardDelete() -> Bool {
         guard let host, host.selection.length == 0 else { return false }
         let caret = host.selection.location
@@ -56,8 +56,8 @@ extension EditorEngine {
             return caret == NSMaxRange(writtenRange(of: open))
         }
         let line = document.lines[document.lineIndex(at: caret)]
-        if let formula = closedInline(beside: caret, before: false) {
-            host.selection = formula.range
+        if let atom = closedAtom(beside: caret, before: false) {
+            host.selection = atom.range
         } else if caret == NSMaxRange(line.range), let below = closedFormula(at: caret + 1), below.isEquation {
             host.selection = below.range
         } else {
@@ -66,7 +66,7 @@ extension EditorEngine {
         return true
     }
 
-    /// Deleting by word or to the line's edge stops at a typeset formula instead of cutting
+    /// Deleting by word or to the line's edge stops at a formula or a link to an item instead of cutting
     /// into it, and selects it when there is nothing in between.
     func handleMathDeletion(of range: NSRange) -> Bool {
         guard let host, !isRunningCommand, !isBusy, host.selection.length == 0, range.length > 0,
@@ -75,30 +75,30 @@ extension EditorEngine {
         let caret = host.selection.location
         let isBackward = range.location < caret
         let cut = isBackward ? range.location : NSMaxRange(range)
-        guard let formula = closedFormula(at: cut) else { return false }
-        let start = formula.range.location
-        let end = NSMaxRange(formula.range)
+        guard let atom = closedAtom(at: cut) else { return false }
+        let start = atom.range.location
+        let end = NSMaxRange(atom.range)
         let kept: NSRange
         if isBackward {
             guard cut > start, end <= caret else { return false }
-            let from = min(caret, formula.isEquation ? end + 1 : end)
+            let from = min(caret, atom.isEquation ? end + 1 : end)
             kept = NSRange(location: from, length: caret - from)
         } else {
             guard cut < end, caret <= start else { return false }
-            let to = max(caret, formula.isEquation ? start - 1 : start)
+            let to = max(caret, atom.isEquation ? start - 1 : start)
             kept = NSRange(location: caret, length: to - caret)
         }
         if kept.length == 0 {
-            host.selection = formula.range
+            host.selection = atom.range
         } else {
             run { _ in .replacing(kept, with: "") }
         }
         return true
     }
 
-    /// Text an input method is composing goes after selected math, as typing does.
+    /// Text an input method is composing goes after a selected atom, as typing does.
     func prepareForMarkedText() {
-        guard let host, let selected = selectedFormula else { return }
+        guard let host, let selected = selectedAtom else { return }
         let end = NSMaxRange(selected.range)
         guard selected.isEquation else {
             host.selection = NSRange(location: end, length: 0)
@@ -118,8 +118,8 @@ extension EditorEngine {
         }
     }
 
-    /// Typing the closing dollar steps over the one already there; typing on selected
-    /// math writes after it (under an equation) instead of replacing it.
+    /// Typing the closing dollar steps over the one already there; typing on a selected
+    /// formula or link to an item writes after it (under an equation) instead of replacing it.
     func handleMathTyping(_ text: String) -> Bool {
         guard let host, !isRunningCommand, !text.isEmpty else { return false }
         if let open = math.open {
@@ -129,8 +129,8 @@ extension EditorEngine {
             closeFormula()
             return true
         }
-        // The arrows select math in passing, so typing then must not wipe it.
-        guard let selected = selectedFormula else { return false }
+        // The arrows select these in passing, so typing then must not wipe them.
+        guard let selected = selectedAtom else { return false }
         let after = NSRange(location: NSMaxRange(selected.range), length: 0)
         run { _ in .replacing(after, with: selected.isEquation ? "\n" + text : text) }
         return true

@@ -60,7 +60,7 @@ own card rows; Realtime tells the other devices, which pull.
   long-press previews), `SidebarView` (Mac), shared `ItemListRow` and the
   list and search queries on `AppModel`.
 - `Item/`: `ItemView` (editable title, link chip, `NoteEditorView` saved to
-  the library 300 ms after typing stops and on disappear, backlinks),
+  the library 300 ms after typing stops and on disappear),
   `ItemMenu`/`ItemMenuContent`, the iPhone in-app browser sheet.
 - `Review/`: `ReviewModel` (one run: fixed queue, skip, single-step Undo),
   `ReviewStage` (the iPhone's: reveal, drag to rate, flying cards, keys), `ReviewScreen`,

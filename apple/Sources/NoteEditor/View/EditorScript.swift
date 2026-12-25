@@ -5,8 +5,11 @@ import Foundation
 struct EditorScript: Equatable {
     enum Command: Equatable {
         case makeFlashcard, bold, link, toggleTask
-        /// Picks the slash menu's current row.
-        case pickSlash
+        /// Picks the open menu's current row.
+        case pickRow
+        case linkToItem
+        /// Backspace, which selects a formula or a link before it deletes one.
+        case selectBefore
         case formula, equation
         /// Opens the typeset formula that starts at the selection.
         case openFormula
@@ -29,7 +32,9 @@ extension EditorEngine {
         case .bold: toggleInline("**")
         case .link: insertLink()
         case .toggleTask: toggleList(.task)
-        case .pickSlash: _ = handleSlashKey(.pick)
+        case .pickRow: _ = handleMenuKey(.pick)
+        case .linkToItem: linkToItem()
+        case .selectBefore: _ = handleBackspace()
         case .formula: toggleFormula()
         case .equation: insertEquation()
         case .openFormula: openFormula(startingAt: script.selection?.location ?? 0)

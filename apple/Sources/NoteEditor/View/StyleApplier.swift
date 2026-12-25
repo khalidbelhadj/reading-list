@@ -13,10 +13,11 @@ import Foundation
 enum StyleApplier {
     /// Restyles `lines` of `document`. `reveal` is the lines the caret or
     /// selection is on, whose markers show instead of hiding; `selection`
-    /// is the caret or selection itself, for markers shown only beside it.
+    /// is the caret or selection itself, for markers shown only beside it. `itemTarget` finds the
+    /// item behind a link.
     static func apply(
         _ lines: [Int], document: MarkdownDocument, text: NSString, reveal: ClosedRange<Int>?, selection: NSRange,
-        math: MathState, to storage: NSTextStorage
+        math: MathState, itemTarget: (String) -> ItemLinkTarget? = { _ in nil }, to storage: NSTextStorage
     ) {
         storage.beginEditing()
         let codeTokens = CodeTokenCache()
@@ -32,7 +33,7 @@ enum StyleApplier {
             let revealed = reveal?.contains(index) ?? false
             style(
                 index, document: document, text: text, revealed: revealed, selection: selection,
-                codeTokens: codeTokens, storage: storage)
+                codeTokens: codeTokens, itemTarget: itemTarget, storage: storage)
         }
         storage.endEditing()
     }
@@ -50,7 +51,7 @@ enum StyleApplier {
 
     private static func style(
         _ index: Int, document: MarkdownDocument, text: NSString, revealed: Bool, selection: NSRange,
-        codeTokens: CodeTokenCache, storage: NSTextStorage
+        codeTokens: CodeTokenCache, itemTarget: (String) -> ItemLinkTarget?, storage: NSTextStorage
     ) {
         let line = document.lines[index]
         guard line.fullRange.length > 0, NSMaxRange(line.fullRange) <= storage.length else { return }
@@ -59,7 +60,8 @@ enum StyleApplier {
             for: line, index: index, revealed: revealed, decoration: styling.decoration)
         storage.setAttributes(base, range: line.fullRange)
         applyRuns(
-            styling.runs, base: LineAppearance.spec(for: line), openInline: document.openInline, to: storage)
+            styling.runs, base: LineAppearance.spec(for: line), openInline: document.openInline,
+            itemTarget: itemTarget, to: storage)
         applyMarkers(styling.markers, revealed: revealed, selection: selection, to: storage)
         if let gutter = styling.numberGutter {
             align(gutter, width: Metrics.orderedHang, storage: storage)
@@ -92,7 +94,8 @@ enum StyleApplier {
     // MARK: Inline runs
 
     private static func applyRuns(
-        _ runs: [StyledRun], base: FontSpec, openInline: NSRange?, to storage: NSTextStorage
+        _ runs: [StyledRun], base: FontSpec, openInline: NSRange?, itemTarget: (String) -> ItemLinkTarget?,
+        to storage: NSTextStorage
     ) {
         guard !runs.isEmpty else { return }
         let cuts = Set(runs.flatMap { [$0.range.location, NSMaxRange($0.range)] }).sorted()
@@ -101,7 +104,19 @@ enum StyleApplier {
             let covering = runs.filter { NSIntersectionRange($0.range, range).length == range.length }.map(\.style)
             guard !covering.isEmpty else { continue }
             apply(covering, over: base, isOpen: range == openInline, to: range, storage: storage)
+            for case .itemLink(let id, let words) in covering {
+                let pill = ItemPill(id: id, words: words, target: itemTarget(id), text: spec(of: covering, over: base))
+                storage.addAttribute(.itemPill, value: pill, range: range)
+            }
         }
+    }
+
+    /// The font a link's pill takes after: bold and italic around it count.
+    private static func spec(of styles: [InlineStyle], over base: FontSpec) -> FontSpec {
+        var spec = base
+        if styles.contains(.bold) { spec.weight = max(spec.weight, 650) }
+        spec.italic = styles.contains(.italic)
+        return spec
     }
 
     private static func apply(
@@ -123,6 +138,9 @@ enum StyleApplier {
                 attributes[.linkURL] = url
             case .image:
                 attributes[.foregroundColor] = EditorColors.link
+            case .itemLink:
+                // Its pill is drawn in place of the text.
+                break
             case .math(let latex):
                 let formula = MathFormula(latex: latex, isEquation: false, textSize: base.size)
                 if !isOpen, formula.metrics != nil {

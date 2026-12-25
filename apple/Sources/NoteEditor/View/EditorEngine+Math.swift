@@ -81,32 +81,32 @@ extension EditorEngine {
 
     // MARK: The caret
 
-    /// Where a selection may really go: out of typeset formulas, in the direction it was
-    /// moving, and whole formulas for a range. Next to an equation the whole equation is
+    /// Where a selection may really go: out of typeset formulas and links to items, in the
+    /// direction it was moving, and whole ones for a range. Next to an equation the whole equation is
     /// selected, since there is no place for a caret on its line.
     func snapped(_ proposed: NSRange) -> NSRange {
         guard let host, !isBusy, document.length == host.storage.length else { return proposed }
         let previous = settledSelection
         if proposed.length > 0 { return snappedRange(proposed, from: previous) }
         if let past = snappedFromStickyFence(proposed) { return past }
-        guard let formula = closedFormula(at: proposed.location), formula.range != math.open?.range else {
+        guard let atom = closedAtom(at: proposed.location), atom.range != math.open?.range else {
             return proposed
         }
-        let start = formula.range.location
-        let end = NSMaxRange(formula.range)
-        if formula.isEquation {
+        let start = atom.range.location
+        let end = NSMaxRange(atom.range)
+        if atom.isEquation {
             guard host.hasFocus else { return proposed }
             // An arrow key collapses the selected equation to its edge: carry on past it.
-            if previous == formula.range {
+            if previous == atom.range {
                 if proposed.location == end, end < document.length { return snappedStep(to: end + 1) }
                 if proposed.location == start, start > 0 { return snappedStep(to: start - 1) }
             }
-            return formula.range
+            return atom.range
         }
         let isAfter =
             previous.location >= end
             ? false
-            : NSMaxRange(previous) <= start ? true : proposed.location - start > formula.range.length / 2
+            : NSMaxRange(previous) <= start ? true : proposed.location - start > atom.range.length / 2
         return NSRange(location: isAfter ? end : start, length: 0)
     }
 
@@ -120,12 +120,12 @@ extension EditorEngine {
         var start = proposed.location
         var end = NSMaxRange(proposed)
         func strictly(at location: Int) -> NSRange? {
-            guard let range = closedFormula(at: location)?.range, range != math.open?.range,
+            guard let range = closedAtom(at: location)?.range, range != math.open?.range,
                 range.location < location, location < NSMaxRange(range)
             else { return nil }
             return range
         }
-        // A range being made smaller lets go of the formula instead of taking it back.
+        // A range being made smaller lets go of the atom instead of taking it back.
         if let range = strictly(at: start) {
             let isShrinking = previous.location < start && NSMaxRange(previous) == end
             start = isShrinking ? NSMaxRange(range) : range.location
@@ -166,7 +166,7 @@ extension EditorEngine {
         guard let host, document.length == host.storage.length else { return }
         let previous = math.open
         setOpen(formula)
-        restyleMath([previous?.range, formula.range].compactMap(\.self))
+        restyleAtoms([previous?.range, formula.range].compactMap(\.self))
         let content = writtenRange(of: formula)
         host.selection = NSRange(location: NSMaxRange(content), length: 0)
         selectionDidChange()
@@ -177,7 +177,7 @@ extension EditorEngine {
     func closeFormula() {
         guard let host, let open = math.open, document.length == host.storage.length else { return }
         setOpen(nil)
-        restyleMath([open.range])
+        restyleAtoms([open.range])
         let end = NSMaxRange(open.range)
         if !open.isEquation {
             host.selection = NSRange(location: end, length: 0)

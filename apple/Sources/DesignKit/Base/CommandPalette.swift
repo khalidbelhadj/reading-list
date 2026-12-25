@@ -30,7 +30,7 @@ public enum PaletteMode: Sendable {
 /// One result. `matches` are character offsets into `title` (and
 /// `snippetMatches` into `snippet`) to highlight; a row shows a right-aligned
 /// shortcut, or secondary text, or neither.
-public struct PaletteRow: Identifiable, Sendable {
+public struct PaletteRow: Identifiable, Equatable, Sendable {
     public let id: String
     public var title: String
     public var matches: [Range<Int>]

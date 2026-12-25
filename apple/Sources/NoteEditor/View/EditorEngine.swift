@@ -39,8 +39,25 @@ final class EditorEngine {
     var slashAnchor: Int?
     /// Set only through `EditorEngine+Slash`, which tells the view.
     var slashMenu: SlashMenu?
-    /// The view shows, moves or hides the menu.
-    var onSlashMenuChange: (SlashMenu?) -> Void = { _ in }
+    /// The items the note can link to; nil where there are none (a sample).
+    var itemLinks: NoteItemLinks?
+    /// Where the picker for a link to an item is open; nil while it is shut.
+    var itemOpening: ItemPicker.Opening? {
+        didSet { if (oldValue == nil) != (itemOpening == nil) { onItemPickerOpen() } }
+    }
+    /// What a command's brackets open, applied once they are in.
+    var pendingItemOpening: ItemPicker.Opening?
+    /// The picker opened or closed, with or without rows: iPhone turns autocorrection off meanwhile.
+    var onItemPickerOpen: () -> Void = {}
+    var itemPicker: ItemPicker?
+    /// The items whose changes are being followed, and which following of them is the current one.
+    var watchedItems: Set<String> = []
+    var itemWatch = 0
+    /// The site icons asked for already, each once.
+    var askedIcons: Set<[URL]> = []
+    /// Set only through `updateCaretMenu`, which tells the view to show, move or hide it.
+    var caretMenu: CaretMenu?
+    var onCaretMenuChange: (CaretMenu?) -> Void = { _ in }
     var onTextChange: (String) -> Void = { _ in }
     var onUploadImage: ((Data, String) async throws -> String)?
     /// Mid-edit or mid-restyle, when the text and what is known about it disagree.
@@ -57,6 +74,7 @@ final class EditorEngine {
         guard let host else { return }
         let selection = host.selection
         closeSlashMenu()
+        forgetItemPicker()
         setOpen(nil)
         host.resetText(text)
         restyleEverything()
@@ -71,6 +89,8 @@ final class EditorEngine {
         guard let host else { return }
         let text = host.storage.string as NSString
         let oldBlocks = document.regions
+        moveItemOpening(with: pendingEdit, change: text.length - document.length)
+        if let opening = pendingItemOpening { itemOpening = opening }
         moveMath(with: pendingEdit)
         if let opens = pendingOpen { setOpen(opens) }
         pendingOpen = nil
@@ -85,10 +105,14 @@ final class EditorEngine {
         } else {
             dirty.append(NSRange(location: 0, length: text.length))
         }
-        if let edit = pendingEdit { noteTypedSlash(edit) }
+        if let edit = pendingEdit {
+            noteTypedSlash(edit)
+            noteTypedBrackets(edit)
+        }
         pendingEdit = nil
         restyle(dirty, reveal: reveal, text: text)
-        onTextChange(text as String)
+        onTextChange(savedText)
+        watchItems()
         // The selection moved during the edit and was skipped then.
         selectionDidChange()
     }
@@ -114,6 +138,7 @@ final class EditorEngine {
         paintedSelection = host.selection
         settledSelection = host.selection
         updateSlashMenu()
+        updateItemPicker()
         updateMathPreview()
         host.setTypingAttributes(
             StyleApplier.typingAttributes(
@@ -123,7 +148,10 @@ final class EditorEngine {
     /// Markers show only while the editor has focus.
     func focusChanged() {
         guard let host else { return }
-        if !host.hasFocus { closeSlashMenu() }
+        if !host.hasFocus {
+            closeSlashMenu()
+            closeItemPicker()
+        }
         let text = host.storage.string as NSString
         let changedMath = followMath(host.selection)
         restyle(
@@ -134,8 +162,8 @@ final class EditorEngine {
         if host.hasFocus, selection != host.selection { host.selection = selection }
     }
 
-    /// Restyles formulas that opened or closed.
-    func restyleMath(_ ranges: [NSRange]) {
+    /// Restyles formulas that opened or closed, and links whose item changed.
+    func restyleAtoms(_ ranges: [NSRange]) {
         guard let host else { return }
         restyle(ranges, reveal: revealLines(for: host.selection), text: host.storage.string as NSString)
     }
@@ -145,6 +173,7 @@ final class EditorEngine {
         let text = host.storage.string as NSString
         document = MarkdownParser.parse(text)
         restyle([NSRange(location: 0, length: text.length)], reveal: revealLines(for: host.selection), text: text)
+        watchItems()
     }
 
     private func restyle(_ ranges: [NSRange], reveal: ClosedRange<Int>?, text: NSString) {
@@ -159,7 +188,7 @@ final class EditorEngine {
         isStyling = true
         StyleApplier.apply(
             lines.sorted(), document: document, text: text, reveal: reveal, selection: host.selection, math: math,
-            to: host.storage)
+            itemTarget: { [itemLinks] in itemLinks?.target($0) }, to: host.storage)
         isStyling = false
         revealedRange = reveal.map(revealRange(for:))
         if let first = lines.min(), let last = lines.max() {
@@ -222,14 +251,14 @@ final class EditorEngine {
 
     /// Moves the caret one visible character, stepping over hidden marker
     /// runs (a task's checkbox source) instead of spending a keypress on each
-    /// character, and selects a typeset formula. False when nothing is hidden there, so the text view does
-    /// its ordinary move.
+    /// character, and selects a typeset formula or a link to an item. False when nothing is hidden there,
+    /// so the text view does its ordinary move.
     func moveCaret(forward: Bool) -> Bool {
         guard let host, host.selection.length == 0 else { return false }
         let start = host.selection.location
         // As at an equation: the formula is selected on the way past, so Return can open it.
-        if let formula = closedInline(beside: start, before: !forward) {
-            host.selection = formula.range
+        if let atom = closedAtom(beside: start, before: !forward) {
+            host.selection = atom.range
             return true
         }
         let length = host.storage.length
@@ -296,7 +325,7 @@ final class EditorEngine {
     func unwrapCard() { run { CardCommands.unwrap(in: $0) } }
 
     func handleReturn() -> Bool {
-        if handleMathReturn() || handleStickyReturn() { return true }
+        if handleMathReturn() || openSelectedItem() || handleStickyReturn() { return true }
         return run {
             FenceCommands.closeOnReturn(in: $0) ?? MathCommands.closeOnReturn(in: $0) ?? ListCommands.returnKey(in: $0)
         }
@@ -310,7 +339,9 @@ final class EditorEngine {
         return run { ListCommands.backspace(in: $0) }
     }
     func pasteURL(_ url: String) -> Bool {
-        selectedFormula?.isEquation != true && run { InlineCommands.linkSelection(to: url, in: $0) }
+        // On a selected link to an item it goes after it, as typing does: no link inside a link.
+        selectedFormula?.isEquation != true && selectedItemLink == nil
+            && run { InlineCommands.linkSelection(to: url, in: $0) }
     }
 
     /// Where the caret is, for menu validation.

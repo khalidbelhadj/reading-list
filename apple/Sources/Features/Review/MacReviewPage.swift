@@ -11,8 +11,6 @@
         @State private var passage: NotesPassage
         @State private var titleWidth: CGFloat = 120
         @State private var hidesPill = false
-        /// What lies under the notes themselves ("Linked from"), which the pill stays clear of.
-        @State private var pillGap: CGFloat = 0
 
         init(model: AppModel, review: ReviewModel) {
             self.model = model
@@ -36,7 +34,7 @@
                         title: "Back to review", detail: review.countLine, key: "Esc",
                         onReturn: review.closeNotes, onDismiss: { hidesPill = true }
                     )
-                    .padding(.bottom, pillGap + 20)
+                    .padding(.bottom, 20)
                     .transition(.opacity.combined(with: .offset(y: 12)))
                 }
             }
@@ -58,7 +56,6 @@
                 if before == nil { hidesPill = false }
                 passage.notesChanged(from: before, to: notes)
             }
-            .onChange(of: passage.isOpen) { if passage.isOpen { pillGap = passage.anchor.spaceBelowNotes } }
         }
 
         /// What the title bar's buttons leave for a title, the window's own too when the sidebar is

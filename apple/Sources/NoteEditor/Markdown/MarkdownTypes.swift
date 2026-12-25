@@ -76,6 +76,8 @@ struct MarkdownLine {
 enum InlineStyle: Equatable {
     case bold, italic, strike, code, image
     case link(String)
+    /// A whole link to an item, address and all; `words` is the markdown between its brackets.
+    case itemLink(id: String, words: String)
     /// A formula with its dollars; the string is the LaTeX.
     case math(String)
     /// A token in a code block: sets only the colour.

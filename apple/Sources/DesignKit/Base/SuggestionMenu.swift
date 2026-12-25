@@ -6,12 +6,16 @@ import SwiftUI
 public struct SuggestionMenu: View {
     let rows: [PaletteRow]
     let selection: Int
+    let wide: Bool
     let onHover: (Int) -> Void
     let onPick: (Int) -> Void
     /// The one selection highlight, sliding between rows.
     @Namespace private var selectionSpace
 
-    public static let width: CGFloat = Theme.isPhone ? 280 : 256
+    /// `wide` is for rows with titles as long as an item's.
+    public static func width(wide: Bool) -> CGFloat {
+        if Theme.isPhone { wide ? 320 : 280 } else { wide ? 340 : 256 }
+    }
     /// Tighter than a list's rows on iPhone (still a full touch target), so
     /// more fit above the keyboard.
     static let rowHeight: CGFloat = Theme.isPhone ? 44 : Theme.listRowHeight
@@ -19,11 +23,12 @@ public struct SuggestionMenu: View {
     static let maxHeight: CGFloat = Theme.isPhone ? 5.5 * (rowHeight + 2) : 300
 
     public init(
-        rows: [PaletteRow], selection: Int, onHover: @escaping (Int) -> Void = { _ in },
+        rows: [PaletteRow], selection: Int, wide: Bool = false, onHover: @escaping (Int) -> Void = { _ in },
         onPick: @escaping (Int) -> Void
     ) {
         self.rows = rows
         self.selection = selection
+        self.wide = wide
         self.onHover = onHover
         self.onPick = onPick
     }
@@ -49,7 +54,7 @@ public struct SuggestionMenu: View {
             }
         }
         .padding(6)
-        .frame(width: Self.width)
+        .frame(width: Self.width(wide: wide))
         // As the palette: mostly the surface colour, so the note never reads through.
         .background(Theme.surface.opacity(0.88), in: Theme.surfaceShape)
         .frost()

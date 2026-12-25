@@ -108,6 +108,10 @@ struct PhoneShell: View {
         if model.destination != .review {
             HStack {
                 GlassIconButton(.layoutSidebar, label: "Open the list") { model.isPanelOpen = true }
+                if model.showsLinkBack {
+                    GlassIconButton(.chevronLeft, label: "Back") { model.goBack() }
+                        .transition(.opacity)
+                }
                 Spacer()
                 // A new identity once the panel starts to open: the menu's button leaves, and the open
                 // menu goes with it rather than hanging over the panel.
