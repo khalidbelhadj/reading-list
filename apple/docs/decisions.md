@@ -732,6 +732,32 @@ at their top.
 - **The keyboard's cursor is kept too**, or the list taking the focus would put it on the
   first row and scroll there.
 
+## Links to items are pills over plain markdown (December 2026)
+
+A link to an item is stored as `[Title](readinglist://item/<id>)`, so the server, MCP and
+other editors need nothing new. The editor draws it as a pill, the way it draws a formula:
+one attachment stands in for the source, with the same length, and the caret passes it whole.
+
+- **A click opens it**, though a click on a web link only places the caret (⌘-click opens).
+  A pill has no place inside for a caret. On the iPhone a tap opens it while typing too.
+- **Only the apps' own schemes make pills.** `https://…?item=` stays a web link, since any site
+  may have such an address.
+- **The words are the note's, not the item's.** Renaming an item leaves its links as written;
+  the icon follows the item. Rewriting them would mean edits, and merges, in notes nobody
+  touched. **Watch:** a title typed with a mistake stays in every link made before it was fixed.
+- **`[[` is only a way to type.** A pick replaces it with the link. Brackets a command wrote are
+  left out of what is saved while the menu is open (`savedText`), so an autosave, a sync or
+  leaving the page can't strand them; brackets typed by hand are the note's own text.
+- **Search leaves out `readinglist://item/`**, or "item" and "readinglist" would find every
+  note with a link. It is done in the index's SQL triggers, not a custom function, so an older
+  build can still write to the same database.
+- **The iPhone's toolbar keeps seven tools:** bullet list and task list share one button, which
+  made the room for the link.
+- **Nothing lists the items that link here.** "Linked from", under the notes, was removed: Back
+  and Forward already lead between linked items.
+- **Cards in review show these links as blue words**, not pills. They open the item.
+- **Watch:** VoiceOver reads a pill's source, address and all, as it does a formula's.
+
 ## Search forgives typos (December 2026)
 
 A search that finds nothing is tried again with each word swapped for the nearest ones there

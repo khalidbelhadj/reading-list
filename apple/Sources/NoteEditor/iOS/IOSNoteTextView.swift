@@ -8,7 +8,7 @@
     final class NoteTextView: UITextView, EditorHost, UITextViewDelegate, UIGestureRecognizerDelegate {
         let layoutDelegate = EditorLayoutDelegate()
         private(set) var engine: EditorEngine!
-        private lazy var slashMenu = SlashMenuPresenter(textView: self)
+        private lazy var caretMenu = CaretMenuPresenter(textView: self)
         private lazy var mathPreview = MathPreviewPresenter(textView: self)
         private let placeholderLabel = UILabel()
         lazy var toolbar = KeyboardToolbar(
@@ -20,6 +20,8 @@
         private var touchWasOnControl = false
         /// The typeset formula the last touch landed on, by where its source starts.
         private var touchedFormula: Int?
+        /// The item whose link the last touch landed on.
+        private var touchedItem: String?
         /// A view that scrolls above the text (the item's title and link), hosted SwiftUI
         /// pinned to its top.
         var headerView: UIView? {
@@ -63,9 +65,10 @@
 
         private func configure(layoutManager: NSTextLayoutManager) {
             engine = EditorEngine(host: self)
-            engine.onSlashMenuChange = { [weak self] menu in self?.slashMenu.show(menu) }
+            engine.onCaretMenuChange = { [weak self] menu in self?.caretMenu.show(menu) }
+            engine.onItemPickerOpen = { [weak self] in self?.updateTypingAids() }
             engine.onMathPreviewChange = { [weak self] preview in self?.mathPreview.show(preview) }
-            engine.onWritingMathChange = { [weak self] isOn in self?.setWritesMath(isOn) }
+            engine.onWritingMathChange = { [weak self] _ in self?.updateTypingAids() }
             engine.onEquationEdit = { [weak self] in self?.showEquationResult() }
             layoutManager.delegate = layoutDelegate
             (layoutManager.textContentManager as? NSTextContentStorage)?.delegate = layoutDelegate
@@ -119,6 +122,8 @@
         }
 
         var hasFocus: Bool { isFirstResponder }
+        var isComposing: Bool { markedTextRange != nil }
+        func endComposing() { if isComposing { unmarkText() } }
 
         func invalidateLayout(_ range: NSRange) {
             guard let textRange = textRange(for: range) else { return }
@@ -233,10 +238,10 @@
         /// Touches on the header belong to it (its title field, its link chip);
         /// only the scroll pan may start there.
         override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            // A tap on a formula opens it; it must not put the caret beside it too.
-            if touchedFormula != nil, recognizer is UITapGestureRecognizer { return false }
-            // A tap on the slash menu picks a row; it must not move the caret too.
-            if let menu = slashMenu.view, recognizer !== panGestureRecognizer,
+            // A tap on a formula or a link to an item opens it; it must not put the caret beside it too.
+            if touchedFormula != nil || touchedItem != nil, recognizer is UITapGestureRecognizer { return false }
+            // A tap on the menu at the caret picks a row; it must not move the caret too.
+            if let menu = caretMenu.view, recognizer !== panGestureRecognizer,
                 menu.frame.contains(recognizer.location(in: self))
             {
                 return false
@@ -254,7 +259,7 @@
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
             if !engine.isRunningCommand {
                 if text != "\n", engine.handleMathTyping(text) { return false }
-                if text == "\n" || text == "\t", engine.handleSlashKey(.pick) { return false }
+                if text == "\n" || text == "\t", engine.handleMenuKey(.pick) { return false }
                 if text == "\n", engine.handleReturn() { return false }
                 if text == "\t", engine.handleTab(backward: false) { return false }
                 if text.isEmpty, range.length == 1, engine.handleBackspace() { return false }
@@ -307,20 +312,26 @@
                 touchStart = (location, ProcessInfo.processInfo.systemUptime)
                 let hit = hit(at: location)
                 touchedFormula = textLayoutManager.flatMap { hit?.formulaStart(in: $0) }
+                touchedItem = engine.itemLinks == nil ? nil : hit?.linkedItem
                 touchWasOnControl =
                     (hit?.isOnCheckbox ?? false) || (!isFirstResponder && hit?.linkURL(in: storage) != nil)
             case .ended:
                 let formula = touchedFormula
+                let item = touchedItem
                 defer {
                     touchWasOnControl = false
                     // After the text view's own tap has been turned down.
-                    DispatchQueue.main.async { [weak self] in self?.touchedFormula = nil }
+                    DispatchQueue.main.async { [weak self] in
+                        self?.touchedFormula = nil
+                        self?.touchedItem = nil
+                    }
                 }
                 guard let start = touchStart, ProcessInfo.processInfo.systemUptime - start.time < 0.35 else { return }
-                if let formula {
+                if formula != nil || item != nil {
                     // Not a flick that began on it.
                     let distance = hypot(location.x - start.location.x, location.y - start.location.y)
-                    if distance < 10 { openFormula(startingAt: formula) }
+                    guard distance < 10 else { return }
+                    if let formula { openFormula(startingAt: formula) } else if let item { openItem(item) }
                     return
                 }
                 guard let hit = hit(at: location) else {
@@ -334,6 +345,7 @@
                 }
             case .cancelled, .failed:
                 touchedFormula = nil
+                touchedItem = nil
             default:
                 break
             }

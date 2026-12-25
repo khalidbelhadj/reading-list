@@ -10,6 +10,7 @@
         var header: AnyView?
         var onScroll: ((CGFloat) -> Void)?
         var cardAnchor: NoteCardAnchor?
+        var itemLinks: NoteItemLinks?
 
         func makeUIView(context: Context) -> NoteTextView {
             let textView = NoteTextView.make()
@@ -18,6 +19,7 @@
                 if newText != context.coordinator.text.wrappedValue { context.coordinator.text.wrappedValue = newText }
             }
             textView.engine.onUploadImage = onUploadImage
+            textView.engine.itemLinks = itemLinks
             textView.engine.load(text)
             if let header {
                 let host = UIHostingController(rootView: Self.pinnedToTop(header))
@@ -44,7 +46,8 @@
         func updateUIView(_ textView: NoteTextView, context: Context) {
             context.coordinator.text = $text
             textView.engine.onUploadImage = onUploadImage
-            if textView.text != text { textView.engine.load(text) }
+            textView.engine.itemLinks = itemLinks
+            if textView.engine.savedText != text { textView.engine.load(text) }
             if let header, let host = context.coordinator.header {
                 host.rootView = Self.pinnedToTop(header)
                 textView.headerChanged()

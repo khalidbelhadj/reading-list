@@ -52,6 +52,12 @@ extension AppModel {
         #endif
         #if DEBUG
             case "flow": runDebugFlow()
+            case "linked":
+                // What a click on a link to the item named after the colon does.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(600))
+                    if let target = route.argument { followLink(to: target) }
+                }
             case "delete":
                 Task {
                     // The item's page comes first, as it does for a person.

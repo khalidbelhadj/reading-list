@@ -45,6 +45,11 @@ struct TextHit {
             + found.offset
     }
 
+    /// The item whose link is under the point.
+    var linkedItem: String? {
+        fragment.pills.first { $0.frame.insetBy(dx: 0, dy: -3).contains(local) }?.pill.id
+    }
+
     func linkURL(in storage: NSTextStorage) -> URL? {
         guard onText, offset < storage.length,
             let string = storage.attribute(.linkURL, at: offset, effectiveRange: nil) as? String

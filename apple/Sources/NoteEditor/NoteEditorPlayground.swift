@@ -16,6 +16,9 @@ import SwiftUI
 /// `math-selected` (an equation selected). `editor:code` shows
 /// code blocks in several languages. `editor:sticky` shows stickies, `sticky-caret` with the
 /// caret in one, `sticky-new` one just inserted, `sticky-select` a selection across one.
+/// `editor:links` shows links to items: `links-picker` (`[[` and a search typed), `links-recent`
+/// (only `[[`), `links-new` (a title no item has), `links-slash` (`/link` typed), `links-words`
+/// (the command on selected words), `links-made` (one just picked), `links-selected` (Backspace after one).
 public struct NoteEditorPlayground: View {
     @State private var text: String
     private let script: EditorScript?
@@ -34,7 +37,9 @@ public struct NoteEditorPlayground: View {
                             ? Self.shortSample + "\n\n"
                             : variant == "code"
                                 ? Self.codeSample
-                                : variant?.hasPrefix("sticky") == true ? Self.stickySample : Self.sample
+                                : variant?.hasPrefix("sticky") == true
+                                    ? Self.stickySample
+                                    : variant?.hasPrefix("links") == true ? Self.linkSample : Self.sample
         let source = sample as NSString
         _text = State(initialValue: sample)
         switch variant {
@@ -67,17 +72,17 @@ public struct NoteEditorPlayground: View {
             script = EditorScript(selection: NSRange(location: source.length, length: 0), typed: "/he")
         case "slash-card":
             script = EditorScript(
-                selection: NSRange(location: source.length, length: 0), typed: "/card", command: .pickSlash)
+                selection: NSRange(location: source.length, length: 0), typed: "/card", command: .pickRow)
         case "sticky-caret":
             script = EditorScript(selection: Self.range(of: "Stopped at", in: source, offset: 10))
         case "sticky-new":
             script = EditorScript(
-                selection: NSRange(location: source.length, length: 0), typed: "/sticky", command: .pickSlash)
+                selection: NSRange(location: source.length, length: 0), typed: "/sticky", command: .pickRow)
         case "sticky-select":
             script = EditorScript(
                 selection: Self.range(of: "the proof is the hard part\n```\n\nMulti-head", in: source))
         default:
-            script = Self.mathScript(variant, in: source)
+            script = Self.mathScript(variant, in: source) ?? Self.linkScript(variant, in: source)
         }
     }
 
@@ -101,11 +106,13 @@ public struct NoteEditorPlayground: View {
     }
 
     public var body: some View {
-        NoteEditorView(text: $text, placeholder: "Write notes…", onUploadImage: nil, script: script)
-            .background(Theme.background)
+        NoteEditorView(
+            text: $text, placeholder: "Write notes…", onUploadImage: nil, script: script, itemLinks: Self.sampleLinks
+        )
+        .background(Theme.background)
     }
 
-    private static func range(of needle: String, in source: NSString, offset: Int? = nil) -> NSRange {
+    static func range(of needle: String, in source: NSString, offset: Int? = nil) -> NSRange {
         let found = source.range(of: needle)
         guard let offset else { return found }
         return NSRange(location: found.location + offset, length: 0)

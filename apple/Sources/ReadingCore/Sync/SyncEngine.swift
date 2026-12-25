@@ -30,7 +30,6 @@ public actor SyncEngine {
     static let logger = Logger(subsystem: "com.khalidbelhadj.readinglist", category: "sync")
     static let textDebounce: Duration = .milliseconds(600)
     static let pullInterval: Duration = .seconds(300)
-    static let firstBackoff: Duration = .seconds(2)
     static let maxBackoff: Duration = .seconds(300)
 
     let store: LocalStore
@@ -45,16 +44,20 @@ public actor SyncEngine {
     private var debounceTask: Task<Void, Never>?
     private var retryTask: Task<Void, Never>?
     private var backgroundTasks: [Task<Void, Never>] = []
-    private(set) var backoff = SyncEngine.firstBackoff
+    private let firstBackoff: Duration
+    private(set) var backoff: Duration
 
     init(
         store: LocalStore, transport: SyncTransport, remoteChanges: AsyncStream<Void>? = nil,
-        reporter: SyncReporter = SyncReporter(), now: @escaping @Sendable () -> Date = { Timestamps.rounded(Date()) }
+        reporter: SyncReporter = SyncReporter(), firstBackoff: Duration = .seconds(2),
+        now: @escaping @Sendable () -> Date = { Timestamps.rounded(Date()) }
     ) {
         self.store = store
         self.transport = transport
         self.remoteChanges = remoteChanges
         self.reporter = reporter
+        self.firstBackoff = firstBackoff
+        backoff = firstBackoff
         self.now = now
     }
 
@@ -131,7 +134,7 @@ public actor SyncEngine {
 
     private func finish(_ failure: (any Error)?) {
         guard let failure else {
-            backoff = Self.firstBackoff
+            backoff = firstBackoff
             reporter.state(.idle)
             return
         }

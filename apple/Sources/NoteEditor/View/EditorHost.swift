@@ -15,6 +15,10 @@ protocol EditorHost: AnyObject {
     /// engine listens to.
     func replaceText(_ range: NSRange, with text: String)
     var hasFocus: Bool { get }
+    /// An input method is holding text it has not committed.
+    var isComposing: Bool { get }
+    /// Commits it as it stands.
+    func endComposing()
     func resetText(_ text: String)
     /// Redraws layout fragments after attribute-only changes, which the text
     /// system does not always treat as a reason to rebuild them.

@@ -53,6 +53,8 @@ public final class AppModel {
     private(set) var deckPlace = PagePlace()
     var backStack: [Destination] = []
     var forwardStack: [Destination] = []
+    /// The items reached by following links from one to the next.
+    var linkTrail: Set<String> = []
 
     public var review: ReviewModel?
     public var isCapturing = false
@@ -225,6 +227,7 @@ public final class AppModel {
         if next != destination {
             if destination != .none { backStack.append(destination) }
             forwardStack = []
+            linkTrail = []
             destination = next
         }
         closePanel()

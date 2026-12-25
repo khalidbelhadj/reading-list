@@ -1,5 +1,6 @@
 import DesignKit
 import Foundation
+import ReadingCore
 
 /// Finds bold, italic, strikethrough, code, links and images inside one
 /// line. Works on UTF-16 so every range is exact; `base` is the line's
@@ -177,6 +178,11 @@ struct InlineParser {
             return paren + 1
         }
         let span = range(open, paren + 1)
+        if let id = URL(string: url).flatMap(ItemLink.appItemID(from:)) {
+            let words = String(decoding: chars[(open + 1)..<close], as: UTF16.self)
+            runs.append(StyledRun(range: span, style: .itemLink(id: id, words: words)))
+            return paren + 1
+        }
         markers.append(Marker(range: range(open, open + 1), mode: .hideOutsideSpan(span)))
         markers.append(Marker(range: range(close, paren + 1), mode: .hideOutsideSpan(span)))
         runs.append(StyledRun(range: range(open + 1, close), style: .link(url)))

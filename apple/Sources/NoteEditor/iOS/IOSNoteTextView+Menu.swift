@@ -20,6 +20,12 @@
                         [engine] _ in engine?.makeFlashcard()
                     })
             }
+            if engine.canLinkToItem {
+                elements.append(
+                    UIAction(title: "Link to item", image: UIImage(systemName: "link")) { [engine] _ in
+                        engine?.linkToItem()
+                    })
+            }
             let format = UIMenu(
                 title: "Format", image: UIImage(systemName: "textformat"),
                 children: [
@@ -37,7 +43,9 @@
                     UIAction(title: "Code block", image: UIImage(systemName: "curlybraces")) { [engine] _ in
                         engine?.insertCodeBlock()
                     },
-                    UIAction(title: "Link", image: UIImage(systemName: "link")) { [engine] _ in engine?.insertLink() },
+                    UIAction(title: "Web link", image: UIImage(systemName: "globe")) { [engine] _ in
+                        engine?.insertLink()
+                    },
                     UIAction(title: "Formula", image: UIImage(systemName: "function")) { [engine] _ in
                         engine?.toggleFormula()
                     },
@@ -53,6 +61,11 @@
                 ])
             elements.append(format)
             return elements
+        }
+
+        func openItem(_ id: String) {
+            resignFirstResponder()
+            engine.itemLinks?.open(id)
         }
     }
 #endif

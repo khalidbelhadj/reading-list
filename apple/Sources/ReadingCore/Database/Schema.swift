@@ -11,12 +11,61 @@ enum Schema {
             try createSearchIndex(db)
         }
         migrator.registerMigration("v2-lists") { db in try addLists(db) }
+        migrator.registerMigration("v3-search-without-item-links") { db in try leaveItemLinksOutOfSearch(db) }
         // Every word in the search index, to correct typos against. A view of
         // the index: it stores nothing and needs no upkeep.
         migrator.registerMigration("v3-search-terms") { db in
             try db.execute(sql: "CREATE VIRTUAL TABLE searchTerm USING fts5vocab('searchIndex', 'row')")
         }
         return migrator
+    }
+
+    /// The scheme and host of links to items are left out of the index, or "item" would find every
+    /// note and card with a link in it. In plain SQL: a function would have to be there for every build that
+    /// opens the file. The ids stay, which nobody types.
+    private static func leaveItemLinksOutOfSearch(_ db: Database) throws {
+        let body = "new.url || ' ' || replace(coalesce(new.notes, ''), 'readinglist://item/', '')"
+        let front = "replace(new.front, 'readinglist://item/', '')"
+        let back = "replace(new.back, 'readinglist://item/', '')"
+        try db.execute(
+            sql: """
+                DROP TRIGGER item_index_insert;
+                DROP TRIGGER item_index_update;
+                CREATE TRIGGER item_index_insert AFTER INSERT ON item BEGIN
+                  INSERT INTO searchIndex(kind, entityId, itemId, title, body)
+                  VALUES ('item', new.id, new.id, new.title, \(body));
+                END;
+                CREATE TRIGGER item_index_update AFTER UPDATE OF title, url, notes ON item
+                WHEN old.title IS NOT new.title OR old.url IS NOT new.url OR old.notes IS NOT new.notes BEGIN
+                  DELETE FROM searchIndex WHERE kind = 'item' AND entityId = old.id;
+                  INSERT INTO searchIndex(kind, entityId, itemId, title, body)
+                  VALUES ('item', new.id, new.id, new.title, \(body));
+                END;
+                DELETE FROM searchIndex WHERE kind = 'item'
+                  AND entityId IN (SELECT id FROM item WHERE instr(notes, 'readinglist://item/') > 0);
+                INSERT INTO searchIndex(kind, entityId, itemId, title, body)
+                  SELECT 'item', id, id, title, url || ' ' || replace(notes, 'readinglist://item/', '')
+                  FROM item WHERE instr(notes, 'readinglist://item/') > 0;
+
+                DROP TRIGGER card_index_insert;
+                DROP TRIGGER card_index_update;
+                CREATE TRIGGER card_index_insert AFTER INSERT ON card BEGIN
+                  INSERT INTO searchIndex(kind, entityId, itemId, title, body)
+                  VALUES ('card', new.id, new.itemId, \(front), \(back));
+                END;
+                CREATE TRIGGER card_index_update AFTER UPDATE OF front, back, itemId ON card
+                WHEN old.front IS NOT new.front OR old.back IS NOT new.back OR old.itemId IS NOT new.itemId BEGIN
+                  DELETE FROM searchIndex WHERE kind = 'card' AND entityId = old.id;
+                  INSERT INTO searchIndex(kind, entityId, itemId, title, body)
+                  VALUES ('card', new.id, new.itemId, \(front), \(back));
+                END;
+                DELETE FROM searchIndex WHERE kind = 'card'
+                  AND entityId IN (SELECT id FROM card WHERE instr(front || back, 'readinglist://item/') > 0);
+                INSERT INTO searchIndex(kind, entityId, itemId, title, body)
+                  SELECT 'card', id, itemId, replace(front, 'readinglist://item/', ''),
+                    replace(back, 'readinglist://item/', '')
+                  FROM card WHERE instr(front || back, 'readinglist://item/') > 0;
+                """)
     }
 
     /// A list is an item with a kind, a colour and a place; `listItem` says

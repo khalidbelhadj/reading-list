@@ -2,7 +2,7 @@
     import UIKit
 
     /// Above the keyboard, as in Notes: one glass capsule with bold,
-    /// italic, code, list, task, formula and card, and a round glass button at the right
+    /// italic, code, lists, link to item, formula and card, and a round glass button at the right
     /// that puts the keyboard away. Clear around them, so the page shows
     /// through instead of a black band. While a formula is open the capsule
     /// holds the LaTeX keys the iPhone keyboard hides two layers down.
@@ -27,14 +27,14 @@
             let actions: [(String, String, () -> Void)] = [
                 ("bold", "Bold", { engine.toggleInline("**") }),
                 ("italic", "Italic", { engine.toggleInline("*") }),
-                ("list.bullet", "Bullet list", { engine.toggleList(.bullet) }),
-                ("checklist", "Task list", { engine.toggleList(.task) }),
+                ("link", "Link to item", { engine.linkToItem() }),
                 ("function", "Formula", { engine.toggleFormula() }),
                 ("rectangle.on.rectangle", "Make flashcard", { engine.makeFlashcard() }),
             ]
             writingTools = UIStackView(
                 arrangedSubviews: actions.map { plainButton($0.0, $0.1, width: Self.toolWidth, $0.2) })
             writingTools.insertArrangedSubview(codeButton(engine), at: 2)
+            writingTools.insertArrangedSubview(listButton(engine), at: 3)
             let keys: [(String, String, String, Int)] = [
                 ("\\", "Backslash", "\\", 0), ("^", "Superscript", "^{}", 1), ("_", "Subscript", "_{}", 1),
                 ("a/b", "Fraction", "\\frac{}{}", 3), ("√", "Square root", "\\sqrt{}", 1),
@@ -115,6 +115,20 @@
                 },
                 UIAction(title: "Code block", image: UIImage(systemName: "curlybraces")) { _ in
                     engine.insertCodeBlock()
+                },
+            ])
+            button.showsMenuAsPrimaryAction = true
+            return button
+        }
+
+        private func listButton(_ engine: EditorEngine) -> UIButton {
+            let button = plainButton("list.bullet", "Lists", width: Self.toolWidth) {}
+            button.menu = UIMenu(children: [
+                UIAction(title: "Bulleted list", image: UIImage(systemName: "list.bullet")) { _ in
+                    engine.toggleList(.bullet)
+                },
+                UIAction(title: "Task list", image: UIImage(systemName: "checklist")) { _ in
+                    engine.toggleList(.task)
                 },
             ])
             button.showsMenuAsPrimaryAction = true
