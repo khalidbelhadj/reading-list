@@ -84,6 +84,20 @@
 
         func isExpanded(_ group: String) -> Bool { isFiltering || model.isExpanded(group, in: .sidebar) }
 
+        /// The rows that can be chosen together, in the order shown: every item, not the lists.
+        var itemRows: [RowSelection.Row] {
+            var rows: [RowSelection.Row] = []
+            func add(_ items: [Item], to group: String, id: (Item) -> String) {
+                rows += items.filter { !$0.isList }.map { RowSelection.Row(id: id($0), itemId: $0.id, group: group) }
+            }
+            if isExpanded("open-tabs") { add(openTabs, to: "open-tabs") { "tab-\($0.id)" } }
+            if isExpanded("starred") { add(shownStarred, to: "starred") { "starred-\($0.id)" } }
+            for section in groups where section.isExpanded {
+                add(section.shown, to: section.id, id: section.group.rowId)
+            }
+            return rows
+        }
+
         /// Every row in the order shown: the pages, then each section's. A search
         /// goes through its matches only.
         var entries: [Entry] {

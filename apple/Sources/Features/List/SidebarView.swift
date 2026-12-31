@@ -12,17 +12,17 @@
     /// The keyboard moves through it too (`ListKey`): a move opens the row,
     /// Return goes into the page or the notes, / searches.
     public struct SidebarView: View {
-        @Bindable private var model: AppModel
+        @Bindable var model: AppModel
         /// The groups whose "Show all" was pressed.
         @State private var unabridged: Set<String> = []
         /// The keyboard is on the list itself, not its search field.
-        @FocusState private var listFocused: Bool
+        @FocusState var listFocused: Bool
         /// The row the keyboard last moved to: a starred item is listed twice, so its
         /// destination alone does not say which copy.
-        @State private var cursor: String?
+        @State var cursor: String?
         /// The one selection highlight, sliding from row to row as the selection moves.
         @Namespace private var selectionSpace
-        @State private var listDrag = ListDrag()
+        @State var listDrag = ListDrag()
 
         public init(model: AppModel) { self.model = model }
 
@@ -34,6 +34,9 @@
                     rows
                 }
                 .overlay(alignment: .bottom) { bottomBar }
+                .onChange(of: model.selectionDeleteRow) { _, id in
+                    if let id, model.selection.isActive(in: .sidebar) { proxy.scrollTo(id) }
+                }
                 .onChange(of: cursor) { _, id in
                     if let id { withAnimation(Theme.selectionMotion) { proxy.scrollTo(id) } }
                 }
@@ -63,7 +66,7 @@
 
         // MARK: The list
 
-        private var content: SidebarContent {
+        var content: SidebarContent {
             SidebarContent(model: model, unabridged: unabridged, query: model.searchQuery)
         }
 
@@ -88,6 +91,7 @@
                 ForEach(listDrag.arrange(content.groups, list: \.group.list)) { section in
                     if let list = section.group.list {
                         listSection(section, list: list, content)
+                            .rowDropTarget(model.rowDrag, .list(list.id), in: .sidebar)
                             .listDragSlot(listDrag, listId: list.id)
                     } else {
                         plainSection(section, content)
@@ -102,7 +106,8 @@
                 }
                 if let total = content.recentTotal { showAll("recent", "Show all \(total)") }
             }
-            .listDragScroll(listDrag)
+            .listDragScroll(listDrag, rowDrag: model.rowDrag, in: .sidebar)
+            .keepsSelection(model: model, in: .sidebar, rows: content.itemRows)
         }
 
         /// The list being dragged, over everything else.
@@ -149,6 +154,7 @@
                     expanded: expanded
                 )
                 .padding(.horizontal, 8)
+                .dropHighlight(model.rowDrag.isTargeted(.starred, in: .sidebar))
                 // Under another section, the room the date groups have.
                 .padding(.top, content.openTabs.isEmpty ? 4 : 18)
                 if expanded.wrappedValue {
@@ -162,6 +168,7 @@
                     if content.shownStarred.count < content.starred.count { showAll("starred") }
                 }
             }
+            .rowDropTarget(model.rowDrag, .starred, in: .sidebar)
         }
 
         /// Recent, a date, or the items in no list.
@@ -223,12 +230,15 @@
         private func itemRow(
             _ item: Item, entry: String, snippet: String? = nil, showsStar: Bool = true, list: Item? = nil
         ) -> some View {
-            SidebarItemRow(model: model, item: item, snippet: snippet, showsStar: showsStar, list: list) {
-                cursor = entry
+            SidebarItemRow(
+                model: model, item: item, snippet: snippet, showsStar: showsStar, list: list, rowId: entry
+            ) {
                 listFocused = true
-                model.follow(.item(item.id))
+                guard !chooses(entry) else { return }
+                cursor = entry
+                model.show(.item(item.id))
             }
-            .dragsToWindow(.item(item.id), title: item.displayTitle, model: model)
+            .rowHandle(item, id: entry, in: .sidebar, model: model)
             .id(entry)
         }
 
@@ -272,83 +282,6 @@
                 .id("deck")
             }
             .padding(.horizontal, 8)
-        }
-
-        // MARK: Keyboard
-
-        private typealias Entry = SidebarContent.Entry
-
-        /// Keys typed in the search field reach here too: moves and Return go
-        /// through the matches, / and Escape stay with the field.
-        private func handle(_ key: ListKey) -> Bool {
-            let content = content
-            let rows = content.entries
-            switch key {
-            case .search:
-                guard listFocused else { return false }
-                model.focusSearch()
-                return true
-            case .back:
-                guard listDrag.isDragging else { return false }
-                listDrag.cancel(to: model.library?.lists.map(\.id) ?? [])
-                return true
-            case .fold, .unfold:
-                // In the search field, the arrows move the caret.
-                // While searching nothing is folded.
-                guard listFocused, !content.isFiltering, let row = currentRow(in: rows) else { return false }
-                return fold(key == .fold, at: row)
-            case .open:
-                // The open row; typing in the search field with none open, the first match.
-                guard let target = currentRow(in: rows) ?? (listFocused ? nil : rows.first) else { return false }
-                go(to: target)
-                if case .item = target.destination {
-                    // After the item's view is in place, or the notes are not there to focus.
-                    Task { @MainActor in NoteEditorFocus.focus(in: NSApp.keyWindow) }
-                } else {
-                    model.focusPage()
-                }
-                return true
-            case .previous, .next, .first, .last:
-                guard let id = ListKey.step(key, in: rows.map(\.id), from: currentRow(in: rows)?.id),
-                    let target = rows.first(where: { $0.id == id })
-                else { return true }
-                cursor = id
-                go(to: target)
-                return true
-            }
-        }
-
-        /// Left folds the list, from its header or any row in it, and lands on
-        /// the header; Right unfolds it.
-        private func fold(_ isFolded: Bool, at row: Entry) -> Bool {
-            guard let group = row.list, let list = group.list else { return false }
-            guard isFolded || row.id == group.id else { return true }
-            withAnimation(Theme.layoutMotion) {
-                model.expanded(group.id, in: .sidebar).wrappedValue = !isFolded
-            }
-            if row.id != group.id {
-                cursor = group.id
-                model.openItem(list.id)
-            }
-            return true
-        }
-
-        /// The row showing the open page: the cursor's, if it still does, else the first that does.
-        private func currentRow(in rows: [Entry]) -> Entry? {
-            rows.first { $0.id == cursor && matches($0) } ?? rows.first { matches($0) }
-        }
-
-        private func matches(_ entry: Entry) -> Bool {
-            entry.destination == model.destination || (entry.destination == .deck && model.destination == .review)
-        }
-
-        private func go(to entry: Entry) {
-            switch entry.destination {
-            case .item(let id): model.openItem(id)
-            case .items: model.showAllItems()
-            case .deck: model.showDeck()
-            case .none, .review: break
-            }
         }
 
         // MARK: Search

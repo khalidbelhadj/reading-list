@@ -16,20 +16,19 @@ extension AppModel {
         navigate(to: .item(id))
     }
 
-    /// Opens the list picker for an item.
-    public func chooseLists(for itemId: String) {
-        guard item(itemId)?.isList == false else { return }
-        choosingListsFor = itemId
+    /// Opens the list picker for an item, or for several at once.
+    public func chooseLists(for itemIds: [String]) {
+        choosingListsFor = itemIds.filter { item($0)?.isList == false }
     }
 
-    func toggle(_ itemId: String, inList listId: String) {
-        guard let library else { return }
-        library.setItem(itemId, inList: listId, library.listMembers[listId]?.contains(itemId) != true)
-        Haptics.toggled()
+    /// Out of the list when they are all in it, else in.
+    func toggle(_ itemIds: [String], inList listId: String) {
+        let members = library?.listMembers[listId] ?? []
+        setItems(itemIds, inList: listId, !itemIds.allSatisfy(members.contains))
     }
 
-    func createList(named title: String, adding itemId: String) {
-        library?.createList(title: title, adding: [itemId])
+    func createList(named title: String, adding itemIds: [String]) {
+        library?.createList(title: title, adding: itemIds)
         Haptics.created()
     }
 
@@ -82,20 +81,17 @@ extension AppModel {
         library.moveList(id, to: before.map { $0 + 1 } ?? 0)
     }
 
-    /// Something dragged onto a list: an item goes in it, another list takes
-    /// the place before or after it. False when there is nothing to do.
-    @discardableResult
-    func drop(_ id: String, onList listId: String, after: Bool) -> Bool {
-        guard let library, id != listId, let dropped = library.item(id) else { return false }
-        guard dropped.isList else {
-            guard library.listMembers[listId]?.contains(id) != true else { return false }
-            library.setItem(id, inList: listId, true)
-            return true
-        }
-        guard let index = library.lists.filter({ $0.id != id }).firstIndex(where: { $0.id == listId }) else {
-            return false
-        }
-        library.moveList(id, to: after ? index + 1 : index)
-        return true
+    /// Puts a list right above or below another. ⌘Z puts it back.
+    func place(_ id: String, beside other: String, below: Bool) {
+        guard let library, id != other, let from = library.lists.firstIndex(where: { $0.id == id }),
+            let index = library.lists.filter({ $0.id != id }).firstIndex(where: { $0.id == other })
+        else { return }
+        reorder(id, from: from, to: below ? index + 1 : index)
+    }
+
+    private func reorder(_ id: String, from: Int, to index: Int) {
+        guard from != index else { return }
+        library?.moveList(id, to: index)
+        undoable("Move List") { $0.reorder(id, from: index, to: from) }
     }
 }

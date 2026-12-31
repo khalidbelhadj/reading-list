@@ -284,7 +284,7 @@ struct ItemView: View {
             lists: lists.map {
                 ListsChip.Entry(id: $0.id, title: $0.displayTitle, color: $0.dot ?? Theme.mutedForeground)
             }
-        ) { model.chooseLists(for: itemId) }
+        ) { model.chooseLists(for: [itemId]) }
     }
 
     private func scheduleSave() {

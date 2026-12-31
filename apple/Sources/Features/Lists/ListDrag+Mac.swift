@@ -11,13 +11,16 @@
         }
 
         let drag: ListDrag
+        let rowDrag: RowDrag
+        let place: ListPlace
         @State private var position = ScrollPosition()
         @State private var extent = Extent()
 
         func body(content: Content) -> some View {
             content
                 // The pointer passes over the rows under the glass; their hover controls would push the titles about.
-                .allowsHitTesting(drag.id == nil)
+                .allowsHitTesting(drag.id == nil && !rowDrag.isDragging)
+                .background { RowDragListProbe(views: rowDrag.views, place: place) { drag.scrollBy($0) } }
                 .scrollPosition($position)
                 .onScrollGeometryChange(for: Extent.self) { geometry in
                     let end =
@@ -86,7 +89,9 @@
     }
 
     extension View {
-        func listDragScroll(_ drag: ListDrag) -> some View { modifier(ListDragScroll(drag: drag)) }
+        func listDragScroll(_ drag: ListDrag, rowDrag: RowDrag, in place: ListPlace) -> some View {
+            modifier(ListDragScroll(drag: drag, rowDrag: rowDrag, place: place))
+        }
 
         func listDragHandle(model: AppModel, drag: ListDrag, listId: String, order: [String]) -> some View {
             modifier(ListDragHandle(model: model, drag: drag, listId: listId, order: order))

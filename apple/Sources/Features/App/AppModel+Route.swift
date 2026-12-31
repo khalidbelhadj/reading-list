@@ -43,7 +43,7 @@ extension AppModel {
         case "list-picker":
             // For the item last opened, or the first of a list named after the colon.
             if let list = routeList, let member = itemsShown(inList: list.id).first { openItem(member.id) }
-            if let id = currentItem?.id { chooseLists(for: id) }
+            if let id = currentItem?.id { chooseLists(for: [id]) }
         case "reorder-lists":
             isPanelOpen = true
             isReorderingLists = true

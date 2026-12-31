@@ -45,6 +45,7 @@ public final class AppModel {
             guard oldValue != destination else { return }
             discardUntouchedNote(leaving: oldValue)
             deleteRequest = nil
+            selection.clear()
             if appliedRoute, startPage == nil { LastDestination.save(destination) }
         }
     }
@@ -63,8 +64,8 @@ public final class AppModel {
     /// The item made by "New note", until something is written in it or it is left.
     @ObservationIgnored var freshNoteId: String?
     public var isShowingSettings = false
-    /// The item whose lists are being chosen in the picker.
-    var choosingListsFor: String?
+    /// The items whose lists are being chosen in the picker.
+    var choosingListsFor: [String] = []
     /// iPhone: the sheet that puts the lists in order is up.
     var isReorderingLists = false
     /// Mac: the command palette while it is open.
@@ -72,7 +73,10 @@ public final class AppModel {
     /// The item whose link is being added or edited in place, under its title.
     var editingLinkId: String?
     /// Mac: the sidebar column is showing.
-    public var isSidebarVisible: Bool
+    public var isSidebarVisible: Bool {
+        // Nothing stays chosen out of sight.
+        didSet { if !isSidebarVisible, selection.place == .sidebar { selection.clear() } }
+    }
     /// Asks the open item's editor to scroll to a search match.
     public var reveal: EditorReveal?
     /// iPhone: the side panel is open.
@@ -87,6 +91,14 @@ public final class AppModel {
     public private(set) var pageFocusToken = 0
     /// An item waiting for the delete confirmation.
     public var deleteRequest: String?
+    /// Mac: the rows chosen with ⌘-click and shift-click.
+    var selection = RowSelection()
+    /// The chosen row asking whether to delete them all.
+    var selectionDeleteRow: String?
+    #if os(macOS)
+        /// The rows being dragged in this window.
+        let rowDrag = RowDrag()
+    #endif
 
     @ObservationIgnored private var appliedRoute = false
     /// The library this window last showed. The main window's model outlives its window, so it can

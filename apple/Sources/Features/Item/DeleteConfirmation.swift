@@ -15,6 +15,18 @@
                 isPresented: isPresented, arrowEdge: arrowEdge
             ) { model.delete(item.id) }
         }
+
+        /// Asks before deleting several, from the row this is on.
+        func confirmsDelete(
+            of ids: [String], model: AppModel, isPresented: Binding<Bool>, arrowEdge: Edge = .bottom
+        ) -> some View {
+            let losesMore = ids.contains { model.cardCount(for: $0) > 0 || model.item($0)?.notes?.isEmpty == false }
+            return confirmPopover(
+                "Delete \(ids.count) items?", detail: losesMore ? "Their notes and flashcards go too" : nil,
+                icon: losesMore ? .fileText : nil, actionTitle: "Delete", isPresented: isPresented,
+                arrowEdge: arrowEdge
+            ) { model.delete(ids) }
+        }
     }
 
     /// What goes with a deleted item, in a few words; nothing for a bare link.

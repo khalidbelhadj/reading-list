@@ -8,6 +8,11 @@ public enum AppCommands {
     static let hasItem: @MainActor (AppModel) -> Bool = { $0.currentItem != nil }
     /// An item that is not a list: it has a link, a star and a read state.
     static let hasPlainItem: @MainActor (AppModel) -> Bool = { $0.currentItem?.isList == false }
+    /// The chosen rows, or the open item.
+    static let hasPlainItems: @MainActor (AppModel) -> Bool = {
+        !$0.commandItems.isEmpty && $0.commandItems.allSatisfy { !$0.isList }
+    }
+    static let hasItems: @MainActor (AppModel) -> Bool = { !$0.commandItems.isEmpty }
     static let hasList: @MainActor (AppModel) -> Bool = { $0.currentItem?.isList == true }
     static let inReview: @MainActor (AppModel) -> Bool = { $0.review != nil && $0.destination == .review }
     static let ready: @MainActor (AppModel) -> Bool = { $0.phase == .ready }
@@ -22,17 +27,17 @@ public enum AppCommands {
             isAvailable: ready, run: { $0.createNote() }),
         Command(
             id: "toggle-star", title: "Star or unstar", shortcut: .init("s", [.command, .shift]),
-            group: .item, icon: .star, isAvailable: hasPlainItem,
-            run: { model in model.currentItem.map { model.toggleStar($0.id) } }),
+            group: .item, icon: .star, isAvailable: hasPlainItems,
+            run: { model in model.toggle(.starred, of: model.commandItems.map(\.id)) }),
         Command(
             id: "toggle-read", title: "Mark as read or unread",
             shortcut: .init("m", [.command, .shift]),
-            group: .item, icon: .circleCheck, isAvailable: hasPlainItem,
-            run: { model in model.currentItem.map { model.toggleRead($0.id) } }),
+            group: .item, icon: .circleCheck, isAvailable: hasPlainItems,
+            run: { model in model.toggle(.read, of: model.commandItems.map(\.id)) }),
         Command(
             id: "toggle-hidden", title: "Hide from or show in review", group: .item, icon: .eyeOff,
-            isAvailable: hasItem,
-            run: { model in model.currentItem.map { model.toggleHidden($0.id) } }),
+            isAvailable: hasItems,
+            run: { model in model.toggle(.hiddenFromReview, of: model.commandItems.map(\.id)) }),
         Command(
             id: "open-link", title: "Open link in browser", shortcut: .init("o", [.command, .shift]),
             group: .item, icon: .externalLink, isAvailable: hasPlainItem,
@@ -50,20 +55,24 @@ public enum AppCommands {
             run: { model in model.currentItem.map { model.chatWithClaude($0) } }),
         Command(
             id: "delete-item", title: "Delete item", shortcut: .init(.delete, .command), group: .item,
-            icon: .trash, isAvailable: hasItem,
+            icon: .trash, isAvailable: hasItems,
             run: { model in
                 #if os(macOS)
                     if Platform.handOverDeleteToText() { return }
                 #endif
-                model.deleteRequest = model.currentItem?.id
+                if model.selection.isEmpty {
+                    model.deleteRequest = model.currentItem?.id
+                } else {
+                    model.selectionDeleteRow = model.selection.focus?.id
+                }
             }),
     ]
 
     private static let lists: [Command] = [
         Command(
             id: "add-to-list", title: "Add to list", shortcut: .init("a", [.command, .shift]), group: .item,
-            icon: .listCheck, isAvailable: hasPlainItem,
-            run: { model in model.currentItem.map { model.chooseLists(for: $0.id) } }),
+            icon: .listCheck, isAvailable: hasPlainItems,
+            run: { model in model.chooseLists(for: model.commandItems.map(\.id)) }),
         Command(
             id: "new-list", title: "New list", group: .item, icon: .plus, isAvailable: ready,
             run: { $0.newList() }),

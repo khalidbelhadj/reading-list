@@ -63,7 +63,7 @@ struct ListPageHeader: View {
 
     private func row(_ item: Item) -> some View {
         SidebarItemRow(model: model, item: item, list: list) { model.follow(.item(item.id)) }
-            .dragsToWindow(.item(item.id), title: item.displayTitle, model: model)
+            .rowHandle(item, id: "list-page-\(item.id)", in: .page, model: model)
     }
 }
 

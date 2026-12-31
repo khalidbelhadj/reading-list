@@ -12,13 +12,15 @@ struct SidebarItemRow: View {
     var showsStar = true
     /// The list whose group or page the row is in.
     var list: Item?
+    /// Its id where rows can be chosen: the sidebar.
+    var rowId: String?
     let open: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: open) {
             ItemListRow(
-                item: item, selected: model.destination == .item(item.id), snippet: snippet, showsStar: showsStar,
+                item: item, selected: isSelected, snippet: snippet, showsStar: showsStar,
                 cardCount: model.cardCount(shownFor: item), hidesTrailing: showsActions,
                 sticky: model.sticky(of: item))
         }
@@ -39,7 +41,13 @@ struct SidebarItemRow: View {
         .onHover { hovering = $0 }
         .onAppear { model.rowAppeared(item) }
         .animation(Theme.stateMotion, value: hovering)
-        .itemContextMenu(model: model, item: item, inList: list)
+        .itemContextMenu(model: model, item: item, inList: list, rowId: rowId)
+    }
+
+    /// The chosen rows, else the open item's.
+    private var isSelected: Bool {
+        if let rowId, model.selection.isActive(in: .sidebar) { return model.selection.contains(rowId, in: .sidebar) }
+        return model.destination == .item(item.id)
     }
 
     /// Mac only: the iPhone's panel has swipes and long-press for these.
