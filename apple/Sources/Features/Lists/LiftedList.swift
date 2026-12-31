@@ -26,6 +26,7 @@ private struct LiftedPane: ViewModifier {
     let tilt: Double
     let grip: UnitPoint
     let isLifted: Bool
+    let tint: Double
     private static let room: CGFloat = 24
 
     func body(content: Content) -> some View {
@@ -36,7 +37,7 @@ private struct LiftedPane: ViewModifier {
                 // The room around it is for its corners.
                 Color.clear
                     .glassEffect(
-                        .regular.tint(Theme.surface.opacity(0.4)),
+                        .regular.tint(Theme.surface.opacity(tint)),
                         in: TiltedPane(tilt: tilt, grip: grip, room: Self.room)
                     )
                     .padding(-Self.room)
@@ -48,8 +49,9 @@ private struct LiftedPane: ViewModifier {
 }
 
 extension View {
-    func liftedPane(tilt: Double, grip: UnitPoint, isLifted: Bool) -> some View {
-        modifier(LiftedPane(tilt: tilt, grip: grip, isLifted: isLifted))
+    /// `tint`: how much of the surface's own colour is in the glass.
+    func liftedPane(tilt: Double, grip: UnitPoint, isLifted: Bool, tint: Double = 0.4) -> some View {
+        modifier(LiftedPane(tilt: tilt, grip: grip, isLifted: isLifted, tint: tint))
     }
 }
 

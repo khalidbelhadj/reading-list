@@ -25,6 +25,7 @@
         let model: AppModel
         let drag: RowDrag
         @State private var height: CGFloat = 1
+        @Environment(\.colorScheme) private var scheme
         private static let inset: CGFloat = 4
 
         var body: some View {
@@ -47,13 +48,15 @@
             } action: {
                 height = max($0, 1)
             }
-            .liftedPane(tilt: drag.tilt, grip: grip, isLifted: drag.isLifted)
+            // Denser than a list's: it is held over other rows, whose icons would show through as smears.
+            // In dark mode that much tint turns the glass black.
+            .liftedPane(tilt: drag.tilt, grip: grip, isLifted: drag.isLifted, tint: scheme == .dark ? 0.4 : 0.8)
             .scaleEffect(drag.isTaken ? 0.4 : 1, anchor: grip)
             .opacity(drag.isTaken ? 0 : 1)
             // Apart from the pointer's place, which is never animated while it is held.
             .offset(x: -drag.hold.width - Self.inset, y: -drag.hold.height - Self.inset)
-            // Held near its right end, it stays in the window.
-            .offset(x: max(drag.pointer.x, drag.hold.width + 8), y: drag.pointer.y)
+            // Held near its right end, it stays in the window, and off the line of the sidebar's own rows.
+            .offset(x: max(drag.pointer.x, drag.hold.width + (drag.isLifted ? 20 : 0)), y: drag.pointer.y)
             .onAppear { drag.lift() }
         }
 
