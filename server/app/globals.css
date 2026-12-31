@@ -75,34 +75,34 @@
 }
 
 :root {
-  --background: oklch(0.985 0.002 80);
-  --foreground: oklch(0.22 0.004 70);
-  --card: oklch(0.97 0.0025 80);
-  --card-foreground: oklch(0.22 0.004 70);
-  --surface: oklch(0.995 0.0015 80);
-  --popover: oklch(0.985 0.002 80);
-  --popover-foreground: oklch(0.22 0.004 70);
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.22 0 0);
+  --card: oklch(0.97 0 0);
+  --card-foreground: oklch(0.22 0 0);
+  --surface: oklch(0.995 0 0);
+  --popover: oklch(0.985 0 0);
+  --popover-foreground: oklch(0.22 0 0);
   /* Accent: the Google Assistant blue. Blue 600 (#1A73E8) here, Blue 200
-     (#8AB4F8) in dark mode; the neutrals stay on the warm hue-80 axis. */
+     (#8AB4F8) in dark mode; the neutrals are pure greys, with no hue. */
   --primary: oklch(0.575 0.195 258);
-  --primary-foreground: oklch(0.985 0.002 80);
-  --secondary: oklch(0.935 0.003 80);
-  --secondary-foreground: oklch(0.24 0.004 70);
-  --muted: oklch(0.95 0.0025 80);
-  --muted-foreground: oklch(0.52 0.005 70);
-  --accent: oklch(0.92 0.003 80);
-  --accent-foreground: oklch(0.24 0.004 70);
-  --badge: oklch(0.935 0.003 80);
-  --badge-foreground: oklch(0.24 0.004 70);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.935 0 0);
+  --secondary-foreground: oklch(0.24 0 0);
+  --muted: oklch(0.95 0 0);
+  --muted-foreground: oklch(0.52 0 0);
+  --accent: oklch(0.92 0 0);
+  --accent-foreground: oklch(0.24 0 0);
+  --badge: oklch(0.935 0 0);
+  --badge-foreground: oklch(0.24 0 0);
   /* Starred items: warm gold on the app's own hue axis. */
   --starred: oklch(0.75 0.145 85);
   /* Content links: a normal blue, not the accent. */
   --link: oklch(0.55 0.16 250);
   --destructive: oklch(0.59 0.19 27);
-  --destructive-foreground: oklch(0.985 0.002 85);
-  --border: oklch(0.9 0.003 80);
-  --input: oklch(0.9 0.003 80);
-  --ring: oklch(0.7 0.005 75);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.9 0 0);
+  --input: oklch(0.9 0 0);
+  --ring: oklch(0.7 0 0);
   --radius: 0.625rem;
   /* Design-system foundations (DESIGN.md). */
   --r-control: 10px;
@@ -117,7 +117,7 @@
   --toast-error-text: oklch(0.45 0.18 25);
   --toast-error-border: oklch(0.9 0.04 25);
   --selection: oklch(0.85 0.07 258 / 0.5);
-  --selection-foreground: oklch(0.22 0.004 70);
+  --selection-foreground: oklch(0.22 0 0);
   /* PDF page edge. Darker than --border (0.92): the page is white on a white
      surface, so a border-strength hairline is effectively invisible there. */
   --depth-button:
@@ -137,30 +137,30 @@
 }
 
 .dark {
-  --background: oklch(0.18 0.0035 70);
-  --foreground: oklch(0.96 0.003 80);
-  --card: oklch(0.215 0.004 70);
-  --card-foreground: oklch(0.96 0.003 80);
-  --surface: oklch(0.24 0.004 70);
-  --popover: oklch(0.215 0.004 70);
-  --popover-foreground: oklch(0.96 0.003 80);
+  --background: oklch(0.18 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.215 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --surface: oklch(0.24 0 0);
+  --popover: oklch(0.215 0 0);
+  --popover-foreground: oklch(0.96 0 0);
   --primary: oklch(0.76 0.11 260);
   --primary-foreground: oklch(0.2 0.04 260);
-  --secondary: oklch(0.29 0.004 70);
-  --secondary-foreground: oklch(0.96 0.003 80);
-  --muted: oklch(0.27 0.004 70);
-  --muted-foreground: oklch(0.7 0.006 75);
-  --accent: oklch(0.31 0.004 70);
-  --accent-foreground: oklch(0.96 0.003 80);
-  --badge: oklch(0.29 0.004 70);
-  --badge-foreground: oklch(0.96 0.003 80);
+  --secondary: oklch(0.29 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.27 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.31 0 0);
+  --accent-foreground: oklch(0.96 0 0);
+  --badge: oklch(0.29 0 0);
+  --badge-foreground: oklch(0.96 0 0);
   --starred: oklch(0.82 0.15 88);
   --link: oklch(0.72 0.14 245);
   --destructive: oklch(0.64 0.175 25);
-  --destructive-foreground: oklch(0.985 0.002 85);
-  --border: oklch(0.29 0.004 70);
-  --input: oklch(0.315 0.004 70);
-  --ring: oklch(0.55 0.01 75);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.29 0 0);
+  --input: oklch(0.315 0 0);
+  --ring: oklch(0.55 0 0);
   --edge-surface:
     inset 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent),
     0 1px 2px rgb(0 0 0 / 0.2), 0 8px 24px -8px rgb(0 0 0 / 0.4);
@@ -168,7 +168,7 @@
   --toast-error-text: oklch(0.8 0.14 25);
   --toast-error-border: oklch(0.35 0.06 25);
   --selection: oklch(0.5 0.1 258 / 0.55);
-  --selection-foreground: oklch(0.96 0.003 80);
+  --selection-foreground: oklch(0.96 0 0);
   /* Dark mode needs the opposite: a white page already separates hard from
      the dark stage, so this only softens the edge rather than defining it. */
   --depth-button:

@@ -94,7 +94,7 @@ measured well under a millisecond at 1,000 items with 3 KB of notes each.
 
 ## 11. DesignKit: how the look carries over to two platforms
 
-The Mac kit's look is kept as is (warm neutrals, DM Sans and DM Mono, Tabler
+The Mac kit's look is kept as is (DM Sans and DM Mono, Tabler
 icons, quiet density, glass used sparingly). What changed to serve iOS 26:
 
 - **Icons are drawn, not loaded.** iOS cannot load an SVG file as an image,
@@ -773,3 +773,11 @@ from titles and domains, Flashcards from the cards.
   what was typed would find nothing.
 - **Not SQLite's trigram index.** One wrong letter in a short word breaks most of its
   trigrams, and the index would be much bigger.
+
+## The neutrals have no hue (December 2026)
+
+Khalid asked for greys that are "more neutral, not warm". Every neutral kept its lightness and
+lost its chroma (it was 0.002 to 0.01 at hue 70 to 85), in the apps, the server's pages and the
+extension, so contrast is as it was. Colours with a meaning (accent, starred, ratings, lists,
+Claude) are untouched. **Watch:** cool greys were tried in August and rejected twice; the
+answer to "less warm" is no tint, not a blue one.
