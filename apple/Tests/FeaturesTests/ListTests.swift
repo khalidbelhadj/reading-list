@@ -92,19 +92,13 @@ struct ListsOnScreenTests {
         model.core.library = library
     }
 
-    @Test func droppingAnItemAddsItAndLeavesItsOtherLists() {
-        #expect(model.drop(item, onList: ids[0], after: false))
-        #expect(model.drop(item, onList: ids[1], after: true))
-        #expect(library.lists(of: item).map(\.title) == ["One", "Two"])
-        #expect(!model.drop(item, onList: ids[1], after: false))
-    }
-
-    @Test func droppingAListPutsItBeforeOrAfter() {
-        model.drop(ids[2], onList: ids[0], after: false)
+    @Test func aListPutBesideAnotherGoesAboveOrBelow() {
+        model.place(ids[2], beside: ids[0], below: false)
         #expect(library.lists.map(\.title) == ["Three", "One", "Two"])
-        model.drop(ids[2], onList: ids[0], after: true)
+        model.place(ids[2], beside: ids[0], below: true)
         #expect(library.lists.map(\.title) == ["One", "Three", "Two"])
-        #expect(!model.drop(ids[0], onList: ids[0], after: true))
+        model.place(ids[0], beside: ids[0], below: true)
+        #expect(library.lists.map(\.title) == ["One", "Three", "Two"])
     }
 
     @Test func theMenuMovesAListOnePlaceAndStopsAtTheEnds() {
@@ -125,8 +119,8 @@ struct ListsOnScreenTests {
 
     @Test func groupingByListShowsAnItemInEachAndEmptyListsToo() {
         library.updateSettings { $0.page.groupBy = .list }
-        model.toggle(item, inList: ids[0])
-        model.toggle(item, inList: ids[1])
+        model.toggle([item], inList: ids[0])
+        model.toggle([item], inList: ids[1])
         let loose = library.createItem(url: "https://b.example", title: "B")
         let groups = model.groups(of: library.items, in: .page, everything: "Items")
         #expect(groups.map(\.title) == ["One", "Two", "Three", "No list"])
@@ -164,7 +158,7 @@ struct ListsOnScreenTests {
         @Test func searchingTheSidebarKeepsOnlyItsMatchingRows() {
             library.updateSettings { $0.sidebar.groupBy = .list }
             library.createItem(url: "https://b.example", title: "Quantum computing")
-            model.toggle(item, inList: ids[0])
+            model.toggle([item], inList: ids[0])
             model.expanded("no-list", in: .sidebar).wrappedValue = false
             let found = SidebarContent(model: model, unabridged: [], query: "quantum")
             #expect(found.groups.map(\.id) == ["no-list"])
@@ -175,19 +169,6 @@ struct ListsOnScreenTests {
             #expect(byName.groups.map(\.id) == ["list-\(ids[2])"])
             #expect(SidebarContent(model: model, unabridged: [], query: "zzz").isEmpty)
             model.expanded("no-list", in: .sidebar).wrappedValue = true
-        }
-
-        @Test func hoveringSaysWhatADropWouldDo() {
-            model.rowDragged(.item(item), .initial)
-            #expect(model.dropPreview(onList: ids[0], fraction: 0.9) == .add)
-            library.setItem(item, inList: ids[0], true)
-            #expect(model.dropPreview(onList: ids[0], fraction: 0.9) == nil)
-            model.rowDragged(.item(ids[1]), .active)
-            #expect(model.dropPreview(onList: ids[0], fraction: 0.2) == .before)
-            #expect(model.dropPreview(onList: ids[0], fraction: 0.8) == .after)
-            #expect(model.dropPreview(onList: ids[1], fraction: 0.8) == nil)
-            model.rowDragged(.item(ids[1]), .ended(.move))
-            #expect(model.dropPreview(onList: ids[0], fraction: 0.2) == nil)
         }
     #endif
 }

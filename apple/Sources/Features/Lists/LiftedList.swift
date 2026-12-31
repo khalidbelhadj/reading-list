@@ -21,33 +21,53 @@ private struct TiltedPane: Shape {
     }
 }
 
+/// What is picked up, on a pane of glass that turns about the point it is held by.
+private struct LiftedPane: ViewModifier {
+    let tilt: Double
+    let grip: UnitPoint
+    let isLifted: Bool
+    let tint: Double
+    private static let room: CGFloat = 24
+
+    func body(content: Content) -> some View {
+        content
+            .rotationEffect(.degrees(tilt), anchor: grip)
+            .background {
+                // The tilt is in the glass's shape: turned as a view, glass grows to its bounding box.
+                // The room around it is for its corners.
+                Color.clear
+                    .glassEffect(
+                        .regular.tint(Theme.surface.opacity(tint)),
+                        in: TiltedPane(tilt: tilt, grip: grip, room: Self.room)
+                    )
+                    .padding(-Self.room)
+                    .opacity(isLifted ? 1 : 0)
+            }
+            // A little smaller, so there is room in a sidebar for it to swing.
+            .scaleEffect(isLifted ? 0.97 : 1, anchor: grip)
+    }
+}
+
+extension View {
+    /// `tint`: how much of the surface's own colour is in the glass.
+    func liftedPane(tilt: Double, grip: UnitPoint, isLifted: Bool, tint: Double = 0.4) -> some View {
+        modifier(LiftedPane(tilt: tilt, grip: grip, isLifted: isLifted, tint: tint))
+    }
+}
+
 /// The group under the pointer: its rows on a pane of glass that swings as it is moved.
 struct LiftedList<Rows: View>: View {
     let drag: ListDrag
     /// Glass under the last row, where the group has no room of its own there.
     var foot: CGFloat = 4
     @ViewBuilder let rows: Rows
-    private static var room: CGFloat { 24 }
 
     var body: some View {
         rows
             .frame(width: drag.width)
             .padding(.horizontal, 4)
             .padding(.bottom, foot)
-            .rotationEffect(.degrees(drag.tilt), anchor: drag.grip)
-            .background {
-                // The tilt is in the glass's shape: turned as a view, glass grows to its bounding box.
-                // The room around it is for its corners.
-                Color.clear
-                    .glassEffect(
-                        .regular.tint(Theme.surface.opacity(0.4)),
-                        in: TiltedPane(tilt: drag.tilt, grip: drag.grip, room: Self.room)
-                    )
-                    .padding(-Self.room)
-                    .opacity(drag.isLifted ? 1 : 0)
-            }
-            // A little smaller, so there is room in a sidebar for it to swing.
-            .scaleEffect(drag.isLifted ? 0.97 : 1, anchor: drag.grip)
+            .liftedPane(tilt: drag.tilt, grip: drag.grip, isLifted: drag.isLifted)
             .offset(x: drag.left - 4 + drag.offset, y: drag.top)
             .allowsHitTesting(false)
             .accessibilityHidden(true)

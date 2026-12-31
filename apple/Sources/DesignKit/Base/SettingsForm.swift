@@ -61,10 +61,10 @@ public struct SettingsSection<Content: View>: View {
 
 extension Theme {
     /// The sheen across the top of a settings group, fading out by the bottom.
-    static let settingsSheen = dynamic(oklch(1, 0, 0, alpha: 0.55), oklch(0.96, 0.003, 80, alpha: 0.05))
+    static let settingsSheen = dynamic(oklch(1, 0, 0, alpha: 0.55), oklch(0.96, 0, 0, alpha: 0.05))
     /// A settings group's border: brighter along the top, as light catches an edge.
-    static let settingsEdgeTop = dynamic(oklch(0.22, 0.004, 70, alpha: 0.07), oklch(0.96, 0.003, 80, alpha: 0.16))
-    static let settingsEdge = dynamic(oklch(0.22, 0.004, 70, alpha: 0.12), oklch(0.96, 0.003, 80, alpha: 0.07))
+    static let settingsEdgeTop = dynamic(oklch(0.22, 0, 0, alpha: 0.07), oklch(0.96, 0, 0, alpha: 0.16))
+    static let settingsEdge = dynamic(oklch(0.22, 0, 0, alpha: 0.12), oklch(0.96, 0, 0, alpha: 0.07))
 }
 
 extension View {

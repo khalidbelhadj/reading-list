@@ -21,22 +21,30 @@ extension Library {
         return id
     }
 
-    public func update(_ id: String, _ patch: ItemPatch) {
-        commit(debounced: patch.isTextOnly) { db, now in
-            var patch = patch
-            if let notes = patch.notes {
-                try LocalStore.writeNotes(db, itemId: id, notes: notes, now: now)
-                patch.notes = nil
-            }
-            guard var item = try Item.fetchOne(db, key: id) else { return }
-            if let url = patch.url, url != item.url, item.hasPlaceholderTitle, patch.title == nil {
-                patch.refreshTitle = true
-            }
-            guard !patch.isEmpty || patch.refreshTitle != nil else { return }
-            patch.apply(to: &item, now: now)
-            try item.update(db)
-            try LocalStore.append(db, .updateItem, id, patch, now: now)
+    public func update(_ id: String, _ patch: ItemPatch) { update([id: patch]) }
+
+    /// Several items at once: one transaction, one change on screen.
+    public func update(_ patches: [String: ItemPatch]) {
+        guard !patches.isEmpty else { return }
+        commit(debounced: patches.values.allSatisfy(\.isTextOnly)) { db, now in
+            for (id, patch) in patches { try Self.write(db, id, patch, now: now) }
         }
+    }
+
+    private static func write(_ db: Database, _ id: String, _ patch: ItemPatch, now: Date) throws {
+        var patch = patch
+        if let notes = patch.notes {
+            try LocalStore.writeNotes(db, itemId: id, notes: notes, now: now)
+            patch.notes = nil
+        }
+        guard var item = try Item.fetchOne(db, key: id) else { return }
+        if let url = patch.url, url != item.url, item.hasPlaceholderTitle, patch.title == nil {
+            patch.refreshTitle = true
+        }
+        guard !patch.isEmpty || patch.refreshTitle != nil else { return }
+        patch.apply(to: &item, now: now)
+        try item.update(db)
+        try LocalStore.append(db, .updateItem, id, patch, now: now)
     }
 
     /// Notes edits normalise card ids and reconcile the item's cards in the
@@ -59,46 +67,78 @@ extension Library {
         update(id, ItemPatch(hiddenFromReview: hidden))
     }
 
-    public func delete(_ id: String) {
+    public func delete(_ id: String) { delete([id]) }
+
+    public func delete(_ ids: [String]) {
         commit { db, now in
-            let cardIds = try String.fetchAll(db, sql: "SELECT id FROM card WHERE itemId = ?", arguments: [id])
-            // Edits and ratings for what is going away are pointless; a queued
-            // create stays so the delete that follows reaches the server even
-            // if the create is already in flight.
-            for entity in cardIds + [id] {
-                try db.execute(
-                    sql: "DELETE FROM outbox WHERE entityId = ? AND kind IN ('updateItem', 'rateCard')",
-                    arguments: [entity])
-            }
-            try Card.filter(Column("itemId") == id).deleteAll(db)
-            try LocalStore.dropMemberships(db, involving: id)
-            try Item.deleteOne(db, key: id)
-            try LocalStore.append(db, .deleteItem, id, [String: String](), now: now)
+            for id in ids { try Self.remove(db, id, now: now) }
         }
     }
 
-    /// Brings back an item just deleted (the Undo on a delete): the same id,
+    private static func remove(_ db: Database, _ id: String, now: Date) throws {
+        let cardIds = try String.fetchAll(db, sql: "SELECT id FROM card WHERE itemId = ?", arguments: [id])
+        // Edits and ratings for what is going away are pointless; a queued
+        // create stays so the delete that follows reaches the server even
+        // if the create is already in flight.
+        for entity in cardIds + [id] {
+            try db.execute(
+                sql: "DELETE FROM outbox WHERE entityId = ? AND kind IN ('updateItem', 'rateCard')",
+                arguments: [entity])
+        }
+        try Card.filter(Column("itemId") == id).deleteAll(db)
+        try LocalStore.dropMemberships(db, involving: id)
+        try Item.deleteOne(db, key: id)
+        try LocalStore.append(db, .deleteItem, id, [String: String](), now: now)
+    }
+
+    /// An item as it was before it was deleted, to put back on Undo.
+    public struct Deleted: Sendable {
+        public let item: Item
+        public let cards: [Card]
+        public let memberships: [ListMembership]
+    }
+
+    /// What deleting these would take away.
+    public func snapshot(of ids: [String]) -> [Deleted] {
+        ids.compactMap { id in
+            item(id).map {
+                Deleted(
+                    item: $0, cards: cards.filter { $0.itemId == id }, memberships: memberships(involving: id))
+            }
+        }
+    }
+
+    /// Brings back items just deleted (the Undo on a delete): the same id,
     /// notes, flags and lists (or, for a list, the items in it), and the
     /// cards' schedules as they were. The server gets a fresh create, so its
     /// copy of the cards starts new.
-    public func restore(_ item: Item, cards: [Card] = [], memberships: [ListMembership] = []) {
+    public func restore(_ deleted: [Deleted]) {
         commit { db, now in
-            var restored = item
-            restored.baseNotes = nil
-            restored.baseUpdatedAt = nil
-            try restored.insert(db)
-            if let notes = restored.notes { try CardSync.reconcile(db, itemId: item.id, notes: notes, now: now) }
-            for card in cards { try card.save(db) }
-            try LocalStore.append(db, .createItem, item.id, CreateItemPayload(item), now: now)
-            let flags = ItemPatch(
-                starred: item.starred ? true : nil, read: item.read ? true : nil,
-                hiddenFromReview: item.hiddenFromReview ? true : nil)
-            if !flags.isEmpty { try LocalStore.append(db, .updateItem, item.id, flags, now: now) }
-            // The other side may have gone in the meantime.
-            for membership in memberships
-            where try Item.exists(db, key: membership.listId) && Item.exists(db, key: membership.itemId) {
-                try LocalStore.setMembership(db, membership, true, now: now)
-            }
+            for entry in deleted { try Self.putBack(db, entry, now: now) }
+        }
+    }
+
+    public func restore(_ item: Item, cards: [Card] = [], memberships: [ListMembership] = []) {
+        restore([Deleted(item: item, cards: cards, memberships: memberships)])
+    }
+
+    private static func putBack(_ db: Database, _ deleted: Deleted, now: Date) throws {
+        let item = deleted.item
+        var restored = item
+        restored.baseNotes = nil
+        restored.baseUpdatedAt = nil
+        try restored.insert(db)
+        if let notes = restored.notes { try CardSync.reconcile(db, itemId: item.id, notes: notes, now: now) }
+        for card in deleted.cards { try card.save(db) }
+        try LocalStore.append(db, .createItem, item.id, CreateItemPayload(item), now: now)
+        let flags = ItemPatch(
+            starred: item.starred ? true : nil, read: item.read ? true : nil,
+            hiddenFromReview: item.hiddenFromReview ? true : nil)
+        if !flags.isEmpty { try LocalStore.append(db, .updateItem, item.id, flags, now: now) }
+        // The other side may have gone in the meantime.
+        for membership in deleted.memberships
+        where try Item.exists(db, key: membership.listId) && Item.exists(db, key: membership.itemId) {
+            try LocalStore.setMembership(db, membership, true, now: now)
         }
     }
 

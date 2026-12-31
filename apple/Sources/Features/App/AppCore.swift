@@ -15,7 +15,7 @@ public final class AppCore {
     let session: Session?
     var library: Library?
     private(set) var openedUserId: String?
-    /// Which groups are folded, and the row being dragged onto a list.
+    /// Which groups are folded.
     let lists = ListsState()
     /// The keys each command answers to, with this Mac's own changes.
     let shortcuts = ShortcutStore()

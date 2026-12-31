@@ -11,14 +11,18 @@ import SwiftUI
 @MainActor
 enum Platform {
     #if os(macOS)
-        /// The main window's undo stack, which Edit, Undo (⌘Z) works on.
-        static var undoManager: UndoManager? { NSApp.mainWindow?.undoManager }
+        /// The main window's undo stack, which Edit, Undo (⌘Z) works on. None in tests, which have no app.
+        static var undoManager: UndoManager? { NSApp?.mainWindow?.undoManager }
 
         /// ⌘ held for a click. Not for a key press: every shortcut holds it.
-        static var isCommandClick: Bool {
+        static var isCommandClick: Bool { isClick(holding: .command) }
+
+        static var isShiftClick: Bool { isClick(holding: .shift) }
+
+        private static func isClick(holding modifier: NSEvent.ModifierFlags) -> Bool {
             guard let event = NSApp.currentEvent, event.type == .leftMouseUp || event.type == .leftMouseDown
             else { return false }
-            return event.modifierFlags.contains(.command)
+            return event.modifierFlags.contains(modifier)
         }
 
         /// A key press while typing in text belongs to the text: ⌘⌫ there

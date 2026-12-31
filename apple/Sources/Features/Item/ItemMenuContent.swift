@@ -43,13 +43,13 @@ struct ItemMenuContent: View {
         #endif
         Divider()
         Button {
-            model.chooseLists(for: item.id)
+            model.chooseLists(for: [item.id])
         } label: {
             MenuLabel("Lists", .listCheck)
         }
         if let inList {
             Button {
-                model.toggle(item.id, inList: inList.id)
+                model.setItems([item.id], inList: inList.id, false)
             } label: {
                 MenuLabel("Remove from \(inList.displayTitle)", .circleMinus)
             }

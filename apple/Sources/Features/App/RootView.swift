@@ -55,7 +55,7 @@ public struct RootView<Shell: View>: View {
                 .sheet(isPresented: $model.isCapturing) { CaptureSheet(model: model) }
                 .sheet(isPresented: $model.isShowingSettings) { SettingsSheet(model: model) }
                 .sheet(isPresented: isChoosingLists) {
-                    if let id = model.choosingListsFor { ListPicker(model: model, itemId: id) }
+                    ListPicker(model: model, itemIds: model.choosingListsFor)
                 }
                 .sheet(isPresented: $model.isReorderingLists) { ReorderListsSheet(model: model) }
                 // The Mac asks from the item menu's button (`ItemMenu`).
@@ -71,8 +71,10 @@ public struct RootView<Shell: View>: View {
                 }
             #else
                 .overlay {
-                    if let id = model.choosingListsFor {
-                        ListPicker(model: model, itemId: id).id(id).transition(.opacity)
+                    if !model.choosingListsFor.isEmpty {
+                        ListPicker(model: model, itemIds: model.choosingListsFor)
+                        .id(model.choosingListsFor)
+                        .transition(.opacity)
                     }
                 }
                 .animation(.easeOut(duration: 0.14), value: model.choosingListsFor)
@@ -84,7 +86,7 @@ public struct RootView<Shell: View>: View {
 
         private var isChoosingLists: Binding<Bool> {
             Binding(
-                get: { model.choosingListsFor != nil }, set: { if !$0 { model.choosingListsFor = nil } })
+                get: { !model.choosingListsFor.isEmpty }, set: { if !$0 { model.choosingListsFor = [] } })
         }
     #endif
 

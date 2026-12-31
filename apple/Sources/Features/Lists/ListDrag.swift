@@ -164,10 +164,15 @@ final class ListDrag {
 
     private func scrollAtEdge() {
         guard isDragging else { return }
-        let above = viewport.minY + Self.edge - pointer.y
-        let below = pointer.y - (viewport.maxY - Self.edge)
-        // Faster the further in, up to a row every few frames.
-        if above > 0 { scrollBy(-min(above / 4, 12)) } else if below > 0 { scrollBy(min(below / 4, 12)) }
+        if let step = Self.edgeStep(at: pointer.y, in: viewport) { scrollBy(step) }
+    }
+
+    /// How far a list scrolls each frame for something held at one of its ends: faster the further in, up to
+    /// a row every few frames. Nil between the ends.
+    static func edgeStep(at height: CGFloat, in viewport: CGRect) -> CGFloat? {
+        let above = viewport.minY + edge - height
+        let below = height - (viewport.maxY - edge)
+        return above > 0 ? -min(above / 4, 12) : below > 0 ? min(below / 4, 12) : nil
     }
 }
 

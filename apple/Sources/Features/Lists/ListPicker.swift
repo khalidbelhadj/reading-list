@@ -8,7 +8,7 @@ import SwiftUI
     /// makes a new list. It stays open for more; Escape closes it.
     struct ListPicker: View {
         let model: AppModel
-        let itemId: String
+        let itemIds: [String]
         @State private var query = ""
         @State private var selection = 0
 
@@ -19,8 +19,8 @@ import SwiftUI
                     query: $query, mode: .items, placeholder: "Find a list, or name a new one",
                     sections: [
                         PaletteSection(
-                            id: "lists", title: model.item(itemId).map { "Lists for \($0.displayTitle)" },
-                            rows: model.listPickerRows(for: itemId, query: query))
+                            id: "lists", title: subject.map { "Lists for \($0)" },
+                            rows: model.listPickerRows(for: itemIds, query: query))
                     ],
                     selection: $selection, emptyText: "No lists yet. Type a name to make one.",
                     onPick: { pick($0) }, onDismiss: { close() }
@@ -32,12 +32,14 @@ import SwiftUI
             .onExitCommand { close() }
         }
 
+        private var subject: String? { model.subject(of: itemIds) }
+
         private func pick(_ id: String) {
-            model.pickList(id, for: itemId, query: query)
+            model.pickList(id, for: itemIds, query: query)
             query = ""
         }
 
-        private func close() { model.choosingListsFor = nil }
+        private func close() { model.choosingListsFor = [] }
     }
 #else
     /// The top of a lists sheet: what it is, about which item, and Done.
@@ -64,13 +66,13 @@ import SwiftUI
     /// Choosing an item's lists on iPhone: a sheet of ticks with a field that finds or makes one.
     struct ListPicker: View {
         let model: AppModel
-        let itemId: String
+        let itemIds: [String]
         @State private var query = ""
 
         var body: some View {
-            let rows = model.listPickerRows(for: itemId, query: query)
+            let rows = model.listPickerRows(for: itemIds, query: query)
             VStack(spacing: 12) {
-                SheetHeader(title: "Lists", detail: model.item(itemId)?.displayTitle)
+                SheetHeader(title: "Lists", detail: subject)
                 SearchField(text: $query, placeholder: "Find a list, or name a new one") {
                     if let first = rows.first { pick(first.id) }
                 }
@@ -118,8 +120,10 @@ import SwiftUI
             .accessibilityAddTraits(row.isChecked ? .isSelected : [])
         }
 
+        private var subject: String? { model.subject(of: itemIds) }
+
         private func pick(_ id: String) {
-            model.pickList(id, for: itemId, query: query)
+            model.pickList(id, for: itemIds, query: query)
             query = ""
         }
     }

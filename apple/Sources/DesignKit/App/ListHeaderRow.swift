@@ -58,10 +58,8 @@ public struct ListHeaderRow: View {
             .buttonStyle(.plain)
             chevron
         }
-        .selectionBackground(selected: selected, hovering: hovering)
-        .overlay {
-            if isTargeted { Theme.controlShape.strokeBorder(Theme.primary, lineWidth: 1.5) }
-        }
+        .selectionBackground(selected: selected && !isTargeted, hovering: hovering && !isTargeted)
+        .dropHighlight(isTargeted)
         .contentShape(Theme.controlShape)
         #if os(iOS)
             // Held for its menu, the row itself rises, not the whole cell with its margins.

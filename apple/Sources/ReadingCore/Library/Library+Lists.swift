@@ -23,10 +23,18 @@ extension Library {
     }
 
     public func setItem(_ itemId: String, inList listId: String, _ isMember: Bool) {
-        // Only an item goes in a list, and only while both are here.
-        guard items.contains(where: { $0.id == itemId }), lists.contains(where: { $0.id == listId }) else { return }
+        setItems([itemId], inList: listId, isMember)
+    }
+
+    public func setItems(_ itemIds: [String], inList listId: String, _ isMember: Bool) {
+        // Only items go in a list, and only while both are here.
+        let here = Set(items.map(\.id))
+        let itemIds = itemIds.filter(here.contains)
+        guard !itemIds.isEmpty, lists.contains(where: { $0.id == listId }) else { return }
         commit { db, now in
-            try LocalStore.setMembership(db, ListMembership(listId: listId, itemId: itemId), isMember, now: now)
+            for itemId in itemIds {
+                try LocalStore.setMembership(db, ListMembership(listId: listId, itemId: itemId), isMember, now: now)
+            }
         }
     }
 

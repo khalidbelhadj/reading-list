@@ -81,7 +81,7 @@ public enum Theme {
 
     /// The Mac sidebar with no desktop showing through: the colour the system's
     /// sidebar glass has over nothing but the page.
-    public static let sidebarSolid = dynamic(oklch(0.942, 0.0025, 70), oklch(0.248, 0.0035, 70))
+    public static let sidebarSolid = dynamic(oklch(0.942, 0, 0), oklch(0.248, 0, 0))
 
     /// The four review ratings, from red through orange and lime to green.
     /// Calm, and dark enough in light mode to read as text.
@@ -97,7 +97,7 @@ public enum Theme {
     public static let syntaxType = dynamic(oklch(0.55, 0.13, 200), oklch(0.78, 0.085, 195))
     public static let syntaxString = dynamic(oklch(0.55, 0.13, 145), oklch(0.78, 0.13, 145))
     public static let syntaxNumber = dynamic(oklch(0.54, 0.13, 50), oklch(0.78, 0.13, 60))
-    public static let syntaxComment = dynamic(oklch(0.55, 0.01, 85), oklch(0.65, 0.01, 85))
+    public static let syntaxComment = dynamic(oklch(0.55, 0, 0), oklch(0.65, 0, 0))
 
     public static func syntax(_ kind: CodeTokenKind) -> Color {
         switch kind {
@@ -113,7 +113,7 @@ public enum Theme {
     public static let disabledForeground = fg(0.4)
 
     // Surface edge (`shadow-surface`): a 1px inset hairline and two shadows.
-    public static let hairline = dynamic(oklch(0.22, 0.004, 70, alpha: 0.06), oklch(0.96, 0.003, 80, alpha: 0.09))
+    public static let hairline = dynamic(oklch(0.22, 0, 0, alpha: 0.06), oklch(0.96, 0, 0, alpha: 0.09))
     public static let shadowSoft = dynamic(oklch(0, 0, 0, alpha: 0.04), oklch(0, 0, 0, alpha: 0.2))
     public static let shadowAmbient = dynamic(oklch(0, 0, 0, alpha: 0.1), oklch(0, 0, 0, alpha: 0.4))
 

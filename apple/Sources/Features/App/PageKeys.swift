@@ -21,8 +21,8 @@
         /// Folds or unfolds the group the cursor is on; false when it is on none.
         var fold: (_ id: String, _ isFolded: Bool) -> Bool = { _, _ in false }
 
-        /// Escape calls off a drag first; false when there is none.
-        var cancelDrag: () -> Bool = { false }
+        /// Escape calls off a drag or a choice of rows first; false when there is none.
+        var cancel: () -> Bool = { false }
 
         func handle(_ key: ListKey, fromSearch: Bool) -> Bool {
             switch key {
@@ -32,7 +32,7 @@
                 focusSearch()
                 return true
             case .back:
-                if cancelDrag() { return true }
+                if cancel() { return true }
                 if fromSearch {
                     query.wrappedValue = ""
                     model.focusPage()
@@ -79,6 +79,9 @@
                     .onChange(of: keys.model.pageFocusToken) {
                         focused = true
                         if keys.cursor.wrappedValue == nil { keys.cursor.wrappedValue = keys.ids.first }
+                    }
+                    .onChange(of: keys.model.selectionDeleteRow) { _, id in
+                        if let id, keys.model.selection.isActive(in: .page) { proxy.scrollTo(id) }
                     }
                     .onChange(of: keys.cursor.wrappedValue) { _, id in
                         if let id { withAnimation(Theme.selectionMotion) { proxy.scrollTo(id) } }

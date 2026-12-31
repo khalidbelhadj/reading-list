@@ -224,12 +224,23 @@ you:
 - **Lists.** With its Group by set to List, the sidebar or All items shows lists
   in the user's order, their items indented on a guide that curves into each row,
   then No list. A list's name opens its page; the chevron folds it. Every group
-  folds, dates too. Drag a row onto a list to add it; it stays in the lists it was in. Dragging
+  folds, dates too. Dragging
   a header lifts the whole group onto a pane of glass that swings from the
   pointer, and the others make room; held at an end, the list scrolls. A starred list's
-  row in Starred goes onto a header instead (a line shows where it lands). Let go outside
+  row in Starred is dragged among the lists instead (a line shows where it lands). Let go outside
   the window, either opens in a window of its own, like any row. ⌘⇧A opens the
   picker: type to filter, Return ticks, an unknown name offers to make the list.
+- **Several at once.** In the sidebar and All items, ⌘-click adds or takes away a row (the
+  first one keeps the row already highlighted), shift-click takes everything from the row
+  clicked last, a plain click opens as ever, and Escape lets go. Chosen neighbours share one
+  highlight. Right-click on one acts on them all: Lists, Star, Mark as read, Hide from review,
+  Delete. So do ⌘⇧S, ⌘⇧M, ⌘⇧A and ⌘⌫. Each is one ⌘Z.
+- **Dragging items.** A row, or all the chosen ones, lifts onto a pane of glass that swings from
+  the pointer and leaves gaps behind; more than five end in "3 more". Over the sidebar the pane
+  hangs under the pointer, in the sidebar's row size. Dropped on Starred they are starred, on a
+  list (its header or its rows) they go in it and stay in their other lists. The header turns
+  grey when it would take them, and only if something would change. At an end the list scrolls;
+  Escape, or letting go elsewhere, puts them back.
 - A list's page: title, its items, then its own note and cards. The dot before the
   title is its colour; clicking it shows the presets.
 - A list is reviewed as one: Review on its page, or ⌘⇧R, goes through every card its
@@ -265,9 +276,9 @@ you:
   page; a long one starts at its top and scrolls between the bar and the
   ratings, fading at an edge while more lies beyond it. They and the
   ratings never move.
-- Windows: ⌘-click an item, All items, Flashcards or a Review button to open
-  it in a new window, or drag it out of the window and let go: the window opens
-  there, in the Space showing. A card group dragged by its title starts a
+- Windows: ⌘-click All items, Flashcards, a list's header or a Review button to open
+  it in a new window, or drag it, or one item, out of the window and let go: the window opens
+  there, in the Space showing. ⌘-click on an item chooses it. A card group dragged by its title starts a
   review of that item's cards. "Open in new window" is in the item menu and on
   ⌘⌥N. A new window is a whole one, with its own history and its sidebar
   closed. Dropping back on one of the app's windows does nothing.

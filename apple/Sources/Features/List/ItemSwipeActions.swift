@@ -38,7 +38,7 @@
             swipeActions(edge: .leading, allowsFullSwipe: true) {
                 starSwipe(model: model, item: item)
                 Button {
-                    model.chooseLists(for: item.id)
+                    model.chooseLists(for: [item.id])
                 } label: {
                     SwipeLabel(.lists)
                 }

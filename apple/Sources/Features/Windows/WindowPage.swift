@@ -32,7 +32,8 @@ extension AppModel {
         }
     }
 
-    /// Goes to a page a click asked for: in this window, or with ⌘ held in a new one.
+    /// Goes to a page a click asked for: in this window, or with ⌘ held in a new one. In the sidebar and
+    /// All items a ⌘-click on an item chooses it instead (`chooses`).
     func follow(_ page: WindowPage.Content) {
         #if os(macOS)
             if Platform.isCommandClick {

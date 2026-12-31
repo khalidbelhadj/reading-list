@@ -6,23 +6,9 @@ import SwiftUI
 extension AppModel {
     func item(_ id: String) -> Item? { library?.item(id) }
 
-    public func toggleStar(_ id: String) {
-        guard let item = item(id) else { return }
-        library?.toggleStar(id)
-        Haptics.toggled()
-        if item.starred { Sounds.shared.itemUnstarred() } else { Sounds.shared.itemStarred() }
-    }
-
-    public func toggleRead(_ id: String) {
-        guard let item = item(id) else { return }
-        library?.setRead(id, !item.read)
-        Haptics.toggled()
-    }
-
-    public func toggleHidden(_ id: String) {
-        guard let item = item(id) else { return }
-        library?.setHiddenFromReview(id, !item.hiddenFromReview)
-    }
+    public func toggleStar(_ id: String) { toggle(.starred, of: [id]) }
+    public func toggleRead(_ id: String) { toggle(.read, of: [id]) }
+    public func toggleHidden(_ id: String) { toggle(.hiddenFromReview, of: [id]) }
 
     public func rename(_ id: String, to title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -101,49 +87,49 @@ extension AppModel {
         return id
     }
 
+    public func delete(_ id: String) { delete([id]) }
+
     /// Deletes at once; asking first is up to the caller. Undo is ⌘Z on the
     /// Mac and a notice's button on iPhone.
-    public func delete(_ id: String) {
-        guard let library, let item = item(id) else { return }
-        let cards = library.cards.filter { $0.itemId == id }
-        let memberships = library.memberships(involving: id)
-        library.delete(id)
+    public func delete(_ ids: [String]) {
+        guard let library else { return }
+        let deleted = library.snapshot(of: ids)
+        guard !deleted.isEmpty else { return }
+        library.delete(ids)
         Haptics.destructive()
         Sounds.shared.itemDeleted()
         #if os(macOS)
-            for model in core.windows.models where model !== self {
-                model.review?.drop(itemId: id)
-                model.settleDestination()
-            }
+            for model in core.windows.models where model !== self { model.leaveDeleted(ids) }
         #endif
-        review?.drop(itemId: id)
-        settleDestination()
+        leaveDeleted(ids)
         #if os(macOS)
-            Platform.undoManager?.registerUndo(withTarget: self) { model in
-                model.restore(item, cards: cards, memberships: memberships)
-            }
-            Platform.undoManager?.setActionName(item.isList ? "Delete List" : "Delete Item")
+            undoable(Self.deleteName(deleted)) { $0.restore(deleted) }
         #else
             Notifier.shared.notify(
                 NotifyOptions(
-                    title: "Deleted \(item.displayTitle)",
+                    title: deleted.count > 1
+                        ? "Deleted \(deleted.count) items" : "Deleted \(deleted[0].item.displayTitle)",
                     actions: [
-                        NotifyAction(label: "Undo", primary: true) { [weak self] in
-                            self?.restore(item, cards: cards, memberships: memberships)
-                        }
+                        NotifyAction(label: "Undo", primary: true) { [weak self] in self?.restore(deleted) }
                     ], duration: 6))
         #endif
     }
 
-    /// Puts a deleted item back and opens it; on the Mac, ⌘⇧Z deletes it again.
-    func restore(_ item: Item, cards: [Card], memberships: [ListMembership]) {
-        guard let library else { return }
-        library.restore(item, cards: cards, memberships: memberships)
-        navigate(to: .item(item.id))
-        #if os(macOS)
-            Platform.undoManager?.registerUndo(withTarget: self) { model in model.delete(item.id) }
-            Platform.undoManager?.setActionName(item.isList ? "Delete List" : "Delete Item")
-        #endif
+    private func leaveDeleted(_ ids: [String]) {
+        for id in ids { review?.drop(itemId: id) }
+        settleDestination()
+    }
+
+    private static func deleteName(_ deleted: [Library.Deleted]) -> String {
+        deleted.count > 1
+            ? "Delete \(deleted.count) Items" : deleted.first?.item.isList == true ? "Delete List" : "Delete Item"
+    }
+
+    /// Puts deleted items back, and opens it if it was one; on the Mac, ⌘⇧Z deletes them again.
+    func restore(_ deleted: [Library.Deleted]) {
+        library?.restore(deleted)
+        if deleted.count == 1, let item = deleted.first?.item { navigate(to: .item(item.id)) }
+        undoable(Self.deleteName(deleted)) { $0.delete(deleted.map(\.item.id)) }
     }
 
     /// Starts a review. A queue with nothing in it still opens, on the

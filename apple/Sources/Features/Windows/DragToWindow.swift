@@ -31,10 +31,7 @@ import SwiftUI
                         .frame(maxWidth: 260, minHeight: 28, alignment: .leading)
                         .background(Theme.surface, in: Theme.controlShape)
                 }
-                // Lists take a dragged list by moving it; without this only copies are allowed.
-                .dragConfiguration(DragConfiguration(operationsWithinApp: .init(allowCopy: true, allowMove: true)))
                 .onDragSessionUpdated { session in
-                    model.rowDragged(page, session.phase)
                     guard case .ended(let operation) = session.phase else { return }
                     switch operation {
                     case .cancel, .forbidden: model.core.windows.drop(page)
@@ -46,7 +43,8 @@ import SwiftUI
 #endif
 
 extension View {
-    /// Mac: dragged out of the window, the row opens as a window of its own where it is let go.
+    /// Mac: dragged out of the window, a page or a review opens as a window of its own where it is let go. Items and lists have
+    /// a drag of their own (`rowHandle`).
     @ViewBuilder
     func dragsToWindow(_ page: WindowPage.Content, title: String, model: AppModel) -> some View {
         #if os(macOS)

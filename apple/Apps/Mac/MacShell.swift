@@ -75,6 +75,8 @@ struct MacShell: View {
                     .ignoresSafeArea()
             }
         }
+        // The rows being dragged go from the page to the sidebar.
+        .overlay { RowDragLayer(model: model) }
         .overlay {
             if let request = model.palette {
                 PaletteView(model: model, request: request).id(request)

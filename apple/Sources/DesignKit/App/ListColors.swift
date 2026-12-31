@@ -14,7 +14,7 @@ extension Theme {
         case "pink": dynamic(oklch(0.67, 0.19, 350), oklch(0.75, 0.15, 350))
         case "amber": dynamic(oklch(0.78, 0.155, 85), oklch(0.83, 0.15, 88))
         case "indigo": dynamic(oklch(0.52, 0.19, 277), oklch(0.64, 0.17, 278))
-        default: dynamic(oklch(0.62, 0.006, 75), oklch(0.68, 0.006, 75))
+        default: dynamic(oklch(0.62, 0, 0), oklch(0.68, 0, 0))
         }
     }
 }
